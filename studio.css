@@ -2,6 +2,15 @@
    COMPOSITOR STUDIO PRO — ESTILOS MODULARES Y RESPONSIVOS
    ============================================================ */
 
+.app-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: block;
+  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22);
+}
+
 /* Barra de Modos en panel de teoría */
 .mode-bar {
   display: flex;
@@ -579,6 +588,7 @@ body.print-songbook .cp-lyric { color: #0f172a !important; }
 body.print-songbook .chordpro-section h4 { color: #b45309 !important; border-color: #cbd5e1 !important; }
 
 @media (max-width: 720px) {
+  .app-logo { width: 30px; height: 30px; border-radius: 7px; }
   .studio-shell { margin-top: 16px; }
   .studio-tabs { gap: 6px; }
   .studio-tab { flex: 1 1 auto; padding: 7px 10px; font-size: 0.78rem; text-align: center; }
