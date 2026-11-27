@@ -1,0 +1,19 @@
+{
+  "name": "Compositor v1",
+  "short_name": "Compositor v1",
+  "description": "Círculo de Quintas interactivo, generador de acordes, piano/guitarra en vivo, melodía, letras ChordPro, Web MIDI y exportación MIDI/MP3.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

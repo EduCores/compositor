@@ -1,0 +1,935 @@
+// ============================================================
+// STUDIO-UI.JS — Piano interactivo + QWERTY, Guitarra/Ukelele,
+// Piano Roll Melodía, Letra ChordPro, Undo/Redo, Transpositor,
+// Gestor de Proyectos JSON, Web MIDI UI y PWA
+// ============================================================
+(function () {
+  const PROJECTS_KEY = "compositor_projects_v1";
+  const undoStack = [];
+  const redoStack = [];
+  const MAX_HISTORY = 50;
+
+  let activeInstrument = "guitar";
+  let activeVoicingIdx = 0;
+  let qwertyEnabled = false;
+  let deferredInstallPrompt = null;
+  let lastLiveChord = null;
+
+  // ============================================================
+  // 1. DESHACER / REHACER (Ctrl+Z / Ctrl+Y)
+  // ============================================================
+  function captureStateJson() {
+    return JSON.stringify({
+      selectedIndex: state.selectedIndex,
+      isMinorCenter: state.isMinorCenter,
+      mode: state.mode,
+      bpm: state.bpm,
+      style: state.style,
+      timeSignature: state.timeSignature,
+      sections: state.sections,
+      selectedSectionIdx: state.selectedSectionIdx,
+      selectedChordIdx: state.selectedChordIdx
+    });
+  }
+
+  function restoreStateJson(raw) {
+    const snap = JSON.parse(raw);
+    state.selectedIndex = snap.selectedIndex;
+    state.isMinorCenter = snap.isMinorCenter;
+    state.mode = snap.mode;
+    state.bpm = snap.bpm;
+    state.style = snap.style;
+    state.timeSignature = snap.timeSignature || "4/4";
+    state.sections = snap.sections;
+    state.selectedSectionIdx = snap.selectedSectionIdx;
+    state.selectedChordIdx = snap.selectedChordIdx;
+    updateUI();
+    renderAllStudio();
+  }
+
+  function pushUndoSnapshot() {
+    const snap = captureStateJson();
+    if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+    undoStack.push(snap);
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.length = 0;
+    updateUndoButtons();
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(captureStateJson());
+    const prev = undoStack.pop();
+    restoreStateJson(prev);
+    updateUndoButtons();
+    showToast("Deshacer aplicado");
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(captureStateJson());
+    const next = redoStack.pop();
+    restoreStateJson(next);
+    updateUndoButtons();
+    showToast("Rehacer aplicado");
+  }
+
+  function updateUndoButtons() {
+    const u = document.getElementById("btnUndo");
+    const r = document.getElementById("btnRedo");
+    if (u) u.disabled = undoStack.length === 0;
+    if (r) r.disabled = redoStack.length === 0;
+  }
+
+  // ============================================================
+  // 2. TRANSPOSITOR GLOBAL DE CANCIÓN
+  // ============================================================
+  function transposeSong(semitones, updateCircle = true) {
+    if (!semitones) return;
+    pushUndoSnapshot();
+    state.sections.forEach(sec => {
+      sec.chords.forEach(ch => {
+        ch.root = mod12(ch.root + semitones);
+        if (typeof ch.bass === "number") ch.bass = mod12(ch.bass + semitones);
+      });
+      if (Array.isArray(sec.melody)) {
+        sec.melody.forEach(n => {
+          n.midi = Math.max(48, Math.min(84, n.midi + semitones));
+        });
+      }
+    });
+    if (updateCircle) {
+      const curRoot = StudioTheory.getActiveTonicRoot();
+      const targetRoot = mod12(curRoot + semitones);
+      const matchIdx = CIRCLE_DATA.findIndex(item =>
+        (state.isMinorCenter ? item.minRoot : item.root) === targetRoot
+      );
+      if (matchIdx >= 0) state.selectedIndex = matchIdx;
+    }
+    updateUI();
+    renderAllStudio();
+    if (state.isPlaying) restartPlaybackSmooth();
+    showToast(`Canción transpuesta ${semitones > 0 ? "+" : ""}${semitones} semitono${Math.abs(semitones) === 1 ? "" : "s"}`);
+  }
+
+  // ============================================================
+  // 3. PIANO VIRTUAL INTERACTIVO (C3–F5) + TECLADO QWERTY
+  // ============================================================
+  const PIANO_START = 48; // C3
+  const PIANO_END = 77;   // F5
+  const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
+
+  function getCurrentReferenceChord() {
+    if (lastLiveChord) return lastLiveChord;
+    const sec = state.sections[state.selectedSectionIdx];
+    return (sec && sec.chords[state.selectedChordIdx]) || (sec && sec.chords[0]) || { root: 0, quality: "maj" };
+  }
+
+  function renderPiano(highlightChord = null, activeExternalNotes = null) {
+    const container = document.getElementById("pianoKeys");
+    if (!container) return;
+
+    const chord = highlightChord || getCurrentReferenceChord();
+    const voiced = StudioTheory.getVoicedChord(chord, null, false);
+    const chordNoteSet = new Set(voiced.upperNotes);
+    const bassMidi = voiced.bassMidi;
+    const scalePcs = new Set(StudioTheory.getActiveScalePitchClasses());
+    const pressedSet = new Set(activeExternalNotes || []);
+
+    const whites = [];
+    for (let m = PIANO_START; m <= PIANO_END; m++) {
+      if (!BLACK_PCS.has(mod12(m))) whites.push(m);
+    }
+
+    container.innerHTML = "";
+    const whiteW = 100 / whites.length;
+
+    whites.forEach((midi, idx) => {
+      const pc = mod12(midi);
+      const key = document.createElement("div");
+      key.className = "piano-white"
+        + (scalePcs.has(pc) ? " in-scale" : "")
+        + (chordNoteSet.has(midi) ? " chord-note" : "")
+        + (midi === bassMidi ? " chord-bass" : "")
+        + (pressedSet.has(midi) ? " active-press" : "");
+      key.dataset.midi = String(midi);
+      const oct = Math.floor(midi / 12) - 1;
+      key.textContent = pc === 0 ? `${getNoteLabel(pc)}${oct}` : getNoteLabel(pc);
+      key.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        key.classList.add("active-press");
+        StudioAudio.playSinglePianoNote(midi, 0.9, 0.8);
+        setTimeout(() => key.classList.remove("active-press"), 240);
+      });
+      container.appendChild(key);
+
+      // Tecla negra a la derecha si existe
+      const nextMidi = midi + 1;
+      if (nextMidi <= PIANO_END && BLACK_PCS.has(mod12(nextMidi))) {
+        const bPc = mod12(nextMidi);
+        const bKey = document.createElement("div");
+        bKey.className = "piano-black"
+          + (scalePcs.has(bPc) ? " in-scale" : "")
+          + (chordNoteSet.has(nextMidi) ? " chord-note" : "")
+          + (nextMidi === bassMidi ? " chord-bass" : "")
+          + (pressedSet.has(nextMidi) ? " active-press" : "");
+        bKey.style.left = `calc(${(idx + 1) * whiteW}% - ${whiteW * 0.33}%)`;
+        bKey.style.width = `${whiteW * 0.66}%`;
+        bKey.dataset.midi = String(nextMidi);
+        bKey.textContent = getNoteLabel(bPc);
+        bKey.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          bKey.classList.add("active-press");
+          StudioAudio.playSinglePianoNote(nextMidi, 0.9, 0.8);
+          setTimeout(() => bKey.classList.remove("active-press"), 240);
+        });
+        container.appendChild(bKey);
+      }
+    });
+
+    const lbl = document.getElementById("pianoChordLabel");
+    if (lbl) lbl.textContent = StudioTheory.formatFullChordParts(chord).fullText;
+  }
+
+  // Mapa de teclado QWERTY -> MIDI (C4..E5)
+  const QWERTY_MAP = {
+    KeyZ: 60, KeyS: 61, KeyX: 62, KeyD: 63, KeyC: 64, KeyV: 65, KeyG: 66,
+    KeyB: 67, KeyH: 68, KeyN: 69, KeyJ: 70, KeyM: 71,
+    KeyQ: 60, Digit2: 61, KeyW: 62, Digit3: 63, KeyE: 64, KeyR: 65, Digit5: 66,
+    KeyT: 67, Digit6: 68, KeyY: 69, Digit7: 70, KeyU: 71, KeyI: 72, Digit9: 73, KeyO: 74, Digit0: 75, KeyP: 76
+  };
+  const qwertyDown = new Set();
+
+  document.addEventListener("keydown", (e) => {
+    if (!qwertyEnabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const midi = QWERTY_MAP[e.code];
+    if (!midi) return;
+    e.preventDefault();
+    qwertyDown.add(midi);
+    StudioAudio.playSinglePianoNote(midi, 0.88, 0.75);
+    const el = document.querySelector(`#pianoKeys [data-midi="${midi}"]`);
+    if (el) el.classList.add("active-press");
+  });
+
+  document.addEventListener("keyup", (e) => {
+    const midi = QWERTY_MAP[e.code];
+    if (!midi) return;
+    qwertyDown.delete(midi);
+    const el = document.querySelector(`#pianoKeys [data-midi="${midi}"]`);
+    if (el) el.classList.remove("active-press");
+  });
+
+  // ============================================================
+  // 4. DIAGRAMAS DE GUITARRA / UKELELE EN VIVO
+  // ============================================================
+  function renderFretboard(highlightChord = null) {
+    const host = document.getElementById("fretboardHost");
+    const meta = document.getElementById("fretboardMeta");
+    const title = document.getElementById("fretboardChordLabel");
+    if (!host) return;
+    const chord = highlightChord || getCurrentReferenceChord();
+    const res = StudioTheory.renderFretboardSVG(chord, activeInstrument, activeVoicingIdx);
+    host.innerHTML = res.svg;
+    if (title) title.textContent = StudioTheory.formatFullChordParts(chord).fullText;
+    if (meta) {
+      const posNum = (activeVoicingIdx % Math.max(1, res.count)) + 1;
+      meta.textContent = `${activeInstrument === "guitar" ? "Guitarra (E A D G B e)" : "Ukelele (G C E A)"} · Posición ${posNum}/${Math.max(1, res.count)}`;
+    }
+  }
+
+  // ============================================================
+  // 5. PIANO ROLL DE MELODÍA POR SECCIÓN
+  // ============================================================
+  const ROLL_HIGH = 79; // G5
+  const ROLL_LOW = 60;  // C4
+
+  function getChordAtEighthStep(section, eighthStep) {
+    let cursor = 0;
+    for (const ch of section.chords) {
+      const lenEighths = ch.duration * 2;
+      if (eighthStep >= cursor && eighthStep < cursor + lenEighths) {
+        return { chord: ch, isStart: eighthStep === cursor };
+      }
+      cursor += lenEighths;
+    }
+    return { chord: section.chords[0] || { root: 0, quality: "maj" }, isStart: false };
+  }
+
+  function renderPianoRoll() {
+    const grid = document.getElementById("melodyRollGrid");
+    const info = document.getElementById("rollSectionInfo");
+    if (!grid) return;
+
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+    if (!Array.isArray(sec.melody)) sec.melody = [];
+
+    const totalBeats = sec.chords.reduce((a, c) => a + c.duration, 0);
+    const totalEighths = Math.min(64, Math.max(8, totalBeats * 2));
+    const beatsPerBar = StudioAudio.getBeatsPerBar(state.timeSignature || "4/4");
+    const eighthsPerBar = beatsPerBar * 2;
+    const scalePcs = new Set(StudioTheory.getActiveScalePitchClasses());
+    const tonicPc = StudioTheory.getActiveTonicRoot();
+
+    if (info) {
+      info.textContent = `${sec.title || ("Sección " + (state.selectedSectionIdx + 1))} · ${totalBeats} tiempos (${totalEighths} corcheas)`;
+    }
+
+    grid.innerHTML = "";
+    grid.style.gridTemplateColumns = `56px repeat(${totalEighths}, minmax(26px, 1fr))`;
+
+    // Cabecera de acordes/pasos
+    const corner = document.createElement("div");
+    corner.className = "roll-header-cell";
+    corner.textContent = "Nota";
+    grid.appendChild(corner);
+
+    const stepChordCache = [];
+    for (let s = 0; s < totalEighths; s++) {
+      const infoStep = getChordAtEighthStep(sec, s);
+      stepChordCache.push(infoStep);
+      const hc = document.createElement("div");
+      hc.className = "roll-header-cell" + (infoStep.isStart ? " chord-start" : "");
+      hc.textContent = infoStep.isStart ? StudioTheory.formatFullChordParts(infoStep.chord).fullText : (s % 2 === 0 ? `${Math.floor(s / 2) + 1}` : "·");
+      grid.appendChild(hc);
+    }
+
+    // Filas de notas (de agudo a grave)
+    for (let midi = ROLL_HIGH; midi >= ROLL_LOW; midi--) {
+      const pc = mod12(midi);
+      const oct = Math.floor(midi / 12) - 1;
+      const lbl = document.createElement("div");
+      lbl.className = "roll-row-label" + (BLACK_PCS.has(pc) ? " is-black" : "") + (pc === tonicPc ? " is-tonic" : "");
+      lbl.innerHTML = `<span>${getNoteLabel(pc)}</span><small>${oct}</small>`;
+      lbl.addEventListener("click", () => {
+        const ctx = getAudioCtx();
+        StudioAudio.triggerMelodyNote(ctx, StudioAudio.getFxBus(ctx, state.fx), midi, ctx.currentTime, 0.35, 0.85, state.melodyTimbre);
+      });
+      grid.appendChild(lbl);
+
+      for (let s = 0; s < totalEighths; s++) {
+        const cell = document.createElement("div");
+        const ch = stepChordCache[s].chord;
+        const q = getQualityObj(ch.quality);
+        const chordPcs = new Set(q.intervals.map(iv => mod12(ch.root + iv)));
+        const hasNote = sec.melody.some(n => n.step === s && n.midi === midi);
+
+        cell.className = "roll-cell"
+          + (s % eighthsPerBar === 0 ? " bar-start" : "")
+          + (chordPcs.has(pc) ? " in-chord" : (scalePcs.has(pc) ? " in-scale" : ""))
+          + (hasNote ? " has-note" : "");
+        cell.dataset.step = String(s);
+        cell.dataset.midi = String(midi);
+
+        cell.addEventListener("click", () => {
+          pushUndoSnapshot();
+          const idx = sec.melody.findIndex(n => n.step === s && n.midi === midi);
+          if (idx >= 0) {
+            sec.melody.splice(idx, 1);
+            cell.classList.remove("has-note");
+          } else {
+            // Reemplazar nota previa en el mismo paso para melodía monofónica limpia
+            sec.melody = sec.melody.filter(n => n.step !== s);
+            grid.querySelectorAll(`.roll-cell[data-step="${s}"].has-note`).forEach(el => el.classList.remove("has-note"));
+            sec.melody.push({ step: s, midi, len: 1 });
+            cell.classList.add("has-note");
+            const ctx = getAudioCtx();
+            StudioAudio.triggerMelodyNote(ctx, StudioAudio.getFxBus(ctx, state.fx), midi, ctx.currentTime, 0.32, 0.85, state.melodyTimbre);
+          }
+        });
+        grid.appendChild(cell);
+      }
+    }
+  }
+
+  function generateAutoMelody() {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec || !sec.chords.length) return;
+    pushUndoSnapshot();
+
+    const totalEighths = Math.min(64, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
+    const scalePcs = StudioTheory.getActiveScalePitchClasses();
+    const scaleMidis = [];
+    for (let m = 62; m <= 76; m++) {
+      if (scalePcs.includes(mod12(m))) scaleMidis.push(m);
+    }
+    if (!scaleMidis.length) return;
+
+    const melody = [];
+    let prevMidi = scaleMidis[Math.floor(scaleMidis.length / 2)];
+    for (let s = 0; s < totalEighths; s++) {
+      const { chord, isStart } = getChordAtEighthStep(sec, s);
+      const q = getQualityObj(chord.quality);
+      const chordPcs = q.intervals.map(iv => mod12(chord.root + iv));
+      // Fraseo natural: más densidad en tiempos fuertes, silencios respirables
+      const prob = isStart ? 0.92 : (s % 2 === 0 ? 0.58 : 0.32);
+      if (Math.random() > prob) continue;
+
+      const pool = isStart
+        ? scaleMidis.filter(m => chordPcs.includes(mod12(m)))
+        : scaleMidis;
+      const cands = (pool.length ? pool : scaleMidis).filter(m => Math.abs(m - prevMidi) <= 5);
+      const pickPool = cands.length ? cands : (pool.length ? pool : scaleMidis);
+      const chosen = pickPool[Math.floor(Math.random() * pickPool.length)];
+      const len = (s % 2 === 0 && Math.random() < 0.45) ? 2 : 1;
+      melody.push({ step: s, midi: chosen, len });
+      prevMidi = chosen;
+      if (len === 2) s++;
+    }
+    sec.melody = melody;
+    renderPianoRoll();
+    showToast("Melodía generada sobre los acordes de la sección");
+  }
+
+  function highlightRollPlayhead(secIdx, eighthStep) {
+    const grid = document.getElementById("melodyRollGrid");
+    if (!grid) return;
+    grid.querySelectorAll(".roll-cell.playhead").forEach(el => el.classList.remove("playhead"));
+    if (secIdx !== state.selectedSectionIdx || eighthStep < 0) return;
+    grid.querySelectorAll(`.roll-cell[data-step="${eighthStep}"]`).forEach(el => el.classList.add("playhead"));
+  }
+
+  // ============================================================
+  // 6. EDITOR DE LETRA Y CIFRADO (CHORDPRO) + PDF CANCIONERO
+  // ============================================================
+  function parseChordProLine(line) {
+    if (!line.trim()) return [{ chord: "", lyric: " " }];
+    const regex = /\[([^\]]+)\]/g;
+    const chunks = [];
+    let lastIdx = 0;
+    let curChord = "";
+    let m;
+    while ((m = regex.exec(line)) !== null) {
+      if (m.index > lastIdx || curChord) {
+        chunks.push({ chord: curChord, lyric: line.slice(lastIdx, m.index) });
+      }
+      curChord = m[1];
+      lastIdx = regex.lastIndex;
+    }
+    chunks.push({ chord: curChord, lyric: line.slice(lastIdx) });
+    return chunks;
+  }
+
+  function renderLyricsEditor() {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    const ta = document.getElementById("lyricsTextarea");
+    const lbl = document.getElementById("lyricsSectionLabel");
+    if (lbl && sec) lbl.textContent = sec.title || `Sección ${state.selectedSectionIdx + 1}`;
+    if (ta && sec && document.activeElement !== ta) {
+      ta.value = sec.lyrics || "";
+    }
+    renderLyricsPreview();
+  }
+
+  function renderLyricsPreview() {
+    const preview = document.getElementById("lyricsPreview");
+    if (!preview) return;
+    preview.innerHTML = "";
+
+    state.sections.forEach((sec, idx) => {
+      const box = document.createElement("div");
+      box.className = "chordpro-section";
+      const h4 = document.createElement("h4");
+      const secName = sec.title || `Sección ${idx + 1}`;
+      h4.textContent = `${secName}${sec.repeat > 1 ? ` (×${sec.repeat})` : ""}`;
+      box.appendChild(h4);
+
+      const text = (sec.lyrics || "").trim();
+      if (!text) {
+        const chordLine = sec.chords.map(c => StudioTheory.formatFullChordParts(c).fullText).join("   |   ");
+        const p = document.createElement("div");
+        p.className = "cp-chord";
+        p.style.marginBottom = "6px";
+        p.textContent = chordLine || "Sin acordes";
+        box.appendChild(p);
+      } else {
+        text.split(/\r?\n/).forEach(line => {
+          const row = document.createElement("div");
+          row.className = "chordpro-line";
+          parseChordProLine(line).forEach(ch => {
+            const sp = document.createElement("span");
+            sp.className = "cp-chunk";
+            const cEl = document.createElement("span");
+            cEl.className = "cp-chord";
+            cEl.textContent = ch.chord;
+            const lEl = document.createElement("span");
+            lEl.className = "cp-lyric";
+            lEl.textContent = ch.lyric || " ";
+            sp.appendChild(cEl);
+            sp.appendChild(lEl);
+            row.appendChild(sp);
+          });
+          box.appendChild(row);
+        });
+      }
+      preview.appendChild(box);
+    });
+  }
+
+  // ============================================================
+  // 7. GESTOR DE PROYECTOS (LOCALSTORAGE + IMPORT/EXPORT JSON)
+  // ============================================================
+  function getSavedProjects() {
+    try {
+      const raw = localStorage.getItem(PROJECTS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function setSavedProjects(list) {
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+
+  function renderProjectsList() {
+    const listEl = document.getElementById("projectsList");
+    if (!listEl) return;
+    const projects = getSavedProjects();
+    if (!projects.length) {
+      listEl.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; padding:10px; text-align:center;">No hay proyectos guardados aún. Ponle nombre y pulsa "Guardar".</div>`;
+      return;
+    }
+    listEl.innerHTML = "";
+    projects.forEach((proj, idx) => {
+      const row = document.createElement("div");
+      row.className = "project-item";
+      const secCount = (proj.data && proj.data.s) ? proj.data.s.length : 1;
+      const bpm = (proj.data && proj.data.b) ? proj.data.b : 100;
+      const style = (proj.data && proj.data.st) ? proj.data.st : "Pop 1";
+      row.innerHTML = `
+        <div class="project-item-info">
+          <strong>${escapeHtml(proj.name)}</strong>
+          <small>${style} · ${bpm} BPM · ${secCount} secc. · ${proj.date || ""}</small>
+        </div>
+        <div class="project-item-actions">
+          <button type="button" class="chip-btn primary" data-act="load">Cargar</button>
+          <button type="button" class="chip-btn danger" data-act="del">✕</button>
+        </div>
+      `;
+      row.querySelector('[data-act="load"]').addEventListener("click", () => {
+        pushUndoSnapshot();
+        stopPlayback();
+        applySerializedSong(proj.data);
+        const inp = document.getElementById("projectNameInput");
+        if (inp) inp.value = proj.name;
+        updateUI();
+        renderAllStudio();
+        showToast(`Proyecto "${proj.name}" cargado`);
+      });
+      row.querySelector('[data-act="del"]').addEventListener("click", () => {
+        const next = getSavedProjects();
+        next.splice(idx, 1);
+        setSavedProjects(next);
+        renderProjectsList();
+        showToast(`Proyecto "${proj.name}" eliminado`);
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function saveNamedProject() {
+    const inp = document.getElementById("projectNameInput");
+    const name = (inp && inp.value.trim()) || `Canción ${new Date().toLocaleDateString()}`;
+    const list = getSavedProjects();
+    const entry = {
+      name,
+      date: new Date().toLocaleString([], { dateStyle: "short", timeStyle: "short" }),
+      data: serializeSong()
+    };
+    const existingIdx = list.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existingIdx >= 0) list[existingIdx] = entry;
+    else list.unshift(entry);
+    setSavedProjects(list);
+    renderProjectsList();
+    showToast(`Proyecto "${name}" guardado`);
+  }
+
+  function exportProjectJson() {
+    const inp = document.getElementById("projectNameInput");
+    const name = (inp && inp.value.trim()) || "compositor-proyecto";
+    const payload = { app: "CompositorStudio", name, exportedAt: new Date().toISOString(), data: serializeSong() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    triggerDownload(blob, `${name.toLowerCase().replace(/[^a-z0-9-_]+/gi, "-")}.json`);
+    showToast("Proyecto exportado en .json");
+  }
+
+  function importProjectJson(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const data = parsed.data || parsed;
+        pushUndoSnapshot();
+        stopPlayback();
+        if (applySerializedSong(data)) {
+          if (parsed.name) {
+            const inp = document.getElementById("projectNameInput");
+            if (inp) inp.value = parsed.name;
+          }
+          updateUI();
+          renderAllStudio();
+          showToast("Proyecto JSON importado");
+        } else {
+          showToast("Archivo JSON no válido");
+        }
+      } catch (_) {
+        showToast("Error al leer archivo JSON");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ============================================================
+  // 8. SINCRONIZACIÓN EN VIVO + SUGERENCIAS + INVERSIONES
+  // ============================================================
+  function renderInspectorEnhancements() {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    const chord = sec && sec.chords[state.selectedChordIdx];
+
+    // Inversiones
+    document.querySelectorAll("#inversionRow button").forEach(btn => {
+      const inv = parseInt(btn.dataset.inv, 10);
+      btn.classList.toggle("active", !!chord && (chord.inversion || 0) === inv);
+    });
+
+    // Slash bass selector
+    const slashSel = document.getElementById("slashBassSelect");
+    if (slashSel) {
+      const curBass = (chord && typeof chord.bass === "number") ? String(chord.bass) : "";
+      slashSel.innerHTML = `<option value="">Bajo natural</option>`;
+      for (let r = 0; r < 12; r++) {
+        const opt = document.createElement("option");
+        opt.value = String(r);
+        opt.textContent = `/${getNoteLabel(r)}`;
+        if (curBass === String(r)) opt.selected = true;
+        slashSel.appendChild(opt);
+      }
+    }
+
+    // Sugeridor armónico de siguiente acorde
+    const sugRow = document.getElementById("harmonicSuggestionsRow");
+    if (sugRow) {
+      sugRow.innerHTML = `<span class="inspector-label">Sugerencias (+):</span>`;
+      const suggestions = StudioTheory.getChordSuggestions(chord);
+      suggestions.forEach(s => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "suggestion-chip"
+          + (s.tag === "dom" ? " tag-dom" : (s.tag === "modal" ? " tag-modal" : (s.tag === "tritone" ? " tag-tritone" : "")));
+        btn.title = `Añadir ${s.label} (${s.badge}) después del acorde actual`;
+        btn.innerHTML = `<strong>${s.label}</strong><small>${s.badge}</small>`;
+        btn.addEventListener("click", () => {
+          pushUndoSnapshot();
+          playChordSound(s.root, s.quality, 0.9, s.bass);
+          if (!sec) return;
+          const insertAt = state.selectedChordIdx >= 0 ? state.selectedChordIdx + 1 : sec.chords.length;
+          sec.chords.splice(insertAt, 0, {
+            root: s.root,
+            quality: s.quality,
+            bass: typeof s.bass === "number" ? s.bass : null,
+            inversion: 0,
+            duration: 4
+          });
+          state.selectedChordIdx = insertAt;
+          renderSequencer();
+          renderAllStudio();
+          showToast(`Añadido ${s.label} (${s.badge})`);
+        });
+        sugRow.appendChild(btn);
+      });
+    }
+  }
+
+  function renderAllStudio() {
+    renderInspectorEnhancements();
+    renderPiano();
+    renderFretboard();
+    renderPianoRoll();
+    renderLyricsEditor();
+    renderProjectsList();
+    updateUndoButtons();
+  }
+
+  function onLivePlaybackChord(activeItem, eighthStepInSection) {
+    if (!activeItem) {
+      if (lastLiveChord !== null) {
+        lastLiveChord = null;
+        renderPiano();
+        renderFretboard();
+      }
+      highlightRollPlayhead(-1, -1);
+      return;
+    }
+    const sig = `${activeItem.secIdx}:${activeItem.chordIdx}`;
+    if (!lastLiveChord || lastLiveChord._sig !== sig) {
+      lastLiveChord = { ...activeItem, _sig: sig };
+      renderPiano(lastLiveChord);
+      renderFretboard(lastLiveChord);
+    }
+    highlightRollPlayhead(activeItem.secIdx, eighthStepInSection);
+  }
+
+  // ============================================================
+  // 9. INICIALIZACIÓN DE EVENTOS DEL STUDIO Y PWA
+  // ============================================================
+  function initStudioUI() {
+    // Tabs del Studio Dock
+    document.querySelectorAll(".studio-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+        document.querySelectorAll(".studio-tab").forEach(t => t.classList.toggle("active", t === tab));
+        document.querySelectorAll(".studio-pane").forEach(p => p.classList.toggle("active", p.id === target));
+        if (target === "paneMelody") renderPianoRoll();
+        if (target === "paneLyrics") renderLyricsEditor();
+        if (target === "paneInstruments") { renderPiano(); renderFretboard(); }
+      });
+    });
+
+    // Selector de Modo / Escala
+    const modeSel = document.getElementById("modeSelect");
+    if (modeSel) {
+      modeSel.addEventListener("change", (e) => {
+        state.mode = e.target.value;
+        updateUI();
+        renderAllStudio();
+      });
+    }
+
+    // Undo / Redo botones y teclado
+    document.getElementById("btnUndo")?.addEventListener("click", undo);
+    document.getElementById("btnRedo")?.addEventListener("click", redo);
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+        if (e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+        else if (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+      }
+    });
+
+    // Transpositor global -1 / +1
+    document.getElementById("btnTransDown")?.addEventListener("click", () => transposeSong(-1, true));
+    document.getElementById("btnTransUp")?.addEventListener("click", () => transposeSong(1, true));
+
+    // Compás (4/4, 3/4, 6/8)
+    document.getElementById("timeSigSelect")?.addEventListener("change", (e) => {
+      pushUndoSnapshot();
+      state.timeSignature = e.target.value;
+      renderSequencer();
+      renderPianoRoll();
+      if (state.isPlaying) restartPlaybackSmooth();
+      showToast(`Compás cambiado a ${state.timeSignature}`);
+    });
+
+    // Tap Tempo
+    const tapBtn = document.getElementById("btnTapTempo");
+    if (tapBtn) {
+      tapBtn.addEventListener("click", () => {
+        const bpm = StudioAudio.handleTapTempo();
+        tapBtn.classList.add("tapped");
+        setTimeout(() => tapBtn.classList.remove("tapped"), 140);
+        showToast(`Tap Tempo: ${bpm} BPM`);
+      });
+    }
+
+    // FX y ajustes avanzados
+    document.getElementById("fxReverb")?.addEventListener("input", (e) => { state.fx.reverb = e.target.value / 100; });
+    document.getElementById("fxChorus")?.addEventListener("input", (e) => { state.fx.chorus = e.target.value / 100; });
+    document.getElementById("fxHumanize")?.addEventListener("input", (e) => { state.fx.humanize = e.target.value / 100; });
+    document.getElementById("volMelody")?.addEventListener("input", (e) => { state.volumes.melody = e.target.value / 100; });
+    document.getElementById("chkVoiceLeading")?.addEventListener("change", (e) => { state.voiceLeading = e.target.checked; });
+    document.getElementById("chkAutoTranspose")?.addEventListener("change", (e) => { state.autoTransposeCircle = e.target.checked; });
+
+    // Inversiones y Bajo Slash
+    document.querySelectorAll("#inversionRow button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const sec = state.sections[state.selectedSectionIdx];
+        const ch = sec && sec.chords[state.selectedChordIdx];
+        if (!ch) return;
+        pushUndoSnapshot();
+        ch.inversion = parseInt(btn.dataset.inv, 10) || 0;
+        ch.bass = null;
+        const voiced = StudioTheory.getVoicedChord(ch, null, false);
+        const ctx = getAudioCtx();
+        triggerSynthNotes(ctx, StudioAudio.getFxBus(ctx, state.fx), voiced.allNotes, ctx.currentTime, 0.95, 0.9, document.getElementById("soundSelect").value, 0.014);
+        renderSequencer();
+        renderAllStudio();
+      });
+    });
+
+    document.getElementById("slashBassSelect")?.addEventListener("change", (e) => {
+      const sec = state.sections[state.selectedSectionIdx];
+      const ch = sec && sec.chords[state.selectedChordIdx];
+      if (!ch) return;
+      pushUndoSnapshot();
+      ch.bass = e.target.value === "" ? null : parseInt(e.target.value, 10);
+      const voiced = StudioTheory.getVoicedChord(ch, null, false);
+      const ctx = getAudioCtx();
+      triggerSynthNotes(ctx, StudioAudio.getFxBus(ctx, state.fx), voiced.allNotes, ctx.currentTime, 0.95, 0.9, document.getElementById("soundSelect").value, 0.014);
+      renderSequencer();
+      renderAllStudio();
+    });
+
+    // Piano QWERTY toggle
+    document.getElementById("btnQwertyToggle")?.addEventListener("click", (e) => {
+      qwertyEnabled = !qwertyEnabled;
+      e.currentTarget.classList.toggle("active", qwertyEnabled);
+      e.currentTarget.textContent = qwertyEnabled ? "Teclado PC: ON" : "Teclado PC: OFF";
+      showToast(qwertyEnabled ? "Toca el piano con teclas Z–M y Q–P" : "Teclado PC desactivado");
+    });
+
+    // Guitarra / Ukelele switch y posición
+    document.getElementById("btnInstGuitar")?.addEventListener("click", (e) => {
+      activeInstrument = "guitar"; activeVoicingIdx = 0;
+      e.currentTarget.classList.add("active");
+      document.getElementById("btnInstUkulele")?.classList.remove("active");
+      renderFretboard();
+    });
+    document.getElementById("btnInstUkulele")?.addEventListener("click", (e) => {
+      activeInstrument = "ukulele"; activeVoicingIdx = 0;
+      e.currentTarget.classList.add("active");
+      document.getElementById("btnInstGuitar")?.classList.remove("active");
+      renderFretboard();
+    });
+    document.getElementById("btnNextVoicing")?.addEventListener("click", () => {
+      activeVoicingIdx++;
+      renderFretboard();
+    });
+
+    // Piano Roll melodía
+    document.getElementById("melodyTimbreSelect")?.addEventListener("change", (e) => {
+      state.melodyTimbre = e.target.value;
+    });
+    document.getElementById("btnGenMelody")?.addEventListener("click", generateAutoMelody);
+    document.getElementById("btnClearMelody")?.addEventListener("click", () => {
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) return;
+      pushUndoSnapshot();
+      sec.melody = [];
+      renderPianoRoll();
+      showToast("Melodía de la sección limpiada");
+    });
+
+    // Letra y ChordPro
+    document.getElementById("lyricsTextarea")?.addEventListener("input", (e) => {
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) return;
+      sec.lyrics = e.target.value;
+      renderLyricsPreview();
+    });
+    document.getElementById("btnInsertChordsLyrics")?.addEventListener("click", () => {
+      const sec = state.sections[state.selectedSectionIdx];
+      const ta = document.getElementById("lyricsTextarea");
+      if (!sec || !ta) return;
+      const line = sec.chords.map(c => `[${StudioTheory.formatFullChordParts(c).fullText}] `).join("    ");
+      sec.lyrics = (sec.lyrics ? `${sec.lyrics}\n` : "") + line;
+      ta.value = sec.lyrics;
+      renderLyricsPreview();
+      ta.focus();
+    });
+    document.getElementById("btnPrintSongbook")?.addEventListener("click", () => {
+      renderLyricsPreview();
+      document.body.classList.add("print-songbook");
+      const cleanup = () => {
+        document.body.classList.remove("print-songbook");
+        window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
+      window.print();
+    });
+
+    // Web MIDI
+    let lastMidiDetected = null;
+    document.getElementById("btnConnectMidi")?.addEventListener("click", () => {
+      StudioAudio.connectWebMidi((info) => {
+        const statusEl = document.getElementById("midiStatusText");
+        const chordEl = document.getElementById("midiDetectedChord");
+        const notesEl = document.getElementById("midiActiveNotes");
+        if (statusEl) {
+          if (info.unsupported) statusEl.textContent = "Navegador sin Web MIDI (usa Chrome/Edge)";
+          else statusEl.textContent = info.devices.length ? `Conectado: ${info.devices.join(", ")}` : "Conectado (conecta un teclado MIDI USB)";
+        }
+        if (notesEl) {
+          notesEl.textContent = info.notes.length ? info.notes.map(n => getNoteLabel(n)).join(" · ") : "Toca notas en tu teclado MIDI...";
+        }
+        if (info.detected) {
+          lastMidiDetected = info.detected;
+          if (chordEl) chordEl.textContent = info.detected.label;
+        }
+        renderPiano(info.detected || null, info.notes);
+      });
+    });
+
+    document.getElementById("chkMidiRecord")?.addEventListener("change", (e) => {
+      state.midiRecord = e.target.checked;
+      showToast(state.midiRecord ? "Grabación MIDI activa: toca acordes de 3+ notas" : "Grabación MIDI desactivada");
+    });
+
+    document.getElementById("btnInsertMidiChord")?.addEventListener("click", () => {
+      if (!lastMidiDetected) {
+        showToast("Aún no se ha detectado ningún acorde MIDI");
+        return;
+      }
+      pushUndoSnapshot();
+      addChordToActiveSection({
+        root: lastMidiDetected.root,
+        quality: lastMidiDetected.quality,
+        bass: lastMidiDetected.bass,
+        duration: 4
+      });
+    });
+
+    // Gestor de proyectos + JSON
+    document.getElementById("btnSaveProjectNamed")?.addEventListener("click", saveNamedProject);
+    document.getElementById("btnExportJson")?.addEventListener("click", exportProjectJson);
+    const importInput = document.getElementById("importJsonInput");
+    document.getElementById("btnImportJson")?.addEventListener("click", () => importInput && importInput.click());
+    importInput?.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) importProjectJson(e.target.files[0]);
+      e.target.value = "";
+    });
+
+    // PWA Service Worker + botón instalar
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("btnInstallPwa");
+      if (btn) btn.style.display = "inline-block";
+    });
+    document.getElementById("btnInstallPwa")?.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("btnInstallPwa");
+      if (btn) btn.style.display = "none";
+    });
+
+    renderAllStudio();
+  }
+
+  window.StudioUI = {
+    pushUndoSnapshot,
+    undo,
+    redo,
+    transposeSong,
+    renderAllStudio,
+    onLivePlaybackChord,
+    initStudioUI
+  };
+})();
+
