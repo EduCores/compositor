@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Círculo de Quintas Interactivo — Compositor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --minor: #a78bfa;
+      --minor-dark: #6d28d9;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 24px;
+      line-height: 1.4;
+    }
+
+    header {
+      max-width: 1520px;
+      margin: 0 auto 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 span.badge {
+      font-size: 0.74rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-weight: 500;
+    }
+
+    button:hover, select:hover { background: var(--panel-light); border-color: #475569; }
+    button.active {
+      background: var(--primary-dark);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary {
+      background: var(--primary-dark);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary); color: #0f172a; }
+    button.success {
+      background: #059669;
+      border-color: var(--success);
+      color: #fff;
+    }
+    button.success:hover { background: #047857; }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    /* Layout amplio para que el círculo sea protagonista y grande */
+    main {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(520px, 1.45fr) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Contenedor del Círculo Grande */
+    .circle-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    svg#circleSvg {
+      width: 100%;
+      max-width: 780px;
+      height: auto;
+      user-select: none;
+      display: block;
+    }
+
+    .sector {
+      cursor: pointer;
+      transition: filter 0.14s ease;
+    }
+    .sector:hover { filter: brightness(1.22); }
+
+    .sector-label {
+      pointer-events: none;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .degree-pill-txt {
+      pointer-events: none;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .legend span { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+    /* Columna Derecha */
+    .right-col { display: flex; flex-direction: column; gap: 20px; }
+
+    .key-relations {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .rel-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .rel-box small { color: var(--muted); font-size: 0.72rem; display: block; }
+    .rel-box strong { font-size: 0.98rem; color: var(--primary); }
+
+    .scale-bar {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+    .scale-bar span.notes {
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.5px;
+    }
+
+    /* Tabla de acordes diatónicos */
+    .chord-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .chord-table th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .chord-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      vertical-align: middle;
+    }
+    .chord-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+    .deg-badge {
+      display: inline-block;
+      min-width: 36px;
+      text-align: center;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .deg-maj { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .deg-min { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+    .deg-dim { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+    .play-chord-btn {
+      background: var(--bg);
+      padding: 6px 14px;
+      font-weight: 700;
+      min-width: 78px;
+      text-align: center;
+    }
+    .play-chord-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .add-btn {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      background: var(--panel-light);
+    }
+    .add-btn:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Compositor */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .presets button {
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      background: var(--bg);
+    }
+
+    .timeline {
+      min-height: 84px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .timeline-empty {
+      color: var(--muted);
+      font-size: 0.84rem;
+      width: 100%;
+      text-align: center;
+    }
+
+    .prog-step {
+      background: var(--panel-light);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+    .prog-step.playing {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.18);
+      transform: translateY(-2px);
+    }
+    .prog-step .step-info { display: flex; flex-direction: column; }
+    .prog-step .step-name { font-weight: 700; font-size: 0.98rem; }
+    .prog-step .step-deg { font-size: 0.7rem; color: var(--muted); }
+    .prog-step .step-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 2px 5px;
+      font-size: 0.88rem;
+    }
+    .prog-step .step-del:hover { color: var(--danger); }
+
+    .transport {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bpm-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .bpm-control input[type="range"] { width: 100px; accent-color: var(--primary); }
+
+    /* Limpio al exportar a PDF */
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      header .toolbar, .composer-card, .add-col, .legend { display: none !important; }
+      main { grid-template-columns: 1fr; }
+      .card { background: #fff; border: none; box-shadow: none; color: #000; }
+      .rel-box, .scale-bar { background: #f8fafc; border-color: #cbd5e1; color: #000; }
+      .rel-box strong, .scale-bar span.notes { color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>
+      Círculo de Quintas
+      <span class="badge">Compositor Interactivo</span>
+    </h1>
+    <div class="toolbar">
+      <button id="btnToggleStaffs" class="active">Ocultar armaduras</button>
+      <select id="clefSelect" title="Clave del pentagrama">
+        <option value="treble">Clave de sol</option>
+        <option value="bass">Clave de fa</option>
+        <option value="alto">Clave de contralto</option>
+        <option value="tenor">Clave de tenor</option>
+      </select>
+      <button id="btnNotation">Notación: Do Re Mi</button>
+      <button id="btnEnharmonic" style="display:none;" title="Alternar enarmonía Fa♯ / Sol♭">Ver como Sol♭ (6♭)</button>
+      <select id="soundSelect" title="Sonido del sintetizador">
+        <option value="epiano">Sonido: Piano Eléctrico</option>
+        <option value="pad">Sonido: Pad Suave</option>
+        <option value="pluck">Sonido: Cuerda / Pluck</option>
+      </select>
+      <button id="btnPdf">Guardar PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Panel Izquierdo: Círculo Grande -->
+    <section class="card circle-card">
+      <svg id="circleSvg" viewBox="0 0 720 720"></svg>
+      <div class="legend">
+        <span><i class="dot" style="background:#0284c7;"></i> Tónica / Mayor</span>
+        <span><i class="dot" style="background:#0c4a6e; border:1px solid #38bdf8;"></i> Grados Mayores (IV, V)</span>
+        <span><i class="dot" style="background:#6d28d9;"></i> Relativa / Menor</span>
+        <span><i class="dot" style="background:#f59e0b;"></i> Disminuido (vii° / ii°)</span>
+      </div>
+    </section>
+
+    <!-- Panel Derecho: Teoría Exacta + Compositor -->
+    <div class="right-col">
+      <section class="card">
+        <div class="card-title">
+          <span id="selectedKeyTitle">Tonalidad: Do mayor</span>
+          <span id="sigLabel" style="font-size:0.8rem; color:var(--accent);">0 alteraciones</span>
+        </div>
+
+        <div class="key-relations">
+          <div class="rel-box">
+            <small>Tonalidad</small>
+            <strong id="relCurrent">Do mayor</strong>
+          </div>
+          <div class="rel-box">
+            <small>Tonalidad relativa</small>
+            <strong id="relRelative">La menor</strong>
+          </div>
+          <div class="rel-box">
+            <small>Tonalidad paralela</small>
+            <strong id="relParallel">Do menor</strong>
+          </div>
+        </div>
+
+        <div class="scale-bar">
+          <small style="color:var(--muted);">Notas de la escala:</small>
+          <span class="notes" id="scaleNotesText">Do Re Mi Fa Sol La Si</span>
+        </div>
+
+        <table class="chord-table">
+          <thead>
+            <tr>
+              <th>Grado</th>
+              <th>Función / Nombre</th>
+              <th>Acorde</th>
+              <th class="add-col" style="text-align:right;">Componer</th>
+            </tr>
+          </thead>
+          <tbody id="chordTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- Compositor -->
+      <section class="card composer-card">
+        <div class="card-title">
+          <span>Compositor de Progresiones</span>
+          <button id="btnClearProg" class="danger" style="padding:4px 10px; font-size:0.78rem;">Limpiar</button>
+        </div>
+
+        <div class="presets">
+          <button data-preset="pop">Pop (I - V - vi - IV)</button>
+          <button data-preset="jazz">Jazz (ii - V - I)</button>
+          <button data-preset="fifties">Años 50 (I - vi - IV - V)</button>
+          <button data-preset="epic">Épica menor (i - VI - III - VII)</button>
+          <button data-preset="andalusian">Andaluza (i - VII - VI - V7)</button>
+        </div>
+
+        <div class="timeline" id="timeline">
+          <div class="timeline-empty">Pulsa "+ Añadir" en la tabla o elige una plantilla para empezar a componer.</div>
+        </div>
+
+        <div class="transport">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button id="btnPlay" class="primary">▶ Reproducir</button>
+            <button id="btnMidi" class="success">⬇ Exportar MIDI</button>
+          </div>
+          <div class="bpm-control">
+            <label for="bpmRange">BPM:</label>
+            <input type="range" id="bpmRange" min="50" max="180" value="100" />
+            <strong id="bpmVal" style="color:var(--text); min-width:30px;">100</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // ========================================================
+    // 1. DATOS MUSICALES CON ESCALAS EXACTAS (SIN ERRORES ENARMÓNICOS)
+    // ========================================================
+    const CIRCLE_DATA = [
+      {
+        majAng: "C", majLat: "Do", minAng: "Am", minLat: "La m",
+        root: 0, minRoot: 9, accType: "none", accCount: 0, sigText: "0 alteraciones",
+        scaleLat: ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"],
+        scaleAng: ["C",  "D",  "E",  "F",  "G",   "A",  "B"]
+      },
+      {
+        majAng: "G", majLat: "Sol", minAng: "Em", minLat: "Mi m",
+        root: 7, minRoot: 4, accType: "#", accCount: 1, sigText: "1♯ (Fa♯)",
+        scaleLat: ["Sol", "La", "Si", "Do", "Re", "Mi", "Fa♯"],
+        scaleAng: ["G",   "A",  "B",  "C",  "D",  "E",  "F#"]
+      },
+      {
+        majAng: "D", majLat: "Re", minAng: "Bm", minLat: "Si m",
+        root: 2, minRoot: 11, accType: "#", accCount: 2, sigText: "2♯ (Fa♯, Do♯)",
+        scaleLat: ["Re", "Mi", "Fa♯", "Sol", "La", "Si", "Do♯"],
+        scaleAng: ["D",  "E",  "F#",  "G",   "A",  "B",  "C#"]
+      },
+      {
+        majAng: "A", majLat: "La", minAng: "F#m", minLat: "Fa♯ m",
+        root: 9, minRoot: 6, accType: "#", accCount: 3, sigText: "3♯ (Fa♯, Do♯, Sol♯)",
+        scaleLat: ["La", "Si", "Do♯", "Re", "Mi", "Fa♯", "Sol♯"],
+        scaleAng: ["A",  "B",  "C#",  "D",  "E",  "F#",  "G#"]
+      },
+      {
+        majAng: "E", majLat: "Mi", minAng: "C#m", minLat: "Do♯ m",
+        root: 4, minRoot: 1, accType: "#", accCount: 4, sigText: "4♯ (Fa♯, Do♯, Sol♯, Re♯)",
+        scaleLat: ["Mi", "Fa♯", "Sol♯", "La", "Si", "Do♯", "Re♯"],
+        scaleAng: ["E",  "F#",  "G#",   "A",  "B",  "C#",  "D#"]
+      },
+      {
+        majAng: "B", majLat: "Si", minAng: "G#m", minLat: "Sol♯ m",
+        root: 11, minRoot: 8, accType: "#", accCount: 5, sigText: "5♯ (Fa♯, Do♯, Sol♯, Re♯, La♯)",
+        scaleLat: ["Si", "Do♯", "Re♯", "Mi", "Fa♯", "Sol♯", "La♯"],
+        scaleAng: ["B",  "C#",  "D#",  "E",  "F#",  "G#",   "A#"]
+      },
+      {
+        // Índice 6: Tritono con soporte dual exacto (Fa# 6# / Solb 6b)
+        majAng: "F#/Gb", majLat: "Fa♯/Sol♭", minAng: "D#m/Ebm", minLat: "Re♯m/Mi♭m",
+        root: 6, minRoot: 3, accType: "#", accCount: 6, sigText: "6♯ / 6♭",
+        scaleLat: ["Fa♯", "Sol♯", "La♯", "Si", "Do♯", "Re♯", "Mi♯"],
+        scaleAng: ["F#",  "G#",   "A#",  "B",  "C#",  "D#",  "E#"],
+        altAccType: "b",
+        altScaleLat: ["Sol♭", "La♭", "Si♭", "Do♭", "Re♭", "Mi♭", "Fa"],
+        altScaleAng: ["Gb",   "Ab",  "Bb",  "Cb",  "Db",  "Eb",  "F"]
+      },
+      {
+        majAng: "Db", majLat: "Re♭", minAng: "Bbm", minLat: "Si♭ m",
+        root: 1, minRoot: 10, accType: "b", accCount: 5, sigText: "5♭ (Si♭, Mi♭, La♭, Re♭, Sol♭)",
+        scaleLat: ["Re♭", "Mi♭", "Fa", "Sol♭", "La♭", "Si♭", "Do"],
+        scaleAng: ["Db",  "Eb",  "F",  "Gb",   "Ab",  "Bb",  "C"]
+      },
+      {
+        majAng: "Ab", majLat: "La♭", minAng: "Fm", minLat: "Fa m",
+        root: 8, minRoot: 5, accType: "b", accCount: 4, sigText: "4♭ (Si♭, Mi♭, La♭, Re♭)",
+        scaleLat: ["La♭", "Si♭", "Do", "Re♭", "Mi♭", "Fa", "Sol"],
+        scaleAng: ["Ab",  "Bb",  "C",  "Db",  "Eb",  "F",  "G"]
+      },
+      {
+        majAng: "Eb", majLat: "Mi♭", minAng: "Cm", minLat: "Do m",
+        root: 3, minRoot: 0, accType: "b", accCount: 3, sigText: "3♭ (Si♭, Mi♭, La♭)",
+        scaleLat: ["Mi♭", "Fa", "Sol", "La♭", "Si♭", "Do", "Re"],
+        scaleAng: ["Eb",  "F",  "G",   "Ab",  "Bb",  "C",  "D"]
+      },
+      {
+        majAng: "Bb", majLat: "Si♭", minAng: "Gm", minLat: "Sol m",
+        root: 10, minRoot: 7, accType: "b", accCount: 2, sigText: "2♭ (Si♭, Mi♭)",
+        scaleLat: ["Si♭", "Do", "Re", "Mi♭", "Fa", "Sol", "La"],
+        scaleAng: ["Bb",  "C",  "D",  "Eb",  "F",  "G",   "A"]
+      },
+      {
+        majAng: "F", majLat: "Fa", minAng: "Dm", minLat: "Re m",
+        root: 5, minRoot: 2, accType: "b", accCount: 1, sigText: "1♭ (Si♭)",
+        scaleLat: ["Fa", "Sol", "La", "Si♭", "Do", "Re", "Mi"],
+        scaleAng: ["F",  "G",   "A",  "Bb",  "C",  "D",  "E"]
+      }
+    ];
+
+    const KEY_SIG_STEPS = {
+      treble: { "#": [0, 3, -1, 2, 5, 1, 4], "b": [4, 1, 5, 2, 6, 3, 7] },
+      bass:   { "#": [2, 5, 1, 4, 7, 3, 6],  "b": [6, 3, 7, 4, 8, 5, 9] },
+      alto:   { "#": [1, 4, 0, 3, 6, 2, 5],  "b": [5, 2, 6, 3, 7, 4, 8] },
+      tenor:  { "#": [2, 5, 1, 4, 7, 3, 6],  "b": [6, 3, 7, 4, 8, 5, 2] }
+    };
+
+    let state = {
+      selectedIndex: 0,
+      isMinorCenter: false,
+      useLatin: true,
+      useFlatTritone: false, // false = Fa# (6#), true = Solb (6b) en índice 6
+      showStaffs: true,
+      clef: "treble",
+      progression: [],
+      isPlaying: false,
+      currentStep: -1,
+      bpm: 100,
+      timerId: null
+    };
+
+    // ========================================================
+    // 2. AUDIO SYNTH (Web Audio API)
+    // ========================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    function getChordMidiNotes(rootSemitone, quality) {
+      const base = 60 + rootSemitone;
+      const bass = base - 12;
+      let iv = [0, 4, 7];
+      if (quality === "min") iv = [0, 3, 7];
+      if (quality === "dim") iv = [0, 3, 6];
+      if (quality === "7")   iv = [0, 4, 7, 10];
+      return [bass, ...iv.map(x => base + x)];
+    }
+
+    function playChordSound(rootSemitone, quality, duration = 1.05) {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      const notes = getChordMidiNotes(rootSemitone, quality);
+      const soundType = document.getElementById("soundSelect").value;
+      const master = ctx.createGain();
+      master.connect(ctx.destination);
+
+      notes.forEach((midi, idx) => {
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        const freq = midiToFreq(midi);
+
+        osc.frequency.value = freq;
+        osc2.frequency.value = freq * 1.003;
+
+        if (soundType === "epiano") {
+          osc.type = "triangle"; osc2.type = "sine";
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(2300, now);
+          filter.frequency.exponentialRampToValueAtTime(550, now + duration);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14 / notes.length * 3, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        } else if (soundType === "pad") {
+          osc.type = "sawtooth"; osc2.type = "triangle";
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1050, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.09 / notes.length * 3, now + 0.24);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.25);
+        } else {
+          osc.type = "sawtooth"; osc2.type = "square";
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(3100, now);
+          filter.frequency.exponentialRampToValueAtTime(300, now + 0.45);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.12 / notes.length * 3, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(duration, 0.7));
+        }
+
+        const startOffset = now + idx * 0.014;
+        osc.connect(filter); osc2.connect(filter);
+        filter.connect(gain); gain.connect(master);
+        osc.start(startOffset); osc2.start(startOffset);
+        osc.stop(now + duration + 0.35); osc2.stop(now + duration + 0.35);
+      });
+    }
+
+    // ========================================================
+    // 3. TEORÍA MUSICAL EXACTA DESDE LA ESCALA DIATÓNICA
+    // ========================================================
+    function mod12(n) { return ((n % 12) + 12) % 12; }
+
+    function getActiveScale(index) {
+      const item = CIRCLE_DATA[index];
+      if (index === 6 && state.useFlatTritone) {
+        return state.useLatin ? item.altScaleLat : item.altScaleAng;
+      }
+      return state.useLatin ? item.scaleLat : item.scaleAng;
+    }
+
+    function formatChordName(noteStr, quality) {
+      if (quality === "min") return state.useLatin ? `${noteStr} m` : `${noteStr}m`;
+      if (quality === "dim") return `${noteStr}°`;
+      if (quality === "7")   return `${noteStr}7`;
+      return noteStr;
+    }
+
+    function getDiatonicChords() {
+      const i = state.selectedIndex;
+      const item = CIRCLE_DATA[i];
+      const majScale = getActiveScale(i);
+
+      if (!state.isMinorCenter) {
+        const offsets = [0, 2, 4, 5, 7, 9, 11];
+        const defs = [
+          { deg: "I",    degName: "Tónica",         scaleIdx: 0, quality: "maj", circleIdx: i,          ring: "outer" },
+          { deg: "ii",   degName: "Supertónica",    scaleIdx: 1, quality: "min", circleIdx: mod12(i-1), ring: "inner" },
+          { deg: "iii",  degName: "Mediante",       scaleIdx: 2, quality: "min", circleIdx: mod12(i+1), ring: "inner" },
+          { deg: "IV",   degName: "Subdominante",   scaleIdx: 3, quality: "maj", circleIdx: mod12(i-1), ring: "outer" },
+          { deg: "V",    degName: "Dominante",      scaleIdx: 4, quality: "maj", circleIdx: mod12(i+1), ring: "outer" },
+          { deg: "vi",   degName: "Superdominante", scaleIdx: 5, quality: "min", circleIdx: i,          ring: "inner" },
+          { deg: "vii°", degName: "Sensible",       scaleIdx: 6, quality: "dim", circleIdx: mod12(i+5), ring: "dim"   }
+        ];
+        return defs.map(d => ({
+          ...d,
+          root: mod12(item.root + offsets[d.scaleIdx]),
+          label: formatChordName(majScale[d.scaleIdx], d.quality)
+        }));
+      } else {
+        // Relativa menor empieza en el grado 6 (índice 5) de la escala mayor
+        const offsets = [0, 2, 3, 5, 7, 8, 10];
+        const defs = [
+          { deg: "i",    degName: "Tónica",           scaleIdx: 5, offIdx: 0, quality: "min", circleIdx: i,          ring: "inner" },
+          { deg: "ii°",  degName: "Supertónica",      scaleIdx: 6, offIdx: 1, quality: "dim", circleIdx: mod12(i+5), ring: "dim"   },
+          { deg: "III",  degName: "Mediante (bIII)",  scaleIdx: 0, offIdx: 2, quality: "maj", circleIdx: i,          ring: "outer" },
+          { deg: "iv",   degName: "Subdominante",     scaleIdx: 1, offIdx: 3, quality: "min", circleIdx: mod12(i-1), ring: "inner" },
+          { deg: "v",    degName: "Dominante menor",  scaleIdx: 2, offIdx: 4, quality: "min", circleIdx: mod12(i+1), ring: "inner" },
+          { deg: "VI",   degName: "Superdominante",   scaleIdx: 3, offIdx: 5, quality: "maj", circleIdx: mod12(i-1), ring: "outer" },
+          { deg: "VII",  degName: "Subtónica (bVII)", scaleIdx: 4, offIdx: 6, quality: "maj", circleIdx: mod12(i+1), ring: "outer" }
+        ];
+        return defs.map(d => ({
+          ...d,
+          root: mod12(item.minRoot + offsets[d.offIdx]),
+          label: formatChordName(majScale[d.scaleIdx], d.quality)
+        }));
+      }
+    }
+
+    // ========================================================
+    // 4. SVG GRANDE + CLAVES VECTORIALES + COLORES ORIGINALES
+    // ========================================================
+    function describeArc(cx, cy, rInner, rOuter, startDeg, endDeg) {
+      const rad = Math.PI / 180;
+      const x1 = cx + rOuter * Math.cos(startDeg * rad);
+      const y1 = cy + rOuter * Math.sin(startDeg * rad);
+      const x2 = cx + rOuter * Math.cos(endDeg * rad);
+      const y2 = cy + rOuter * Math.sin(endDeg * rad);
+      const x3 = cx + rInner * Math.cos(endDeg * rad);
+      const y3 = cy + rInner * Math.sin(endDeg * rad);
+      const x4 = cx + rInner * Math.cos(startDeg * rad);
+      const y4 = cy + rInner * Math.sin(startDeg * rad);
+      return `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rInner} ${rInner} 0 0 0 ${x4} ${y4} Z`;
+    }
+
+    function polarToCartesian(cx, cy, r, deg) {
+      const rad = deg * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function drawVectorClef(g, x0, y0, lineGap, clef) {
+      // Altura total de las 5 líneas = 4 * lineGap (con lineGap = 5 -> 20px)
+      const strokeCol = "#e2e8f0";
+      if (clef === "treble") {
+        // Clave de Sol vectorial (espiral en línea 2 desde abajo = y0 + 15)
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("transform", `translate(${x0 + 1}, ${y0 - 6}) scale(0.92)`);
+        p.setAttribute("d", "M 7 31 C 4 33, 9 35, 10 30 L 10 4 C 10 0, 15 1, 14 6 C 13 11, 5 15, 5 21 C 5 26, 10 28, 14 26 C 17 24, 17 18, 12 18 C 8 18, 8 23, 12 23");
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", strokeCol);
+        p.setAttribute("stroke-width", "1.7");
+        p.setAttribute("stroke-linecap", "round");
+        g.appendChild(p);
+      } else if (clef === "bass") {
+        // Clave de Fa vectorial (punto en línea 4 = y0 + 5 + dos puntos)
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("transform", `translate(${x0 + 2}, ${y0})`);
+        p.setAttribute("d", "M 3 6 C 3 1, 12 1, 12 8 C 12 14, 6 17, 2 19");
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", strokeCol);
+        p.setAttribute("stroke-width", "2");
+        p.setAttribute("stroke-linecap", "round");
+        g.appendChild(p);
+
+        const dotMain = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dotMain.setAttribute("cx", x0 + 5.5); dotMain.setAttribute("cy", y0 + 5.5); dotMain.setAttribute("r", "2.1");
+        dotMain.setAttribute("fill", strokeCol);
+        g.appendChild(dotMain);
+
+        [y0 + 2.8, y0 + 7.8].forEach(dy => {
+          const d = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          d.setAttribute("cx", x0 + 16.5); d.setAttribute("cy", dy); d.setAttribute("r", "1.2");
+          d.setAttribute("fill", strokeCol);
+          g.appendChild(d);
+        });
+      } else {
+        // Clave de Do (Contralto: centro en línea 3 = y0+10 | Tenor: centro en línea 4 = y0+5)
+        const centerY = clef === "alto" ? y0 + 10 : y0 + 5;
+        const bar1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        bar1.setAttribute("x1", x0 + 3); bar1.setAttribute("x2", x0 + 3);
+        bar1.setAttribute("y1", y0); bar1.setAttribute("y2", y0 + 20);
+        bar1.setAttribute("stroke", strokeCol); bar1.setAttribute("stroke-width", "2.4");
+        g.appendChild(bar1);
+
+        const bar2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        bar2.setAttribute("x1", x0 + 6.5); bar2.setAttribute("x2", x0 + 6.5);
+        bar2.setAttribute("y1", y0); bar2.setAttribute("y2", y0 + 20);
+        bar2.setAttribute("stroke", strokeCol); bar2.setAttribute("stroke-width", "1.1");
+        g.appendChild(bar2);
+
+        const bows = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        bows.setAttribute("d", `M ${x0 + 7.5} ${centerY} C ${x0 + 14} ${centerY - 1}, ${x0 + 14} ${centerY - 8}, ${x0 + 9} ${centerY - 8} M ${x0 + 7.5} ${centerY} C ${x0 + 14} ${centerY + 1}, ${x0 + 14} ${centerY + 8}, ${x0 + 9} ${centerY + 8}`);
+        bows.setAttribute("fill", "none");
+        bows.setAttribute("stroke", strokeCol);
+        bows.setAttribute("stroke-width", "1.7");
+        bows.setAttribute("stroke-linecap", "round");
+        g.appendChild(bows);
+      }
+    }
+
+    function createMiniStaff(x, y, idx, clef) {
+      const item = CIRCLE_DATA[idx];
+      let accType = item.accType;
+      if (idx === 6 && state.useFlatTritone) accType = item.altAccType;
+
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      const width = 72;
+      const lineGap = 5;
+      const x0 = x - width / 2;
+      const y0 = y - lineGap * 2;
+
+      // Fondo sutil del pentagrama para legibilidad
+      const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bgRect.setAttribute("x", x0 - 4);
+      bgRect.setAttribute("y", y0 - 7);
+      bgRect.setAttribute("width", width + 8);
+      bgRect.setAttribute("height", 34);
+      bgRect.setAttribute("rx", "6");
+      bgRect.setAttribute("fill", "rgba(15, 23, 42, 0.72)");
+      bgRect.setAttribute("stroke", "#334155");
+      bgRect.setAttribute("stroke-width", "1");
+      g.appendChild(bgRect);
+
+      // 5 líneas
+      for (let l = 0; l < 5; l++) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x0);
+        line.setAttribute("x2", x0 + width);
+        line.setAttribute("y1", y0 + l * lineGap);
+        line.setAttribute("y2", y0 + l * lineGap);
+        line.setAttribute("stroke", "#64748b");
+        line.setAttribute("stroke-width", "0.95");
+        g.appendChild(line);
+      }
+
+      drawVectorClef(g, x0, y0, lineGap, clef);
+
+      if (item.accCount > 0) {
+        const steps = KEY_SIG_STEPS[clef][accType];
+        const sym = accType === "#" ? "♯" : "♭";
+        for (let k = 0; k < item.accCount; k++) {
+          const stepY = y0 + (steps[k] * (lineGap / 2)) + 3.6;
+          const accTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          accTxt.setAttribute("x", x0 + 21 + k * 7.6);
+          accTxt.setAttribute("y", stepY);
+          accTxt.setAttribute("font-size", "11.5");
+          accTxt.setAttribute("font-weight", "800");
+          accTxt.setAttribute("fill", accType === "#" ? "#38bdf8" : "#fbbf24");
+          accTxt.textContent = sym;
+          g.appendChild(accTxt);
+        }
+      }
+      return g;
+    }
+
+    function renderCircle() {
+      const svg = document.getElementById("circleSvg");
+      svg.innerHTML = "";
+
+      // Si se ocultan armaduras, ampliamos el zoom del viewBox para que el círculo ocupe TODO el espacio
+      svg.setAttribute("viewBox", state.showStaffs ? "0 0 720 720" : "88 88 544 544");
+
+      const cx = 360, cy = 360;
+      const rCenter = 74;
+      const rInnerEnd = 162;
+      const rOuterEnd = 256;
+      const rStaff = 308;
+      const diatonic = getDiatonicChords();
+
+      CIRCLE_DATA.forEach((item, idx) => {
+        const startDeg = idx * 30 - 15 - 90;
+        const endDeg = idx * 30 + 15 - 90;
+        const midDeg = idx * 30 - 90;
+
+        const isSelected = idx === state.selectedIndex;
+        const outerMatch = diatonic.find(c => c.ring === "outer" && c.circleIdx === idx);
+        const innerMatch = diatonic.find(c => c.ring === "inner" && c.circleIdx === idx);
+        const dimMatch   = diatonic.find(c => c.ring === "dim"   && c.circleIdx === idx);
+
+        // --- SECTOR EXTERIOR (MAYOR) ---
+        let outerFill = "#1e293b";
+        if (isSelected && !state.isMinorCenter) outerFill = "#0284c7";
+        else if (outerMatch) outerFill = "#0c4a6e";
+
+        const pathOut = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pathOut.setAttribute("d", describeArc(cx, cy, rInnerEnd + 2, rOuterEnd, startDeg, endDeg));
+        pathOut.setAttribute("fill", outerFill);
+        pathOut.setAttribute("stroke", "#0f172a");
+        pathOut.setAttribute("stroke-width", "3");
+        pathOut.classList.add("sector");
+        pathOut.addEventListener("click", () => {
+          state.selectedIndex = idx;
+          state.isMinorCenter = false;
+          playChordSound(item.root, "maj");
+          updateUI();
+        });
+        svg.appendChild(pathOut);
+
+        const posOut = polarToCartesian(cx, cy, 200, midDeg);
+        const labelOut = state.useLatin ? item.majLat : item.majAng;
+        const txtOut = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txtOut.setAttribute("x", posOut.x);
+        txtOut.setAttribute("y", posOut.y);
+        txtOut.setAttribute("font-size", labelOut.length > 4 ? "15" : "22");
+        txtOut.setAttribute("fill", "#f8fafc");
+        txtOut.classList.add("sector-label");
+        txtOut.textContent = labelOut;
+        svg.appendChild(txtOut);
+
+        if (outerMatch) {
+          const bPos = polarToCartesian(cx, cy, 238, midDeg);
+          const badge = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          badge.setAttribute("cx", bPos.x); badge.setAttribute("cy", bPos.y); badge.setAttribute("r", "13");
+          badge.setAttribute("fill", isSelected && !state.isMinorCenter ? "#f59e0b" : "#38bdf8");
+          badge.style.pointerEvents = "none";
+          svg.appendChild(badge);
+
+          const degTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          degTxt.setAttribute("x", bPos.x); degTxt.setAttribute("y", bPos.y);
+          degTxt.setAttribute("font-size", "11.5");
+          degTxt.setAttribute("fill", "#0f172a");
+          degTxt.classList.add("degree-pill-txt");
+          degTxt.textContent = outerMatch.deg;
+          svg.appendChild(degTxt);
+        }
+
+        if (dimMatch) {
+          const dPos = polarToCartesian(cx, cy, 238, midDeg);
+          const badge = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          badge.setAttribute("cx", dPos.x); badge.setAttribute("cy", dPos.y); badge.setAttribute("r", "13.5");
+          badge.setAttribute("fill", "#f59e0b");
+          badge.style.pointerEvents = "none";
+          svg.appendChild(badge);
+
+          const dimTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          dimTxt.setAttribute("x", dPos.x); dimTxt.setAttribute("y", dPos.y);
+          dimTxt.setAttribute("font-size", "11");
+          dimTxt.setAttribute("fill", "#0f172a");
+          dimTxt.classList.add("degree-pill-txt");
+          dimTxt.textContent = dimMatch.deg;
+          svg.appendChild(dimTxt);
+        }
+
+        // --- SECTOR INTERIOR (MENOR) ---
+        let innerFill = "#273549";
+        if (isSelected && state.isMinorCenter) innerFill = "#6d28d9";
+        else if (innerMatch) innerFill = "#4c1d95";
+
+        const pathIn = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pathIn.setAttribute("d", describeArc(cx, cy, rCenter + 2, rInnerEnd, startDeg, endDeg));
+        pathIn.setAttribute("fill", innerFill);
+        pathIn.setAttribute("stroke", "#0f172a");
+        pathIn.setAttribute("stroke-width", "3");
+        pathIn.classList.add("sector");
+        pathIn.addEventListener("click", () => {
+          state.selectedIndex = idx;
+          state.isMinorCenter = true;
+          playChordSound(item.minRoot, "min");
+          updateUI();
+        });
+        svg.appendChild(pathIn);
+
+        const posIn = polarToCartesian(cx, cy, 125, midDeg);
+        const labelIn = state.useLatin ? item.minLat : item.minAng;
+        const txtIn = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txtIn.setAttribute("x", posIn.x);
+        txtIn.setAttribute("y", posIn.y);
+        txtIn.setAttribute("font-size", labelIn.length > 6 ? "11.5" : "15.5");
+        txtIn.setAttribute("fill", "#e2e8f0");
+        txtIn.classList.add("sector-label");
+        txtIn.textContent = labelIn;
+        svg.appendChild(txtIn);
+
+        if (innerMatch) {
+          const bPos = polarToCartesian(cx, cy, 90, midDeg);
+          const badge = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          badge.setAttribute("cx", bPos.x); badge.setAttribute("cy", bPos.y); badge.setAttribute("r", "11.5");
+          badge.setAttribute("fill", isSelected && state.isMinorCenter ? "#f59e0b" : "#a78bfa");
+          badge.style.pointerEvents = "none";
+          svg.appendChild(badge);
+
+          const degTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          degTxt.setAttribute("x", bPos.x); degTxt.setAttribute("y", bPos.y);
+          degTxt.setAttribute("font-size", "10.5");
+          degTxt.setAttribute("fill", "#0f172a");
+          degTxt.classList.add("degree-pill-txt");
+          degTxt.textContent = innerMatch.deg;
+          svg.appendChild(degTxt);
+        }
+
+        // --- ANILLO DE ARMADURAS ---
+        if (state.showStaffs) {
+          const staffPos = polarToCartesian(cx, cy, rStaff, midDeg);
+          svg.appendChild(createMiniStaff(staffPos.x, staffPos.y, idx, state.clef));
+        }
+      });
+
+      // Centro
+      const centerCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      centerCircle.setAttribute("cx", cx); centerCircle.setAttribute("cy", cy); centerCircle.setAttribute("r", rCenter);
+      centerCircle.setAttribute("fill", "#0f172a");
+      centerCircle.setAttribute("stroke", "#334155");
+      centerCircle.setAttribute("stroke-width", "2.5");
+      svg.appendChild(centerCircle);
+
+      const scale = getActiveScale(state.selectedIndex);
+      const tonicNote = state.isMinorCenter ? scale[5] : scale[0];
+      const centerLabel = state.isMinorCenter
+        ? (state.useLatin ? `${tonicNote} m` : `${tonicNote}m`)
+        : tonicNote;
+
+      const centerMain = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      centerMain.setAttribute("x", cx); centerMain.setAttribute("y", cy - 10);
+      centerMain.setAttribute("text-anchor", "middle");
+      centerMain.setAttribute("fill", "#f8fafc");
+      centerMain.setAttribute("font-size", "24");
+      centerMain.setAttribute("font-weight", "800");
+      centerMain.textContent = centerLabel;
+      svg.appendChild(centerMain);
+
+      const centerSub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      centerSub.setAttribute("x", cx); centerSub.setAttribute("y", cy + 16);
+      centerSub.setAttribute("text-anchor", "middle");
+      centerSub.setAttribute("fill", "#94a3b8");
+      centerSub.setAttribute("font-size", "12.5");
+      centerSub.textContent = state.isMinorCenter ? "Modo Menor" : "Modo Mayor";
+      svg.appendChild(centerSub);
+    }
+
+    // ========================================================
+    // 5. PANEL DE TEORÍA Y COMPOSITOR
+    // ========================================================
+    function renderTheoryPanel() {
+      const i = state.selectedIndex;
+      const item = CIRCLE_DATA[i];
+      const majScale = getActiveScale(i);
+      const diatonic = getDiatonicChords();
+
+      const majTonic = majScale[0];
+      const minTonic = majScale[5];
+
+      const currentName  = state.isMinorCenter ? `${minTonic} menor` : `${majTonic} mayor`;
+      const relativeName = state.isMinorCenter ? `${majTonic} mayor` : `${minTonic} menor`;
+      const parallelName = state.isMinorCenter ? `${minTonic} mayor` : `${majTonic} menor`;
+
+      document.getElementById("selectedKeyTitle").textContent = `Tonalidad: ${currentName}`;
+      document.getElementById("sigLabel").textContent = i === 6
+        ? (state.useFlatTritone ? "6♭ (Si♭, Mi♭, La♭, Re♭, Sol♭, Do♭)" : "6♯ (Fa♯, Do♯, Sol♯, Re♯, La♯, Mi♯)")
+        : item.sigText;
+
+      document.getElementById("relCurrent").textContent = currentName;
+      document.getElementById("relRelative").textContent = relativeName;
+      document.getElementById("relParallel").textContent = parallelName;
+
+      // Mostrar botón de enarmonía solo en el índice 6 (Fa# / Solb)
+      const btnEnh = document.getElementById("btnEnharmonic");
+      if (i === 6) {
+        btnEnh.style.display = "inline-block";
+        btnEnh.textContent = state.useFlatTritone ? "Cambiar a Fa♯ (6♯)" : "Cambiar a Sol♭ (6♭)";
+      } else {
+        btnEnh.style.display = "none";
+      }
+
+      // Escala exacta ordenada desde la tónica actual
+      const orderedScale = state.isMinorCenter
+        ? [...majScale.slice(5), ...majScale.slice(0, 5)]
+        : majScale;
+      document.getElementById("scaleNotesText").textContent = orderedScale.join("  ·  ");
+
+      const tbody = document.getElementById("chordTableBody");
+      tbody.innerHTML = "";
+      diatonic.forEach(chord => {
+        const tr = document.createElement("tr");
+        const badgeClass = chord.quality === "maj" ? "deg-maj" : (chord.quality === "min" ? "deg-min" : "deg-dim");
+        tr.innerHTML = `
+          <td><span class="deg-badge ${badgeClass}">${chord.deg}</span></td>
+          <td>${chord.degName}</td>
+          <td><button class="play-chord-btn" title="Escuchar acorde">${chord.label}</button></td>
+          <td class="add-col" style="text-align:right;"><button class="add-btn">+ Añadir</button></td>
+        `;
+        tr.querySelector(".play-chord-btn").addEventListener("click", () => playChordSound(chord.root, chord.quality));
+        tr.querySelector(".add-btn").addEventListener("click", () => {
+          playChordSound(chord.root, chord.quality);
+          state.progression.push({ ...chord });
+          renderTimeline();
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderTimeline() {
+      const timeline = document.getElementById("timeline");
+      timeline.innerHTML = "";
+      if (state.progression.length === 0) {
+        timeline.innerHTML = `<div class="timeline-empty">Pulsa "+ Añadir" en la tabla o elige una plantilla para empezar a componer.</div>`;
+        return;
+      }
+
+      state.progression.forEach((chord, idx) => {
+        const el = document.createElement("div");
+        el.className = "prog-step" + (state.currentStep === idx ? " playing" : "");
+        el.innerHTML = `
+          <div class="step-info">
+            <span class="step-name">${chord.label}</span>
+            <span class="step-deg">${chord.deg}</span>
+          </div>
+          <button class="step-del" title="Quitar">✕</button>
+        `;
+        el.addEventListener("click", (e) => {
+          if (e.target.classList.contains("step-del")) {
+            state.progression.splice(idx, 1);
+            if (state.progression.length === 0 && state.isPlaying) togglePlay();
+            renderTimeline();
+          } else {
+            playChordSound(chord.root, chord.quality);
+          }
+        });
+        timeline.appendChild(el);
+      });
+    }
+
+    function applyPreset(type) {
+      const diatonic = getDiatonicChords();
+      const findDeg = (d) => diatonic.find(c => c.deg === d) || diatonic[0];
+
+      if (type === "pop") {
+        const degs = state.isMinorCenter ? ["III", "VII", "i", "VI"] : ["I", "V", "vi", "IV"];
+        state.progression = degs.map(d => ({ ...findDeg(d) }));
+      } else if (type === "jazz") {
+        const degs = state.isMinorCenter ? ["ii°", "v", "i", "i"] : ["ii", "V", "I", "I"];
+        state.progression = degs.map(d => ({ ...findDeg(d) }));
+      } else if (type === "fifties") {
+        const degs = state.isMinorCenter ? ["i", "VI", "iv", "v"] : ["I", "vi", "IV", "V"];
+        state.progression = degs.map(d => ({ ...findDeg(d) }));
+      } else if (type === "epic") {
+        if (!state.isMinorCenter) { state.isMinorCenter = true; updateUI(); }
+        const minD = getDiatonicChords();
+        const fM = (d) => minD.find(c => c.deg === d) || minD[0];
+        state.progression = ["i", "VI", "III", "VII"].map(d => ({ ...fM(d) }));
+      } else if (type === "andalusian") {
+        if (!state.isMinorCenter) { state.isMinorCenter = true; updateUI(); }
+        const minD = getDiatonicChords();
+        const fM = (d) => minD.find(c => c.deg === d) || minD[0];
+        const majScale = getActiveScale(state.selectedIndex);
+        const vNote = majScale[2]; // 5to grado de la menor natural
+        const vRoot = mod12(CIRCLE_DATA[state.selectedIndex].minRoot + 7);
+        const v7 = { deg: "V7", root: vRoot, quality: "7", label: formatChordName(vNote, "7") };
+        state.progression = [{ ...fM("i") }, { ...fM("VII") }, { ...fM("VI") }, v7];
+      }
+      renderTimeline();
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById("btnPlay");
+      if (state.isPlaying) {
+        clearInterval(state.timerId);
+        state.isPlaying = false;
+        state.currentStep = -1;
+        btn.textContent = "▶ Reproducir";
+        btn.classList.remove("danger");
+        btn.classList.add("primary");
+        renderTimeline();
+      } else {
+        if (state.progression.length === 0) return;
+        state.isPlaying = true;
+        state.currentStep = 0;
+        btn.textContent = "■ Detener";
+        btn.classList.remove("primary");
+        btn.classList.add("danger");
+
+        const stepLoop = () => {
+          if (!state.isPlaying || state.progression.length === 0) return;
+          const chord = state.progression[state.currentStep % state.progression.length];
+          const beatSec = 60 / state.bpm;
+          playChordSound(chord.root, chord.quality, beatSec * 1.9);
+          renderTimeline();
+          state.currentStep = (state.currentStep + 1) % state.progression.length;
+        };
+
+        stepLoop();
+        state.timerId = setInterval(stepLoop, (60 / state.bpm) * 2000);
+      }
+    }
+
+    // ========================================================
+    // 6. EXPORTAR MIDI (.mid)
+    // ========================================================
+    function toVLQ(num) {
+      let bytes = [num & 0x7F];
+      while (num >>= 7) bytes.unshift((num & 0x7F) | 0x80);
+      return bytes;
+    }
+
+    function exportMIDI() {
+      if (state.progression.length === 0) {
+        alert("Añade al menos un acorde a la progresión antes de exportar a MIDI.");
+        return;
+      }
+      const ticksPerQuarter = 480;
+      const chordDurationTicks = ticksPerQuarter * 2;
+      const tempoUs = Math.round(60000000 / state.bpm);
+      const trackEvents = [0x00, 0xFF, 0x51, 0x03, (tempoUs >> 16) & 0xFF, (tempoUs >> 8) & 0xFF, tempoUs & 0xFF];
+
+      state.progression.forEach(chord => {
+        const notes = getChordMidiNotes(chord.root, chord.quality);
+        notes.forEach(n => trackEvents.push(0x00, 0x90, n, 0x55));
+        notes.forEach((n, idx) => trackEvents.push(...(idx === 0 ? toVLQ(chordDurationTicks) : [0x00]), 0x80, n, 0x00));
+      });
+      trackEvents.push(0x00, 0xFF, 0x2F, 0x00);
+
+      const len = trackEvents.length;
+      const header = [0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xE0];
+      const trkHdr = [0x4D, 0x54, 0x72, 0x6B, (len >> 24) & 0xFF, (len >> 16) & 0xFF, (len >> 8) & 0xFF, len & 0xFF];
+
+      const blob = new Blob([new Uint8Array([...header, ...trkHdr, ...trackEvents])], { type: "audio/midi" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `progresion-${CIRCLE_DATA[state.selectedIndex].majAng.replace("/", "-")}.mid`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ========================================================
+    // 7. EVENTOS E INICIALIZACIÓN
+    // ========================================================
+    function updateUI() {
+      document.getElementById("btnNotation").textContent = state.useLatin ? "Notación: Do Re Mi" : "Notación: C D E";
+      const btnStaff = document.getElementById("btnToggleStaffs");
+      btnStaff.textContent = state.showStaffs ? "Ocultar armaduras" : "Mostrar armaduras";
+      btnStaff.classList.toggle("active", state.showStaffs);
+      renderCircle();
+      renderTheoryPanel();
+    }
+
+    document.getElementById("btnToggleStaffs").addEventListener("click", () => {
+      state.showStaffs = !state.showStaffs;
+      updateUI();
+    });
+
+    document.getElementById("clefSelect").addEventListener("change", (e) => {
+      state.clef = e.target.value;
+      renderCircle();
+    });
+
+    document.getElementById("btnNotation").addEventListener("click", () => {
+      state.useLatin = !state.useLatin;
+      updateUI();
+    });
+
+    document.getElementById("btnEnharmonic").addEventListener("click", () => {
+      state.useFlatTritone = !state.useFlatTritone;
+      updateUI();
+    });
+
+    document.getElementById("btnPdf").addEventListener("click", () => window.print());
+
+    document.getElementById("btnClearProg").addEventListener("click", () => {
+      if (state.isPlaying) togglePlay();
+      state.progression = [];
+      renderTimeline();
+    });
+
+    document.getElementById("btnPlay").addEventListener("click", togglePlay);
+    document.getElementById("btnMidi").addEventListener("click", exportMIDI);
+
+    document.getElementById("bpmRange").addEventListener("input", (e) => {
+      state.bpm = parseInt(e.target.value, 10);
+      document.getElementById("bpmVal").textContent = state.bpm;
+      if (state.isPlaying) { togglePlay(); togglePlay(); }
+    });
+
+    document.querySelectorAll(".presets button").forEach(btn => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
