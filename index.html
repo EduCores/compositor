@@ -1187,9 +1187,12 @@
       <button id="btnNotation">Notación: Do Re Mi</button>
       <button id="btnEnharmonic" style="display:none;" title="Alternar enarmonía Fa♯ / Sol♭">Ver como Sol♭ (6♭)</button>
       <select id="soundSelect" title="Sonido del sintetizador">
-        <option value="epiano">Sonido: Piano Eléctrico</option>
-        <option value="pad">Sonido: Pad Suave</option>
-        <option value="pluck">Sonido: Cuerda / Pluck</option>
+        <option value="grand" selected>Sonido: Piano de Cola (HD)</option>
+        <option value="epiano">Sonido: Rhodes Eléctrico (HD)</option>
+        <option value="guitar">Sonido: Guitarra Nylon (HD)</option>
+        <option value="steel">Sonido: Guitarra Acero (HD)</option>
+        <option value="pad">Sonido: Pad Cálido (HD)</option>
+        <option value="pluck">Sonido: Cuerda / Pluck Pro</option>
       </select>
       <button id="btnPdf">Guardar PDF</button>
       <button id="btnInstallPwa" class="primary" style="display:none;">📲 Instalar App</button>
@@ -1365,6 +1368,7 @@
                 <button type="button" id="btnRedo" disabled aria-label="Rehacer">↷</button>
               </div>
 
+              <span class="audio-engine-badge" id="audioEngineBadge" title="Estado del motor de audio HD">⏳ Samples HD</span>
               <span class="seq-status-pill" id="seqStatusPill">1 sección · 20 tiempos</span>
             </div>
           </div>
@@ -1399,6 +1403,9 @@
           <div class="setting-item">
             <span>Humanizar</span>
             <input type="range" id="fxHumanize" min="0" max="100" value="25" />
+          </div>
+          <div class="setting-item">
+            <label><input type="checkbox" id="chkRealSamples" checked /> Samples HD reales</label>
           </div>
           <div class="setting-item">
             <label><input type="checkbox" id="chkVoiceLeading" checked /> Voice Leading</label>
@@ -1764,6 +1771,7 @@
       loop: true,
       metronome: false,
       voiceLeading: true,
+      useRealSamples: true,
       autoTransposeCircle: false,
       midiRecord: false,
       melodyTimbre: "lead",
@@ -1953,12 +1961,17 @@
     function playChordSound(rootSemitone, quality, duration = 1.05, bass = null, inversion = 0) {
       const ctx = getAudioCtx();
       const now = ctx.currentTime;
-      const notes = (window.StudioTheory)
-        ? window.StudioTheory.getVoicedChord({ root: rootSemitone, quality, bass, inversion }, null, false).allNotes
-        : getChordMidiNotes(rootSemitone, quality);
       const soundType = document.getElementById("soundSelect").value;
-      const dest = (window.StudioAudio) ? window.StudioAudio.getFxBus(ctx, state.fx) : ctx.destination;
-      triggerSynthNotes(ctx, dest, notes, now, duration, 0.92, soundType, 0.014);
+      if (window.StudioTheory && window.StudioAudio) {
+        const voiced = window.StudioTheory.getVoicedChord({ root: rootSemitone, quality, bass, inversion }, null, false);
+        const mixer = window.StudioAudio.getMixer(ctx, state.fx);
+        const isGtr = soundType === "guitar" || soundType === "steel" || soundType === "pluck";
+        window.StudioAudio.playChordHybrid(ctx, mixer.chordsIn, voiced.upperNotes, now, duration, 0.88, soundType, isGtr ? 0.02 : 0.012, false);
+        window.StudioAudio.playBassHybrid(ctx, mixer.bassIn, voiced.bassMidi, now, duration, 0.72);
+        return;
+      }
+      const notes = getChordMidiNotes(rootSemitone, quality);
+      triggerSynthNotes(ctx, ctx.destination, notes, now, duration, 0.92, soundType, 0.014);
     }
 
     // 25 patrones de estilo (pasos de semicorchea 0..15 por compás de 4 tiempos)
@@ -3744,6 +3757,9 @@
         const totalSec = plan.totalBeats * beatSec + 1.1;
         const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         const offCtx = new OfflineCtx(2, Math.ceil(totalSec * sampleRate), sampleRate);
+        if (window.StudioAudio && window.StudioAudio.preloadActiveBanks) {
+          await window.StudioAudio.preloadActiveBanks(offCtx);
+        }
         const master = offCtx.createGain();
         master.gain.value = 0.85;
         master.connect(offCtx.destination);

@@ -749,6 +749,18 @@
     document.getElementById("fxHumanize")?.addEventListener("input", (e) => { state.fx.humanize = e.target.value / 100; });
     document.getElementById("volMelody")?.addEventListener("input", (e) => { state.volumes.melody = e.target.value / 100; });
     document.getElementById("chkVoiceLeading")?.addEventListener("change", (e) => { state.voiceLeading = e.target.checked; });
+    document.getElementById("chkRealSamples")?.addEventListener("change", (e) => {
+      state.useRealSamples = e.target.checked;
+      if (state.useRealSamples) StudioAudio.preloadActiveBanks(audioCtx);
+      else {
+        const badge = document.getElementById("audioEngineBadge");
+        if (badge) { badge.textContent = "🎹 Motor Síntesis Pro"; badge.classList.remove("is-hd"); }
+      }
+      showToast(state.useRealSamples ? "Samples reales HD activados" : "Modo Síntesis Pro activado");
+    });
+    document.getElementById("soundSelect")?.addEventListener("change", () => {
+      if (state.useRealSamples) StudioAudio.preloadActiveBanks(audioCtx);
+    });
     document.getElementById("chkAutoTranspose")?.addEventListener("change", (e) => { state.autoTransposeCircle = e.target.checked; });
 
     // Inversiones y Bajo Slash
@@ -760,9 +772,7 @@
         pushUndoSnapshot();
         ch.inversion = parseInt(btn.dataset.inv, 10) || 0;
         ch.bass = null;
-        const voiced = StudioTheory.getVoicedChord(ch, null, false);
-        const ctx = getAudioCtx();
-        triggerSynthNotes(ctx, StudioAudio.getFxBus(ctx, state.fx), voiced.allNotes, ctx.currentTime, 0.95, 0.9, document.getElementById("soundSelect").value, 0.014);
+        playChordSound(ch.root, ch.quality, 0.95, ch.bass, ch.inversion);
         renderSequencer();
         renderAllStudio();
       });
@@ -774,9 +784,7 @@
       if (!ch) return;
       pushUndoSnapshot();
       ch.bass = e.target.value === "" ? null : parseInt(e.target.value, 10);
-      const voiced = StudioTheory.getVoicedChord(ch, null, false);
-      const ctx = getAudioCtx();
-      triggerSynthNotes(ctx, StudioAudio.getFxBus(ctx, state.fx), voiced.allNotes, ctx.currentTime, 0.95, 0.9, document.getElementById("soundSelect").value, 0.014);
+      playChordSound(ch.root, ch.quality, 0.95, ch.bass, ch.inversion);
       renderSequencer();
       renderAllStudio();
     });
@@ -810,6 +818,7 @@
     // Piano Roll melodía
     document.getElementById("melodyTimbreSelect")?.addEventListener("change", (e) => {
       state.melodyTimbre = e.target.value;
+      if (state.useRealSamples) StudioAudio.preloadActiveBanks(audioCtx);
     });
     document.getElementById("btnGenMelody")?.addEventListener("click", generateAutoMelody);
     document.getElementById("btnClearMelody")?.addEventListener("click", () => {
@@ -918,6 +927,16 @@
       const btn = document.getElementById("btnInstallPwa");
       if (btn) btn.style.display = "none";
     });
+
+    // Precargar samples HD en segundo plano (y decodificar en el primer gesto del usuario)
+    StudioAudio.preloadActiveBanks(null);
+    const unlockAndDecode = () => {
+      if (state.useRealSamples) StudioAudio.preloadActiveBanks(getAudioCtx());
+      window.removeEventListener("pointerdown", unlockAndDecode);
+      window.removeEventListener("keydown", unlockAndDecode);
+    };
+    window.addEventListener("pointerdown", unlockAndDecode, { once: true });
+    window.addEventListener("keydown", unlockAndDecode, { once: true });
 
     renderAllStudio();
   }

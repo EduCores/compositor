@@ -95,6 +95,22 @@
   border-color: var(--accent);
 }
 
+.audio-engine-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.audio-engine-badge.is-hd {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+}
+
 /* Sugerencias armónicas e inversiones en el Inspector */
 .inspector-divider {
   height: 1px;
