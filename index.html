@@ -1545,11 +1545,21 @@
       <div class="studio-pane" id="paneMelody">
         <div class="roll-toolbar">
           <strong id="rollSectionInfo" style="font-size:0.86rem; color:var(--primary);">Sección 1</strong>
-          <select id="melodyTimbreSelect" class="slash-select" title="Instrumento de melodía">
-            <option value="lead">Melodía: Sintetizador Lead</option>
-            <option value="piano">Melodía: Piano</option>
-            <option value="bell">Melodía: Campana</option>
-            <option value="flute">Melodía: Flauta suave</option>
+          <select id="melodyTimbreSelect" class="slash-select" title="Instrumento solista de melodía">
+            <option value="piano" selected>Melodía: Piano de Cola (HD)</option>
+            <option value="epiano">Melodía: Rhodes Solista (HD)</option>
+            <option value="guitar">Melodía: Guitarra Nylon (HD)</option>
+            <option value="flute">Melodía: Flauta Real (HD)</option>
+            <option value="violin">Melodía: Violín Solista (HD)</option>
+            <option value="sax">Melodía: Saxofón Alto (HD)</option>
+            <option value="bell">Melodía: Vibráfono (HD)</option>
+            <option value="lead">Melodía: Synth Lead Analógico Pro</option>
+          </select>
+          <select id="melodyNoteLenSelect" class="slash-select" title="Duración al dibujar notas">
+            <option value="1">Nota: 1/8 (Corchea)</option>
+            <option value="2" selected>Nota: 1/4 (Negra)</option>
+            <option value="3">Nota: 3/8 (Negra c/puntillo)</option>
+            <option value="4">Nota: 1/2 (Blanca)</option>
           </select>
           <button type="button" class="chip-btn primary" id="btnGenMelody">✨ Generar melodía</button>
           <button type="button" class="chip-btn danger" id="btnClearMelody">Limpiar melodía</button>
@@ -1774,7 +1784,8 @@
       useRealSamples: true,
       autoTransposeCircle: false,
       midiRecord: false,
-      melodyTimbre: "lead",
+      melodyTimbre: "piano",
+      melodyNoteLen: 2,
       fx: { reverb: 0.22, chorus: 0.12, humanize: 0.25 },
       volumes: { chords: 0.8, bass: 0.75, drums: 0.7, melody: 0.8 },
       sections: createDefaultSections(),
@@ -2876,6 +2887,7 @@
             stopPlayback();
           } else {
             startPlayback(secIdx);
+            showToast(`Reproduciendo solo ${section.title || ("Sección " + (secIdx + 1))} (▶ superior reproduce toda la canción)`);
           }
         });
         secActions.appendChild(playSecBtn);
@@ -2886,17 +2898,22 @@
         dupSecBtn.title = "Duplicar sección";
         dupSecBtn.textContent = "⧉";
         dupSecBtn.addEventListener("click", () => {
+          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
           const clone = {
             id: `sec-${nextSectionUid++}`,
             title: section.title ? `${section.title}` : "",
             repeat: section.repeat,
             variation: section.variation,
+            lyrics: section.lyrics || "",
+            melody: Array.isArray(section.melody) ? section.melody.map(n => ({ ...n })) : [],
             chords: section.chords.map(c => ({ ...c }))
           };
           state.sections.splice(secIdx + 1, 0, clone);
           state.selectedSectionIdx = secIdx + 1;
           state.selectedChordIdx = clone.chords.length ? 0 : -1;
+          if (state.isPlaying && state.playingOnlySection !== null) state.playingOnlySection = null;
           renderSequencer();
+          syncLivePlaybackPlan();
           showToast("Sección duplicada");
         });
         secActions.appendChild(dupSecBtn);
@@ -3072,16 +3089,18 @@
         addBtn.title = "Añadir acorde";
         addBtn.textContent = "+";
         addBtn.addEventListener("click", () => {
+          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
           state.selectedSectionIdx = secIdx;
           const last = section.chords[section.chords.length - 1];
           const diatonic = getDiatonicChords();
           const nextChord = last
-            ? { root: last.root, quality: last.quality, duration: last.duration }
-            : { root: diatonic[0].root, quality: diatonic[0].quality, duration: 4 };
+            ? { root: last.root, quality: last.quality, duration: last.duration, inversion: last.inversion || 0, bass: typeof last.bass === "number" ? last.bass : null }
+            : { root: diatonic[0].root, quality: diatonic[0].quality, duration: 4, inversion: 0, bass: null };
           section.chords.push(nextChord);
           state.selectedChordIdx = section.chords.length - 1;
-          playChordSound(nextChord.root, nextChord.quality, 0.85);
+          playChordSound(nextChord.root, nextChord.quality, 0.85, nextChord.bass, nextChord.inversion);
           renderSequencer();
+          syncLivePlaybackPlan();
         });
         addSlot.appendChild(addBtn);
         ul.appendChild(addSlot);
@@ -3283,8 +3302,10 @@
     let schedulerTimer = null;
     let visualRafId = null;
     let playbackPlan = null;
-    let playbackStartTime = 0;
+    let nextStepTime = 0;
     let nextStepIndex = 0;
+    let visualQueue = [];
+    let livePrevVoicingRef = { lastUpper: null };
 
     function buildPlaybackPlan(onlySectionIdx = null) {
       const items = [];
@@ -3295,6 +3316,7 @@
         for (let rep = 0; rep < sec.repeat; rep++) {
           let beatInsideSec = 0;
           sec.chords.forEach((chord, chordIdx) => {
+            const dur = Math.max(1, parseInt(chord.duration, 10) || 4);
             items.push({
               secIdx,
               chordIdx,
@@ -3303,17 +3325,31 @@
               quality: chord.quality,
               inversion: chord.inversion || 0,
               bass: typeof chord.bass === "number" ? chord.bass : null,
-              duration: chord.duration,
+              duration: dur,
               secBeatOffset: beatInsideSec,
               startBeat: cursorBeat,
-              endBeat: cursorBeat + chord.duration
+              endBeat: cursorBeat + dur
             });
-            cursorBeat += chord.duration;
-            beatInsideSec += chord.duration;
+            cursorBeat += dur;
+            beatInsideSec += dur;
           });
         }
       });
       return { items, totalBeats: cursorBeat };
+    }
+
+    function syncLivePlaybackPlan() {
+      if (!state.isPlaying) return;
+      const updated = buildPlaybackPlan(state.playingOnlySection);
+      if (!updated.items.length) {
+        stopPlayback();
+        return;
+      }
+      playbackPlan = updated;
+      const totalSteps = Math.max(1, Math.round(playbackPlan.totalBeats * 4));
+      if (nextStepIndex >= totalSteps) {
+        nextStepIndex = nextStepIndex % totalSteps;
+      }
     }
 
     function scheduleSixteenthStep(ctx, dest, planItem, stepInChord, time, beatSec, styleName, soundType, volumes, metronome) {
@@ -3444,15 +3480,15 @@
       state.isPlaying = false;
       state.playingOnlySection = null;
       playbackPlan = null;
+      visualQueue = [];
       updatePlayButtonUI();
       clearPlayingHighlights();
       if (window.StudioUI) window.StudioUI.onLivePlaybackChord(null, -1);
     }
 
     function restartPlaybackSmooth() {
-      const only = state.playingOnlySection;
-      stopPlayback();
-      startPlayback(only);
+      if (!state.isPlaying) return;
+      syncLivePlaybackPlan();
     }
 
     function startPlayback(onlySectionIdx = null) {
@@ -3466,47 +3502,68 @@
       state.isPlaying = true;
       state.playingOnlySection = onlySectionIdx;
       playbackPlan = plan;
-      playbackStartTime = ctx.currentTime + 0.06;
+      nextStepTime = ctx.currentTime + 0.06;
       nextStepIndex = 0;
-      const prevVoicingRef = { lastUpper: null };
+      visualQueue = [];
+      livePrevVoicingRef = { lastUpper: null };
       updatePlayButtonUI();
 
-      const totalSteps = plan.totalBeats * 4;
       const scheduleAheadSec = 0.16;
 
       const scheduleTick = () => {
-        if (!state.isPlaying || !playbackPlan) return;
+        if (!state.isPlaying) return;
+        // Reconstruir dinámicamente para que nuevos acordes/secciones entren al instante
+        playbackPlan = buildPlaybackPlan(state.playingOnlySection);
+        if (!playbackPlan.items.length) {
+          stopPlayback();
+          return;
+        }
+        const totalSteps = Math.max(1, Math.round(playbackPlan.totalBeats * 4));
         const beatSec = 60 / state.bpm;
         const stepSec = beatSec / 4;
         const soundType = document.getElementById("soundSelect").value;
 
-        while (playbackStartTime + nextStepIndex * stepSec < ctx.currentTime + scheduleAheadSec) {
+        // Si el reloj se atrasó mucho (pestaña en segundo plano), re-sincronizar
+        if (nextStepTime < ctx.currentTime - 0.5) {
+          nextStepTime = ctx.currentTime + 0.04;
+        }
+
+        while (nextStepTime < ctx.currentTime + scheduleAheadSec) {
           if (nextStepIndex >= totalSteps) {
             if (state.loop) {
-              playbackStartTime += totalSteps * stepSec;
               nextStepIndex = 0;
-              prevVoicingRef.lastUpper = null;
+              livePrevVoicingRef.lastUpper = null;
             } else {
-              const endDelay = Math.max(0, (playbackStartTime + totalSteps * stepSec - ctx.currentTime) * 1000);
-              setTimeout(() => { if (state.isPlaying) stopPlayback(); }, endDelay + 40);
+              const endDelay = Math.max(0, (nextStepTime - ctx.currentTime) * 1000);
               clearInterval(schedulerTimer);
               schedulerTimer = null;
+              setTimeout(() => { if (state.isPlaying) stopPlayback(); }, endDelay + 60);
               return;
             }
           }
+
           const currentBeat = nextStepIndex / 4;
-          const item = playbackPlan.items.find(it => currentBeat >= it.startBeat && currentBeat < it.endBeat);
+          const item = playbackPlan.items.find(it => currentBeat >= it.startBeat - 1e-6 && currentBeat < it.endBeat - 1e-6);
           if (item) {
-            const stepInChord = nextStepIndex - item.startBeat * 4;
-            const globalSecStep = item.secBeatOffset * 4 + stepInChord;
-            const time = playbackStartTime + nextStepIndex * stepSec;
+            const stepInChord = Math.max(0, Math.round(nextStepIndex - item.startBeat * 4));
+            const globalSecStep = Math.round(item.secBeatOffset * 4) + stepInChord;
+            const t = nextStepTime;
             if (window.StudioAudio) {
-              window.StudioAudio.scheduleEnhancedStep(ctx, ctx.destination, item, stepInChord, globalSecStep, time, beatSec, state.style, soundType, state.volumes, state.metronome, state.timeSignature, state.fx, state.melodyTimbre, prevVoicingRef);
+              window.StudioAudio.scheduleEnhancedStep(ctx, ctx.destination, item, stepInChord, globalSecStep, t, beatSec, state.style, soundType, state.volumes, state.metronome, state.timeSignature, state.fx, state.melodyTimbre, livePrevVoicingRef);
             } else {
-              scheduleSixteenthStep(ctx, ctx.destination, item, stepInChord, time, beatSec, state.style, soundType, state.volumes, state.metronome);
+              scheduleSixteenthStep(ctx, ctx.destination, item, stepInChord, t, beatSec, state.style, soundType, state.volumes, state.metronome);
             }
+            visualQueue.push({
+              time: t,
+              endTime: t + stepSec,
+              item,
+              stepInChord,
+              globalSecStep
+            });
           }
+
           nextStepIndex++;
+          nextStepTime += stepSec;
         }
       };
 
@@ -3514,28 +3571,29 @@
       schedulerTimer = setInterval(scheduleTick, 25);
 
       const visualLoop = () => {
-        if (!state.isPlaying || !playbackPlan) return;
-        const beatSec = 60 / state.bpm;
-        const elapsedBeats = (ctx.currentTime - playbackStartTime) / beatSec;
-        if (elapsedBeats >= 0) {
-          const wrappedBeat = state.loop
-            ? (elapsedBeats % playbackPlan.totalBeats)
-            : Math.min(elapsedBeats, playbackPlan.totalBeats - 0.001);
-          const active = playbackPlan.items.find(it => wrappedBeat >= it.startBeat && wrappedBeat < it.endBeat);
+        if (!state.isPlaying) return;
+        const now = ctx.currentTime;
+        // Descartar eventos ya pasados manteniendo el evento activo actual
+        while (visualQueue.length > 1 && visualQueue[1].time <= now) {
+          visualQueue.shift();
+        }
+        const cur = visualQueue[0];
+        if (cur && now >= cur.time - 0.015) {
+          const active = cur.item;
           clearPlayingHighlights();
-          if (active) {
-            const secCard = document.querySelector(`.section-card[data-section-index="${active.secIdx}"]`);
-            if (secCard) secCard.classList.add("playing-section");
-            const cell = document.querySelector(`.sequencer--cell[data-section-index="${active.secIdx}"][data-chord-index="${active.chordIdx}"]`);
-            if (cell) {
-              cell.classList.add("playing");
-              const pct = Math.min(100, Math.max(0, ((wrappedBeat - active.startBeat) / active.duration) * 100));
-              const bar = cell.querySelector(".sequencer--cell--progress");
-              if (bar) bar.style.width = `${pct.toFixed(1)}%`;
-            }
-            const eighthInSec = Math.floor((active.secBeatOffset + (wrappedBeat - active.startBeat)) * 2);
-            if (window.StudioUI) window.StudioUI.onLivePlaybackChord(active, eighthInSec);
+          const secCard = document.querySelector(`.section-card[data-section-index="${active.secIdx}"]`);
+          if (secCard) secCard.classList.add("playing-section");
+          const cell = document.querySelector(`.sequencer--cell[data-section-index="${active.secIdx}"][data-chord-index="${active.chordIdx}"]`);
+          if (cell) {
+            cell.classList.add("playing");
+            const stepFrac = Math.max(0, Math.min(1, (now - cur.time) / Math.max(0.01, cur.endTime - cur.time)));
+            const beatPos = (cur.stepInChord + stepFrac) / 4;
+            const pct = Math.min(100, Math.max(0, (beatPos / active.duration) * 100));
+            const bar = cell.querySelector(".sequencer--cell--progress");
+            if (bar) bar.style.width = `${pct.toFixed(1)}%`;
           }
+          const eighthInSec = Math.floor(cur.globalSecStep / 2);
+          if (window.StudioUI) window.StudioUI.onLivePlaybackChord(active, eighthInSec);
         }
         visualRafId = requestAnimationFrame(visualLoop);
       };
@@ -4013,23 +4071,36 @@
 
     // Botones inferiores: Añadir sección & Aleatorizar acordes
     document.getElementById("btnAddSection").addEventListener("click", () => {
-      const diatonic = getDiatonicChords();
+      if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+      const diatonic = window.StudioTheory ? window.StudioTheory.getModeDiatonicChords() : getDiatonicChords();
       const newSec = {
         id: `sec-${nextSectionUid++}`,
         title: "",
         repeat: 1,
         variation: 1,
-        chords: [0, 3, 4, 0].map(idx => ({
-          root: diatonic[idx].root,
-          quality: diatonic[idx].quality,
-          duration: 4
-        }))
+        lyrics: "",
+        melody: [],
+        chords: [0, 3, 4, 0].map(idx => {
+          const base = diatonic[idx] || diatonic[0];
+          return {
+            root: base.root,
+            quality: base.quality,
+            duration: 4,
+            inversion: 0,
+            bass: null
+          };
+        })
       };
       state.sections.push(newSec);
       state.selectedSectionIdx = state.sections.length - 1;
       state.selectedChordIdx = 0;
+      // Si estaba reproduciendo solo 1 sección, pasar a modo canción completa para enlazar con la nueva sección
+      if (state.isPlaying && state.playingOnlySection !== null) {
+        state.playingOnlySection = null;
+      }
       renderSequencer();
-      showToast(`Sección ${state.sections.length} añadida`);
+      syncLivePlaybackPlan();
+      showToast(`Sección ${state.sections.length} añadida (sonará al terminar la anterior)`);
     });
 
     document.getElementById("btnRandomizeChords").addEventListener("click", randomizeChords);

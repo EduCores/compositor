@@ -268,7 +268,7 @@
     if (!Array.isArray(sec.melody)) sec.melody = [];
 
     const totalBeats = sec.chords.reduce((a, c) => a + c.duration, 0);
-    const totalEighths = Math.min(64, Math.max(8, totalBeats * 2));
+    const totalEighths = Math.max(8, totalBeats * 2);
     const beatsPerBar = StudioAudio.getBeatsPerBar(state.timeSignature || "4/4");
     const eighthsPerBar = beatsPerBar * 2;
     const scalePcs = new Set(StudioTheory.getActiveScalePitchClasses());
@@ -306,7 +306,8 @@
       lbl.innerHTML = `<span>${getNoteLabel(pc)}</span><small>${oct}</small>`;
       lbl.addEventListener("click", () => {
         const ctx = getAudioCtx();
-        StudioAudio.triggerMelodyNote(ctx, StudioAudio.getFxBus(ctx, state.fx), midi, ctx.currentTime, 0.35, 0.85, state.melodyTimbre);
+        const mixer = StudioAudio.getMixer(ctx, state.fx);
+        StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, midi, ctx.currentTime, 0.55, 0.88, state.melodyTimbre || "piano");
       });
       grid.appendChild(lbl);
 
@@ -315,29 +316,33 @@
         const ch = stepChordCache[s].chord;
         const q = getQualityObj(ch.quality);
         const chordPcs = new Set(q.intervals.map(iv => mod12(ch.root + iv)));
-        const hasNote = sec.melody.some(n => n.step === s && n.midi === midi);
+        const headNote = sec.melody.find(n => n.step === s && n.midi === midi);
+        const tailNote = !headNote && sec.melody.find(n => n.midi === midi && s > n.step && s < n.step + (n.len || 1));
 
         cell.className = "roll-cell"
           + (s % eighthsPerBar === 0 ? " bar-start" : "")
           + (chordPcs.has(pc) ? " in-chord" : (scalePcs.has(pc) ? " in-scale" : ""))
-          + (hasNote ? " has-note" : "");
+          + (headNote ? " has-note" : "")
+          + (tailNote ? " has-note-tail" : "");
         cell.dataset.step = String(s);
         cell.dataset.midi = String(midi);
 
         cell.addEventListener("click", () => {
           pushUndoSnapshot();
-          const idx = sec.melody.findIndex(n => n.step === s && n.midi === midi);
-          if (idx >= 0) {
-            sec.melody.splice(idx, 1);
-            cell.classList.remove("has-note");
+          const hitIdx = sec.melody.findIndex(n => n.midi === midi && s >= n.step && s < n.step + (n.len || 1));
+          if (hitIdx >= 0) {
+            sec.melody.splice(hitIdx, 1);
+            renderPianoRoll();
           } else {
-            // Reemplazar nota previa en el mismo paso para melodía monofónica limpia
-            sec.melody = sec.melody.filter(n => n.step !== s);
-            grid.querySelectorAll(`.roll-cell[data-step="${s}"].has-note`).forEach(el => el.classList.remove("has-note"));
-            sec.melody.push({ step: s, midi, len: 1 });
-            cell.classList.add("has-note");
+            const drawLen = Math.min(state.melodyNoteLen || 2, totalEighths - s);
+            // Evitar solapamiento monofónico en los pasos que ocupa la nueva nota
+            sec.melody = sec.melody.filter(n => (n.step + (n.len || 1) <= s) || (n.step >= s + drawLen));
+            sec.melody.push({ step: s, midi, len: drawLen, vel: 0.88 });
+            renderPianoRoll();
             const ctx = getAudioCtx();
-            StudioAudio.triggerMelodyNote(ctx, StudioAudio.getFxBus(ctx, state.fx), midi, ctx.currentTime, 0.32, 0.85, state.melodyTimbre);
+            const mixer = StudioAudio.getMixer(ctx, state.fx);
+            const durSec = (60 / state.bpm) * 0.5 * drawLen;
+            StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, midi, ctx.currentTime, durSec, 0.88, state.melodyTimbre || "piano");
           }
         });
         grid.appendChild(cell);
@@ -345,44 +350,111 @@
     }
   }
 
+  // Generador melódico musical con motivos, fraseo natural, notas guía y resolución
   function generateAutoMelody() {
     ensureSelectionValid();
     const sec = state.sections[state.selectedSectionIdx];
     if (!sec || !sec.chords.length) return;
     pushUndoSnapshot();
 
-    const totalEighths = Math.min(64, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
+    const totalEighths = Math.max(8, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
+    const eighthsPerBar = StudioAudio.getBeatsPerBar(state.timeSignature || "4/4") * 2;
     const scalePcs = StudioTheory.getActiveScalePitchClasses();
+    const tonicPc = StudioTheory.getActiveTonicRoot();
     const scaleMidis = [];
     for (let m = 62; m <= 76; m++) {
       if (scalePcs.includes(mod12(m))) scaleMidis.push(m);
     }
     if (!scaleMidis.length) return;
 
-    const melody = [];
-    let prevMidi = scaleMidis[Math.floor(scaleMidis.length / 2)];
-    for (let s = 0; s < totalEighths; s++) {
-      const { chord, isStart } = getChordAtEighthStep(sec, s);
-      const q = getQualityObj(chord.quality);
-      const chordPcs = q.intervals.map(iv => mod12(chord.root + iv));
-      // Fraseo natural: más densidad en tiempos fuertes, silencios respirables
-      const prob = isStart ? 0.92 : (s % 2 === 0 ? 0.58 : 0.32);
-      if (Math.random() > prob) continue;
+    const nearestInList = (target, list) => {
+      let best = list[0], bestD = 999;
+      for (const m of list) {
+        const d = Math.abs(m - target);
+        if (d < bestD) { bestD = d; best = m; }
+      }
+      return best;
+    };
 
-      const pool = isStart
-        ? scaleMidis.filter(m => chordPcs.includes(mod12(m)))
-        : scaleMidis;
-      const cands = (pool.length ? pool : scaleMidis).filter(m => Math.abs(m - prevMidi) <= 5);
-      const pickPool = cands.length ? cands : (pool.length ? pool : scaleMidis);
-      const chosen = pickPool[Math.floor(Math.random() * pickPool.length)];
-      const len = (s % 2 === 0 && Math.random() < 0.45) ? 2 : 1;
-      melody.push({ step: s, midi: chosen, len });
-      prevMidi = chosen;
-      if (len === 2) s++;
+    const stepScale = (curMidi, steps) => {
+      let idx = scaleMidis.indexOf(nearestInList(curMidi, scaleMidis));
+      idx = Math.max(0, Math.min(scaleMidis.length - 1, idx + steps));
+      return scaleMidis[idx];
+    };
+
+    // Plantillas rítmicas reales de 8 corcheas por compás: [offsetCorchea, duraciónCorcheas, velocidad]
+    const phraseRhythms = [
+      [[0, 2, 0.94], [2, 1, 0.78], [3, 2, 0.88], [5, 2, 0.82]],          // Pop cantable con respiro final
+      [[0, 3, 0.94], [3, 1, 0.76], [4, 2, 0.88], [6, 2, 0.8]],           // Balada lírica (negra con puntillo)
+      [[0, 2, 0.92], [2, 2, 0.85], [4, 1, 0.78], [5, 3, 0.9]],           // Sincopada moderna
+      [[1, 2, 0.86], [3, 2, 0.9],  [5, 2, 0.82]],                        // Entrada anacrúsica expresiva
+      [[0, 2, 0.92], [2, 1, 0.76], [3, 1, 0.8],  [4, 3, 0.9]]            // Hook pegadizo con nota larga
+    ];
+
+    // Motivo de contorno melódico en pasos de escala (se repite con variación en compases 1-2 y 3-4)
+    const motifA = [0, 1, 2, -1];
+    const motifB = [1, 1, -1, -2];
+    const rA = phraseRhythms[Math.floor(Math.random() * phraseRhythms.length)];
+    const rB = phraseRhythms[Math.floor(Math.random() * phraseRhythms.length)];
+
+    const melody = [];
+    // Empezar en una nota guía del primer acorde (3ª o 5ª en registro cantante C4-E5)
+    const firstChord = sec.chords[0];
+    const firstQ = getQualityObj(firstChord.quality);
+    const firstGuides = scaleMidis.filter(m => firstQ.intervals.slice(0, 3).map(iv => mod12(firstChord.root + iv)).includes(mod12(m)));
+    let curMidi = nearestInList(69, firstGuides.length ? firstGuides : scaleMidis);
+
+    const numBars = Math.ceil(totalEighths / eighthsPerBar);
+    for (let bar = 0; bar < numBars; bar++) {
+      const barStart = bar * eighthsPerBar;
+      const isLastBar = bar === numBars - 1;
+      const isReplyBar = bar % 2 === 1;
+      const rhythm = isReplyBar ? rB : rA;
+      const contour = isReplyBar ? motifB : motifA;
+
+      rhythm.forEach(([off, rawLen, vel], idx) => {
+        if (off >= eighthsPerBar) return;
+        const s = barStart + off;
+        if (s >= totalEighths) return;
+        const nextOff = (rhythm[idx + 1] && rhythm[idx + 1][0] < eighthsPerBar) ? rhythm[idx + 1][0] : eighthsPerBar;
+        const maxLen = Math.min(rawLen, nextOff - off, totalEighths - s);
+        if (maxLen < 1) return;
+
+        const { chord, isStart } = getChordAtEighthStep(sec, s);
+        const q = getQualityObj(chord.quality);
+        const chordPcs = q.intervals.slice(0, 3).map(iv => mod12(chord.root + iv));
+        const chordMidis = scaleMidis.filter(m => chordPcs.includes(mod12(m)));
+
+        let chosen;
+        if (isLastBar && idx === rhythm.length - 1) {
+          // Resolución limpia a la tónica o 3ª del acorde final (nota larga)
+          const tonicMidis = scaleMidis.filter(m => mod12(m) === tonicPc || chordPcs.includes(mod12(m)));
+          chosen = nearestInList(curMidi, tonicMidis.length ? tonicMidis : scaleMidis);
+          const endLen = Math.min(4, totalEighths - s);
+          melody.push({ step: s, midi: chosen, len: Math.max(maxLen, endLen), vel: 0.92 });
+          curMidi = chosen;
+          return;
+        } else if (isStart || off === 0 || off === 4) {
+          // Tiempos fuertes: aterrizar suavemente en nota real del acorde actual
+          const target = stepScale(curMidi, contour[idx % contour.length]);
+          chosen = nearestInList(target, chordMidis.length ? chordMidis : scaleMidis);
+        } else {
+          // Notas de paso de la escala siguiendo el contorno del motivo
+          chosen = stepScale(curMidi, contour[idx % contour.length]);
+        }
+
+        // Mantener rango vocal cómodo (D4..E5)
+        if (chosen > 76) chosen = stepScale(chosen, -3);
+        if (chosen < 62) chosen = stepScale(chosen, 3);
+
+        melody.push({ step: s, midi: chosen, len: maxLen, vel });
+        curMidi = chosen;
+      });
     }
+
     sec.melody = melody;
     renderPianoRoll();
-    showToast("Melodía generada sobre los acordes de la sección");
+    showToast("Melodía musical generada con fraseo y notas guía");
   }
 
   function highlightRollPlayhead(secIdx, eighthStep) {
@@ -675,9 +747,19 @@
     }
     const sig = `${activeItem.secIdx}:${activeItem.chordIdx}`;
     if (!lastLiveChord || lastLiveChord._sig !== sig) {
+      const sectionChanged = !lastLiveChord || lastLiveChord.secIdx !== activeItem.secIdx;
       lastLiveChord = { ...activeItem, _sig: sig };
       renderPiano(lastLiveChord);
       renderFretboard(lastLiveChord);
+      // Si la reproducción pasó a otra sección y el Piano Roll está abierto, seguirla automáticamente
+      if (sectionChanged && activeItem.secIdx !== state.selectedSectionIdx) {
+        const melodyPane = document.getElementById("paneMelody");
+        if (melodyPane && melodyPane.classList.contains("active")) {
+          state.selectedSectionIdx = activeItem.secIdx;
+          state.selectedChordIdx = activeItem.chordIdx;
+          renderPianoRoll();
+        }
+      }
     }
     highlightRollPlayhead(activeItem.secIdx, eighthStepInSection);
   }
@@ -819,6 +901,9 @@
     document.getElementById("melodyTimbreSelect")?.addEventListener("change", (e) => {
       state.melodyTimbre = e.target.value;
       if (state.useRealSamples) StudioAudio.preloadActiveBanks(audioCtx);
+    });
+    document.getElementById("melodyNoteLenSelect")?.addEventListener("change", (e) => {
+      state.melodyNoteLen = parseInt(e.target.value, 10) || 2;
     });
     document.getElementById("btnGenMelody")?.addEventListener("click", generateAutoMelody);
     document.getElementById("btnClearMelody")?.addEventListener("click", () => {

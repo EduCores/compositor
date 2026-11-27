@@ -110,24 +110,66 @@
     },
     flute: {
       label: "Flauta (HD)",
-      gain: 0.85,
-      release: 0.22,
+      gain: 0.88,
+      attack: 0.026,
+      release: 0.28,
       notes: {
         60: `${FLUID_BASE}flute-mp3/C4.mp3`,
+        63: `${FLUID_BASE}flute-mp3/Eb4.mp3`,
         66: `${FLUID_BASE}flute-mp3/Gb4.mp3`,
+        69: `${FLUID_BASE}flute-mp3/A4.mp3`,
         72: `${FLUID_BASE}flute-mp3/C5.mp3`,
-        78: `${FLUID_BASE}flute-mp3/Gb5.mp3`
+        75: `${FLUID_BASE}flute-mp3/Eb5.mp3`,
+        78: `${FLUID_BASE}flute-mp3/Gb5.mp3`,
+        81: `${FLUID_BASE}flute-mp3/A5.mp3`
+      }
+    },
+    violin: {
+      label: "Violín Solista (HD)",
+      gain: 0.86,
+      attack: 0.055,
+      release: 0.34,
+      notes: {
+        60: `${FLUID_BASE}violin-mp3/C4.mp3`,
+        63: `${FLUID_BASE}violin-mp3/Eb4.mp3`,
+        66: `${FLUID_BASE}violin-mp3/Gb4.mp3`,
+        69: `${FLUID_BASE}violin-mp3/A4.mp3`,
+        72: `${FLUID_BASE}violin-mp3/C5.mp3`,
+        75: `${FLUID_BASE}violin-mp3/Eb5.mp3`,
+        78: `${FLUID_BASE}violin-mp3/Gb5.mp3`,
+        81: `${FLUID_BASE}violin-mp3/A5.mp3`
+      }
+    },
+    sax: {
+      label: "Saxofón Alto (HD)",
+      gain: 0.9,
+      attack: 0.028,
+      release: 0.26,
+      notes: {
+        60: `${FLUID_BASE}alto_sax-mp3/C4.mp3`,
+        63: `${FLUID_BASE}alto_sax-mp3/Eb4.mp3`,
+        66: `${FLUID_BASE}alto_sax-mp3/Gb4.mp3`,
+        69: `${FLUID_BASE}alto_sax-mp3/A4.mp3`,
+        72: `${FLUID_BASE}alto_sax-mp3/C5.mp3`,
+        75: `${FLUID_BASE}alto_sax-mp3/Eb5.mp3`,
+        78: `${FLUID_BASE}alto_sax-mp3/Gb5.mp3`,
+        81: `${FLUID_BASE}alto_sax-mp3/A5.mp3`
       }
     },
     bell: {
       label: "Vibráfono (HD)",
-      gain: 0.88,
-      release: 0.45,
+      gain: 0.9,
+      attack: 0.005,
+      release: 0.55,
       notes: {
         60: `${FLUID_BASE}vibraphone-mp3/C4.mp3`,
+        63: `${FLUID_BASE}vibraphone-mp3/Eb4.mp3`,
         66: `${FLUID_BASE}vibraphone-mp3/Gb4.mp3`,
+        69: `${FLUID_BASE}vibraphone-mp3/A4.mp3`,
         72: `${FLUID_BASE}vibraphone-mp3/C5.mp3`,
-        78: `${FLUID_BASE}vibraphone-mp3/Gb5.mp3`
+        75: `${FLUID_BASE}vibraphone-mp3/Eb5.mp3`,
+        78: `${FLUID_BASE}vibraphone-mp3/Gb5.mp3`,
+        81: `${FLUID_BASE}vibraphone-mp3/A5.mp3`
       }
     },
     drums: {
@@ -223,11 +265,11 @@
     }
     const soundEl = document.getElementById("soundSelect");
     const mainInst = (soundEl && soundEl.value) || "grand";
-    const melInst = (state && state.melodyTimbre) || "lead";
+    const melInst = (state && state.melodyTimbre) || "piano";
+    const melBankMap = { piano: "grand", epiano: "epiano", guitar: "guitar", flute: "flute", violin: "violin", sax: "sax", bell: "bell" };
     const banksToLoad = new Set(["bass", "drums"]);
     if (SAMPLE_BANKS[mainInst]) banksToLoad.add(mainInst);
-    if (SAMPLE_BANKS[melInst]) banksToLoad.add(melInst);
-    if (melInst === "piano") banksToLoad.add("grand");
+    if (melBankMap[melInst] && SAMPLE_BANKS[melBankMap[melInst]]) banksToLoad.add(melBankMap[melInst]);
 
     updateEngineStatusUI("⏳ Cargando samples HD...", false);
     const results = await Promise.all([...banksToLoad].map(b => loadBank(b, ctx)));
@@ -440,23 +482,40 @@
       drumSnap.connect(drumRevSend);
       drumRevSend.connect(reverbIn);
 
-      // BUS 4: MELODÍA (HPF 180Hz + Presencia 2.8kHz + Pan -0.14)
+      // BUS 4: MELODÍA (HPF 180Hz + Presencia 2.8kHz + Aire + Eco Estéreo Ping-Pong)
       const melodyIn = ctx.createGain();
       const melHp = ctx.createBiquadFilter();
       melHp.type = "highpass"; melHp.frequency.value = 180;
       const melPres = ctx.createBiquadFilter();
-      melPres.type = "peaking"; melPres.frequency.value = 2800; melPres.Q.value = 1.0; melPres.gain.value = 2.2;
-      const melPan = createPanner(ctx, -0.14);
+      melPres.type = "peaking"; melPres.frequency.value = 2800; melPres.Q.value = 0.9; melPres.gain.value = 2.0;
+      const melAir = ctx.createBiquadFilter();
+      melAir.type = "highshelf"; melAir.frequency.value = 7200; melAir.gain.value = 1.6;
+      const melPan = createPanner(ctx, -0.1);
       const melRevSend = ctx.createGain();
       melRevSend.gain.value = 1.15;
 
+      // Eco estéreo suave para profundidad de estudio en la melodía
+      const echoL = ctx.createDelay(0.8); echoL.delayTime.value = 0.27;
+      const echoR = ctx.createDelay(0.8); echoR.delayTime.value = 0.41;
+      const echoFilt = ctx.createBiquadFilter();
+      echoFilt.type = "lowpass"; echoFilt.frequency.value = 2400;
+      const echoGainL = ctx.createGain(); echoGainL.gain.value = 0.16;
+      const echoGainR = ctx.createGain(); echoGainR.gain.value = 0.12;
+      const echoPanL = createPanner(ctx, -0.48);
+      const echoPanR = createPanner(ctx, 0.48);
+
       melodyIn.connect(melHp);
       melHp.connect(melPres);
-      melPres.connect(melPan);
+      melPres.connect(melAir);
+      melAir.connect(melPan);
       melPan.connect(masterSum);
       melPan.connect(melRevSend);
       melRevSend.connect(reverbIn);
       melPan.connect(chorusIn);
+
+      melAir.connect(echoFilt);
+      echoFilt.connect(echoL); echoL.connect(echoGainL); echoGainL.connect(echoPanL); echoPanL.connect(masterSum);
+      echoFilt.connect(echoR); echoR.connect(echoGainR); echoGainR.connect(echoPanR); echoPanR.connect(masterSum);
 
       m = {
         chordsIn, bassIn, drumsIn, melodyIn,
@@ -478,16 +537,17 @@
   }
 
   // Sidechain suave en estilos electrónicos/pop/hip-hop al golpear el bombo
-  function triggerSidechainDuck(mixer, time, styleName) {
+  function triggerSidechainDuck(ctx, mixer, time, styleName) {
     if (!mixer || !styleName) return;
     const isElectronic = /^(Pop [125]|Disco|Hip hop)/.test(styleName);
     if (!isElectronic) return;
+    const tSafe = Math.max((ctx && ctx.currentTime ? ctx.currentTime : 0) + 0.002, time);
     [mixer.chordsSidechain.gain, mixer.bassSidechain.gain].forEach((param, i) => {
-      const dip = i === 0 ? 0.78 : 0.68;
-      param.cancelScheduledValues(time);
-      param.setValueAtTime(1.0, time);
-      param.linearRampToValueAtTime(dip, time + 0.012);
-      param.exponentialRampToValueAtTime(1.0, time + 0.15);
+      const dip = i === 0 ? 0.8 : 0.72;
+      try {
+        param.setTargetAtTime(dip, tSafe, 0.006);
+        param.setTargetAtTime(1.0, tSafe + 0.02, 0.048);
+      } catch (_) {}
     });
   }
 
@@ -506,10 +566,11 @@
     const gain = ctx.createGain();
     const peak = Math.max(0.01, Math.min(1.25, velocity * match.bank.gain));
     const dur = Math.max(0.07, duration);
+    const atk = match.bank.attack || 0.006;
     const rel = match.bank.release || 0.35;
 
     gain.gain.setValueAtTime(0.0008, startTime);
-    gain.gain.linearRampToValueAtTime(peak, startTime + 0.006);
+    gain.gain.linearRampToValueAtTime(peak, startTime + Math.min(atk, dur * 0.45));
     gain.gain.setValueAtTime(peak * 0.92, startTime + dur);
     gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + rel);
 
@@ -788,51 +849,94 @@
     }
   }
 
-  // Sintetizador / Sampler de Melodía (Piano Roll)
-  function triggerMelodyNote(ctx, dest, midiNote, startTime, duration, velocity = 0.85, timbre = "lead") {
+  // Sintetizador / Sampler HD de Melodía (Piano Roll)
+  function triggerMelodyNote(ctx, dest, midiNote, startTime, duration, velocity = 0.85, timbre = "piano") {
     if (velocity <= 0.01) return;
-    const bankMap = { piano: "grand", flute: "flute", bell: "bell" };
+    const bankMap = {
+      piano: "grand",
+      epiano: "epiano",
+      guitar: "guitar",
+      flute: "flute",
+      violin: "violin",
+      sax: "sax",
+      bell: "bell"
+    };
     const bankId = bankMap[timbre];
-    if (bankId && playSampledNote(ctx, dest, bankId, midiNote, startTime, duration, velocity * 0.92, -0.14)) {
+    if (bankId && playSampledNote(ctx, dest, bankId, midiNote, startTime, duration, velocity * 0.96, -0.08)) {
       return;
     }
 
-    const dur = Math.max(0.07, duration);
+    // Respaldo / Lead Analógico Pro (3 osciladores desafinados + vibrato expresivo + filtro cálido)
+    if (timbre === "epiano" || timbre === "guitar" || timbre === "piano") {
+      playProSynthSingleNote(ctx, dest, midiNote, startTime, duration, velocity * 0.95, timbre === "piano" ? "grand" : timbre, -0.08);
+      return;
+    }
+
+    const dur = Math.max(0.08, duration);
     const freq = midiToFreq(midiNote);
-    const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const oSub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    const vibLfo = ctx.createOscillator();
+    const vibGain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
-    osc.frequency.setValueAtTime(freq, startTime);
-    osc2.frequency.setValueAtTime(freq * (timbre === "bell" ? 2.0 : 1.003), startTime);
+    o1.frequency.setValueAtTime(freq * 0.997, startTime);
+    o2.frequency.setValueAtTime(freq * 1.003, startTime);
+    oSub.frequency.setValueAtTime(freq * 0.5, startTime);
+    subGain.gain.value = 0.22;
+
+    // Vibrato sutil que entra tras 120ms para expresividad humana
+    vibLfo.type = "sine";
+    vibLfo.frequency.setValueAtTime(5.2, startTime);
+    vibGain.gain.setValueAtTime(0, startTime);
+    vibGain.gain.linearRampToValueAtTime(freq * 0.0055, startTime + Math.min(0.28, dur * 0.7));
+    vibLfo.connect(vibGain);
+    vibGain.connect(o1.frequency);
+    vibGain.connect(o2.frequency);
 
     if (timbre === "bell") {
-      osc.type = "sine"; osc2.type = "triangle";
-      filter.type = "lowpass"; filter.frequency.setValueAtTime(4800, startTime);
+      o1.type = "sine"; o2.type = "triangle"; oSub.type = "sine";
+      o2.frequency.setValueAtTime(freq * 2.0, startTime);
+      filter.type = "lowpass"; filter.frequency.setValueAtTime(4200, startTime);
       gain.gain.setValueAtTime(0.0008, startTime);
       gain.gain.linearRampToValueAtTime(0.2 * velocity, startTime + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.22);
-    } else if (timbre === "flute") {
-      osc.type = "sine"; osc2.type = "sine";
-      filter.type = "lowpass"; filter.frequency.setValueAtTime(2200, startTime);
-      gain.gain.setValueAtTime(0.0008, startTime);
-      gain.gain.linearRampToValueAtTime(0.18 * velocity, startTime + 0.045);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.1);
-    } else {
-      osc.type = "triangle"; osc2.type = "sine";
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.35);
+    } else if (timbre === "flute" || timbre === "violin" || timbre === "sax") {
+      o1.type = timbre === "flute" ? "sine" : "sawtooth";
+      o2.type = "triangle";
+      oSub.type = "sine";
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(2800, startTime);
-      filter.frequency.exponentialRampToValueAtTime(950, startTime + dur);
+      filter.Q.value = 1.1;
+      const peakF = timbre === "flute" ? 2100 : (timbre === "sax" ? 1900 : 2800);
+      filter.frequency.setValueAtTime(750, startTime);
+      filter.frequency.linearRampToValueAtTime(peakF, startTime + Math.min(0.1, dur * 0.4));
+      filter.frequency.exponentialRampToValueAtTime(950, startTime + dur + 0.14);
       gain.gain.setValueAtTime(0.0008, startTime);
-      gain.gain.linearRampToValueAtTime(0.2 * velocity, startTime + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.08);
+      gain.gain.linearRampToValueAtTime(0.18 * velocity, startTime + Math.min(0.06, dur * 0.35));
+      gain.gain.setValueAtTime(0.16 * velocity, startTime + dur);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.18);
+    } else {
+      // Sintetizador Lead Analógico cálido (estilo Moog/Prophet)
+      o1.type = "sawtooth"; o2.type = "triangle"; oSub.type = "sine";
+      filter.type = "lowpass";
+      filter.Q.value = 2.2;
+      filter.frequency.setValueAtTime(650, startTime);
+      filter.frequency.linearRampToValueAtTime(Math.min(3600, freq * 5.5), startTime + 0.045);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(700, freq * 2.2), startTime + dur + 0.12);
+      gain.gain.setValueAtTime(0.0008, startTime);
+      gain.gain.linearRampToValueAtTime(0.17 * velocity, startTime + 0.018);
+      gain.gain.setValueAtTime(0.15 * velocity, startTime + dur);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.18);
     }
 
-    osc.connect(filter); osc2.connect(filter);
+    o1.connect(filter); o2.connect(filter); oSub.connect(subGain); subGain.connect(filter);
     filter.connect(gain); gain.connect(dest);
-    osc.start(startTime); osc2.start(startTime);
-    osc.stop(startTime + dur + 0.28); osc2.stop(startTime + dur + 0.28);
+    o1.start(startTime); o2.start(startTime); oSub.start(startTime); vibLfo.start(startTime);
+    const stopAt = startTime + dur + 0.4;
+    o1.stop(stopAt); o2.stop(stopAt); oSub.stop(stopAt); vibLfo.stop(stopAt);
   }
 
   function playSinglePianoNote(midiNote, velocity = 0.88, duration = 0.85) {
@@ -854,12 +958,12 @@
     return getBeatsPerBar(timeSig) * 4;
   }
 
-  function humanize(time, vel, amount) {
-    if (!amount || amount <= 0.01) return { time, vel };
-    const tJitter = (Math.random() - 0.5) * 0.018 * amount;
-    const vJitter = 1 + (Math.random() - 0.5) * 0.18 * amount;
+  function humanize(time, vel, amount, minTime = 0) {
+    if (!amount || amount <= 0.01) return { time: Math.max(minTime, time), vel };
+    const tJitter = (Math.random() - 0.5) * 0.016 * amount;
+    const vJitter = 1 + (Math.random() - 0.5) * 0.16 * amount;
     return {
-      time: Math.max(0, time + tJitter),
+      time: Math.max(minTime, time + tJitter),
       vel: Math.max(0.05, Math.min(1.15, vel * vJitter))
     };
   }
@@ -985,23 +1089,24 @@
       if (timeSig === "3/4") {
         if (barStep === 0) {
           playDrumHybrid(ctx, mixer.drumsIn, "kick", baseT, 0.9 * drumVol * dScale);
-          triggerSidechainDuck(mixer, baseT, styleName);
+          triggerSidechainDuck(ctx, mixer, baseT, styleName);
         }
         if (barStep === 4 || barStep === 8) playDrumHybrid(ctx, mixer.drumsIn, "hat", baseT, (barStep === 4 ? 0.65 : 0.5) * drumVol * dScale);
         if (barStep === 8 && variation !== 2) playDrumHybrid(ctx, mixer.drumsIn, "rim", baseT, 0.62 * drumVol * dScale);
       } else if (timeSig === "6/8") {
         if (barStep === 0) {
           playDrumHybrid(ctx, mixer.drumsIn, "kick", baseT, 0.9 * drumVol * dScale);
-          triggerSidechainDuck(mixer, baseT, styleName);
+          triggerSidechainDuck(ctx, mixer, baseT, styleName);
         }
         if (barStep === 6) playDrumHybrid(ctx, mixer.drumsIn, "snare", baseT, 0.82 * drumVol * dScale);
         if (barStep % 2 === 0) playDrumHybrid(ctx, mixer.drumsIn, "hat", baseT, (barStep === 0 || barStep === 6 ? 0.66 : 0.44) * drumVol * dScale);
       } else {
         const d = pattern.drums;
-        const h = humanize(baseT, drumVol * dScale, humAmt * 0.55);
+        const minLiveT = ctx.currentTime ? ctx.currentTime + 0.002 : 0;
+        const h = humanize(baseT, drumVol * dScale, humAmt * 0.55, minLiveT);
         if (d.kick && d.kick.includes(barStep)) {
           playDrumHybrid(ctx, mixer.drumsIn, "kick", h.time, (barStep === 0 ? 0.95 : 0.82) * h.vel);
-          triggerSidechainDuck(mixer, h.time, styleName);
+          triggerSidechainDuck(ctx, mixer, h.time, styleName);
         }
         if (d.snare && d.snare.includes(barStep) && (variation !== 2 || barStep === 12 || barStep === 8)) {
           playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.86 * h.vel);
@@ -1023,15 +1128,17 @@
       }
     }
 
-    // 4. MELODÍA (Bus de melodía dedicado)
+    // 4. MELODÍA (Bus de melodía dedicado con legato y dinámica por nota)
     if (melodyVol > 0.01 && (globalSecStep % 2 === 0)) {
       const sec = state.sections[planItem.secIdx];
       if (sec && Array.isArray(sec.melody) && sec.melody.length) {
         const eighthStep = Math.floor(globalSecStep / 2);
         const notesAtStep = sec.melody.filter(n => n.step === eighthStep);
         notesAtStep.forEach(n => {
-          const h = humanize(baseT, 0.88 * accent * melodyVol, humAmt);
-          triggerMelodyNote(ctx, mixer.melodyIn, n.midi, h.time, stepSec * 2 * (n.len || 1) * 0.96, h.vel, melodyTimbre || "lead");
+          const noteVel = (typeof n.vel === "number" ? n.vel : 0.88) * accent * melodyVol;
+          const h = humanize(baseT, noteVel, humAmt);
+          const legatoDur = stepSec * 2 * (n.len || 1) * 1.05;
+          triggerMelodyNote(ctx, mixer.melodyIn, n.midi, h.time, legatoDur, h.vel, melodyTimbre || "piano");
         });
       }
     }

@@ -399,14 +399,21 @@
 .roll-cell.in-chord { background: rgba(56, 189, 248, 0.14); }
 .roll-cell:hover { background: rgba(56, 189, 248, 0.3); }
 .roll-cell.has-note {
-  background: var(--primary);
+  background: linear-gradient(90deg, #38bdf8 0%, #0284c7 100%);
   box-shadow: inset 0 0 0 1px #e0f2fe;
+  border-radius: 3px 0 0 3px;
+}
+.roll-cell.has-note-tail {
+  background: rgba(56, 189, 248, 0.78);
+  border-left: none;
+  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.7), inset 0 -1px 0 rgba(224, 242, 254, 0.7);
 }
 .roll-cell.playhead {
   outline: 1px solid var(--accent);
   background-color: rgba(245, 158, 11, 0.25);
 }
-.roll-cell.has-note.playhead {
+.roll-cell.has-note.playhead,
+.roll-cell.has-note-tail.playhead {
   background: var(--accent);
 }
 .roll-header-cell {
