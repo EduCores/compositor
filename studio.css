@@ -111,6 +111,36 @@
   background: rgba(16, 185, 129, 0.12);
 }
 
+.seq-toolbar-action {
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.buttons .inspector-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.buttons .inspector-controls .dur-stepper {
+  height: 42px;
+  background: var(--bg);
+}
+.buttons .inspector-controls .chip-btn {
+  height: 42px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.buttons .inspector-controls .chip-btn.danger {
+  background: rgba(239, 68, 68, 0.15);
+}
+
 /* Sugerencias armónicas e inversiones en el Inspector */
 .inspector-divider {
   height: 1px;

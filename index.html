@@ -1368,6 +1368,21 @@
                 <button type="button" id="btnRedo" disabled aria-label="Rehacer">↷</button>
               </div>
 
+              <button type="button" class="add-section seq-toolbar-action" id="btnAddSection">+ Añadir sección</button>
+              <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar acordes</button>
+
+              <div class="inspector-controls">
+                <div class="dur-stepper" title="Duración del acorde en tiempos">
+                  <button type="button" id="btnDurMinus" aria-label="Reducir duración">−</button>
+                  <span id="inspectorDurLabel">4 tiempos</span>
+                  <button type="button" id="btnDurPlus" aria-label="Aumentar duración">+</button>
+                </div>
+                <button type="button" class="chip-btn" id="btnMoveLeft" title="Mover acorde a la izquierda">◀</button>
+                <button type="button" class="chip-btn" id="btnMoveRight" title="Mover acorde a la derecha">▶</button>
+                <button type="button" class="chip-btn" id="btnDupChord" title="Duplicar acorde">Duplicar</button>
+                <button type="button" class="chip-btn danger" id="btnDelChord" title="Eliminar acorde">Eliminar</button>
+              </div>
+
               <span class="audio-engine-badge" id="audioEngineBadge" title="Estado del motor de audio HD">⏳ Samples HD</span>
               <span class="seq-status-pill" id="seqStatusPill">1 sección · 20 tiempos</span>
             </div>
@@ -1438,17 +1453,6 @@
         <div class="chord-inspector" id="chordInspector">
           <div class="chord-inspector-head">
             <span id="inspectorTitle">Acorde seleccionado: <strong>—</strong></span>
-            <div class="inspector-controls">
-              <div class="dur-stepper" title="Duración del acorde en tiempos">
-                <button type="button" id="btnDurMinus" aria-label="Reducir duración">−</button>
-                <span id="inspectorDurLabel">4 tiempos</span>
-                <button type="button" id="btnDurPlus" aria-label="Aumentar duración">+</button>
-              </div>
-              <button type="button" class="chip-btn" id="btnMoveLeft" title="Mover acorde a la izquierda">◀</button>
-              <button type="button" class="chip-btn" id="btnMoveRight" title="Mover acorde a la derecha">▶</button>
-              <button type="button" class="chip-btn" id="btnDupChord" title="Duplicar acorde">Duplicar</button>
-              <button type="button" class="chip-btn danger" id="btnDelChord" title="Eliminar acorde">Eliminar</button>
-            </div>
           </div>
 
           <div class="inspector-row" id="diatonicQuickRow"></div>
@@ -1484,15 +1488,6 @@
           Para mover un acorde, arrástralo o usa los botones de dirección.
         </div>
         <div id="DndLiveRegion-0" role="status" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%); white-space: nowrap;"></div>
-
-        <section class="buttons-container">
-          <div class="buttons--section-b">
-            <div class="add-section--wrapper">
-              <button type="button" class="add-section" id="btnAddSection">+ Añadir sección</button>
-            </div>
-            <button type="button" class="randomize-btn" id="btnRandomizeChords">Aleatorizar acordes</button>
-          </div>
-        </section>
       </div>
     </div>
   </section>
