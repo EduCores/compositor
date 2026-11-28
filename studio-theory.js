@@ -90,12 +90,13 @@
     return mod12(chord.root);
   }
 
-  // Voicing con inversiones, bajo en barra y Voice Leading automático
-  function getVoicedChord(chord, prevUpperNotes = null, useVoiceLeading = false) {
+  // Voicing con inversiones, bajo en barra, Open Voicing (Drop-2) y Voice Leading automático
+  function getVoicedChord(chord, prevUpperNotes = null, useVoiceLeading = false, openVoicing = null) {
     const q = getQualityObj(chord.quality);
     const rootPc = mod12(chord.root);
     const bassPc = getEffectiveBassPitchClass(chord);
     const bassMidi = 48 + bassPc - (bassPc >= 7 ? 12 : 0);
+    const useOpen = openVoicing !== null ? !!openVoicing : !!(typeof state !== "undefined" && state.openVoicing);
 
     let baseNotes = q.intervals.map(iv => 60 + rootPc + iv);
     const inv = (chord.inversion || 0) % baseNotes.length;
@@ -119,7 +120,7 @@
         for (let octShift = -12; octShift <= 12; octShift += 12) {
           let cand = q.intervals.map((iv, i) => 60 + rootPc + iv + (i < rot ? 12 : 0) + octShift);
           cand.sort((a, b) => a - b);
-          if (cand[0] < 53 || cand[cand.length - 1] > 79) continue;
+          if (cand[0] < 53 || cand[cand.length - 1] > 81) continue;
           const avg = cand.reduce((a, b) => a + b, 0) / cand.length;
           let dist = Math.abs(avg - prevAvg) * 1.6;
           cand.forEach((n, idx) => {
@@ -135,11 +136,132 @@
       }
     }
 
+    // Open Voicing (Drop-2): abrir la 2ª voz desde arriba una octava abajo para sonido de pianista real
+    if (useOpen && baseNotes.length >= 3) {
+      const opened = [...baseNotes];
+      const dropIdx = opened.length - 2;
+      opened[dropIdx] -= 12;
+      opened.sort((a, b) => a - b);
+      // Evitar choque con el bajo demasiado grave
+      if (opened[0] < 52) opened[0] += 12;
+      opened.sort((a, b) => a - b);
+      baseNotes = opened;
+    }
+
     return {
       bassMidi,
       upperNotes: baseNotes,
       allNotes: [bassMidi, ...baseNotes]
     };
+  }
+
+  // Cálculo de tensión armónica (0..100) para curva visual de la canción
+  function getChordTension(chord) {
+    const tonic = getActiveTonicRoot();
+    const rel = mod12(chord.root - tonic);
+    const q = chord.quality || "maj";
+    let base = 45;
+    if (rel === 0) base = (q === "maj" || q === "min") ? 16 : 30;
+    else if (rel === 9 || rel === 4) base = 36;
+    else if (rel === 5 || rel === 2) base = 54;
+    else if (rel === 7) base = 76;
+    else if (rel === 11 || rel === 1) base = 88;
+    else base = 66; // préstamo modal / cromático
+
+    if (q === "7" || q === "9" || q === "13") base += 10;
+    if (q === "7b9" || q === "dim" || q === "m7b5" || q === "aug") base += 16;
+    if (q === "sus4" || q === "sus2") base += 7;
+    if (q === "maj7" || q === "maj9" || q === "m9" || q === "add9") base += 4;
+    return Math.max(10, Math.min(98, base));
+  }
+
+  // 2ª voz armónica diatónica (intervalSteps: +2 = 3ª arriba, -2 = 3ª abajo, -5 = 6ª abajo)
+  function getHarmonyMidiNote(midiNote, intervalSteps) {
+    if (!intervalSteps) return null;
+    const scalePcs = getActiveScalePitchClasses();
+    if (!scalePcs.length) return midiNote + (intervalSteps > 0 ? 4 : -3);
+    const dir = intervalSteps > 0 ? 1 : -1;
+    let remaining = Math.abs(intervalSteps);
+    let m = midiNote;
+    let guard = 0;
+    while (remaining > 0 && guard < 36) {
+      m += dir;
+      guard++;
+      if (scalePcs.includes(mod12(m))) remaining--;
+    }
+    return Math.max(48, Math.min(84, m));
+  }
+
+  // Armonizador inverso de melodía (Reharmonizer): devuelve 3 propuestas (Pop, Jazz, Cinematográfica)
+  function reharmonizeMelody(melody, totalBeats) {
+    const bars = Math.max(1, Math.ceil(totalBeats / 4));
+    const diatonic = getModeDiatonicChords();
+    const tonic = getActiveTonicRoot();
+
+    const scoreChordForPcs = (root, quality, barPcs) => {
+      const q = getQualityObj(quality);
+      const chordPcs = q.intervals.map(iv => mod12(root + iv));
+      let sc = 0;
+      barPcs.forEach(({ pc, weight }) => {
+        if (chordPcs[0] === pc) sc += 3.2 * weight;
+        else if (chordPcs[1] === pc) sc += 3.6 * weight; // 3ª define el color
+        else if (chordPcs[2] === pc) sc += 2.8 * weight;
+        else if (chordPcs.includes(pc)) sc += 2.2 * weight;
+        else sc -= 1.2 * weight;
+      });
+      return sc;
+    };
+
+    const buildVariant = (styleMode) => {
+      const chords = [];
+      for (let b = 0; b < bars; b++) {
+        const startS = b * 8;
+        const endS = startS + 8;
+        const barNotes = (melody || []).filter(n => n.step >= startS && n.step < endS);
+        const barPcs = barNotes.map(n => ({ pc: mod12(n.midi), weight: (n.step === startS ? 2.0 : 1.0) * (n.len || 1) }));
+
+        let pool = [];
+        if (styleMode === "pop") {
+          pool = diatonic.slice(0, 6).map(d => ({ root: d.root, quality: d.quality, bass: null }));
+        } else if (styleMode === "jazz") {
+          pool = diatonic.map((d, idx) => ({
+            root: d.root,
+            quality: d.quality === "maj" ? (idx === 4 ? "9" : "maj9") : (d.quality === "min" ? "m9" : "m7b5"),
+            bass: null
+          }));
+          pool.push({ root: mod12(tonic + 2), quality: "9", bass: null });
+          pool.push({ root: mod12(tonic + 4), quality: "7b9", bass: null });
+        } else {
+          // Cinematográfica / Emotiva (diatónicos + préstamos modales + add9)
+          pool = diatonic.slice(0, 6).map(d => ({
+            root: d.root,
+            quality: d.quality === "maj" ? "add9" : (d.quality === "min" ? "m7" : d.quality),
+            bass: null
+          }));
+          pool.push({ root: mod12(tonic + 5), quality: "min", bass: null });   // iv modal
+          pool.push({ root: mod12(tonic + 8), quality: "maj7", bass: null });  // bVI
+          pool.push({ root: mod12(tonic + 10), quality: "add9", bass: null }); // bVII
+        }
+
+        let best = pool[0];
+        let bestSc = -999;
+        pool.forEach(cand => {
+          let sc = barPcs.length ? scoreChordForPcs(cand.root, cand.quality, barPcs) : 0;
+          if (b === 0 && cand.root === tonic) sc += 2.5;
+          if (b === bars - 1 && cand.root === mod12(tonic + 7)) sc += 1.4;
+          if (chords.length && chords[chords.length - 1].root === cand.root && chords[chords.length - 1].quality === cand.quality) sc -= 2.2;
+          if (sc > bestSc) { bestSc = sc; best = cand; }
+        });
+        chords.push({ root: best.root, quality: best.quality, duration: 4, inversion: 0, bass: best.bass });
+      }
+      return chords;
+    };
+
+    return [
+      { id: "pop", name: "Pop Natural", chords: buildVariant("pop") },
+      { id: "jazz", name: "Jazz (7as y 9as)", chords: buildVariant("jazz") },
+      { id: "cinematic", name: "Cinematográfica (Modal)", chords: buildVariant("cinematic") }
+    ];
   }
 
   // Sugeridor armónico inteligente (cadencias, dominantes secundarios, intercambio modal, tritono)
@@ -435,6 +557,9 @@
     formatFullChordParts,
     getEffectiveBassPitchClass,
     getVoicedChord,
+    getChordTension,
+    getHarmonyMidiNote,
+    reharmonizeMelody,
     getChordSuggestions,
     renderFretboardSVG,
     detectChordFromMidiNotes

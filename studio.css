@@ -648,3 +648,195 @@ body.print-songbook .chordpro-section h4 { color: #b45309 !important; border-col
   .inst-box, .lyrics-editor-box, .lyrics-preview-box { padding: 11px; }
 }
 
+/* ============================================================
+   COMPOSER PRO: MUTES, DINÁMICA, TENSIÓN, BATERÍA, PARTITURA
+   ============================================================ */
+.section-dyn-select {
+  height: 34px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-style: italic;
+  background: var(--panel);
+  color: var(--accent);
+  border-radius: 8px;
+}
+
+.section-mute-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+}
+.sec-mute-btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  font-size: 0.8rem;
+  line-height: 1;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+.sec-mute-btn.muted {
+  background: transparent;
+  opacity: 0.32;
+  filter: grayscale(1);
+  text-decoration: line-through;
+}
+
+/* 2ª voz armónica en Piano Roll */
+.roll-cell.has-harmony {
+  background: rgba(167, 139, 250, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(221, 214, 254, 0.6);
+}
+
+/* Reharmonizer */
+.reharmonizer-panel {
+  display: none;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.reharmonizer-panel.open {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.reharm-card {
+  background: var(--bg);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.reharm-card strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--primary);
+}
+.reharm-card small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Arreglo y Curva de Tensión */
+.arrange-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
+}
+@media (max-width: 960px) {
+  .arrange-top-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.tension-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tension-svg {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+/* Editor de batería de 16 pasos */
+.drum-grid {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  min-width: 520px;
+  align-items: center;
+}
+.drum-lbl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding-right: 6px;
+  white-space: nowrap;
+}
+.drum-step-hdr {
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.drum-step-hdr.beat-one { color: var(--accent); }
+.drum-pad {
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid var(--border);
+}
+.drum-pad.beat-start { border-color: rgba(148, 163, 184, 0.45); }
+.drum-pad.on {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  border-color: #7dd3fc;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+}
+
+/* Contador de sílabas y rima */
+.lyrics-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.metric-pill {
+  font-size: 0.74rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 9px;
+  color: var(--muted);
+}
+.metric-pill strong { color: var(--text); }
+.metric-pill em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--accent);
+  margin-left: 3px;
+}
+
+/* Partitura SVG y modo impresión */
+.sheet-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-svg {
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  display: block;
+}
+
+body.print-sheet header,
+body.print-sheet main,
+body.print-sheet .sequencer-shell,
+body.print-sheet .studio-tabs,
+body.print-sheet #paneInstruments,
+body.print-sheet #paneMelody,
+body.print-sheet #paneArrange,
+body.print-sheet #paneLyrics,
+body.print-sheet #paneMidiProjects,
+body.print-sheet .inst-box-head {
+  display: none !important;
+}
+body.print-sheet #paneSheet { display: block !important; }
+body.print-sheet .card,
+body.print-sheet .inst-box {
+  background: #fff !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+body.print-sheet .sheet-svg { min-width: 0; width: 100%; }
+

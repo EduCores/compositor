@@ -1353,6 +1353,8 @@
                   <li role="menuitem" data-file-action="save">Guardar</li>
                   <li role="menuitem" data-file-action="share">Compartir</li>
                   <li role="menuitem" data-file-action="midi">Exportar MIDI</li>
+                  <li role="menuitem" data-file-action="musicxml">Exportar MusicXML</li>
+                  <li role="menuitem" data-file-action="stems">Exportar Stems (4 WAV)</li>
                   <li aria-disabled="false" class="mp3-export-download" role="menuitem" data-file-action="mp3"><span>Descargar MP3</span></li>
                 </ul>
               </nav>
@@ -1424,6 +1426,9 @@
           </div>
           <div class="setting-item">
             <label><input type="checkbox" id="chkVoiceLeading" checked /> Voice Leading</label>
+          </div>
+          <div class="setting-item">
+            <label><input type="checkbox" id="chkOpenVoicing" /> Open Voicing (Drop-2)</label>
           </div>
           <div class="setting-item">
             <label><input type="checkbox" id="chkAutoTranspose" /> Transponer al clicar Círculo</label>
@@ -1498,6 +1503,8 @@
       <div class="studio-tabs" role="tablist">
         <button type="button" class="studio-tab active" data-tab="paneInstruments" role="tab">🎹 Piano y Guitarra / Ukelele</button>
         <button type="button" class="studio-tab" data-tab="paneMelody" role="tab">🎼 Melodía (Piano Roll)</button>
+        <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🎚️ Arreglo, Tensión y Batería</button>
+        <button type="button" class="studio-tab" data-tab="paneSheet" role="tab">📄 Partitura y MusicXML</button>
         <button type="button" class="studio-tab" data-tab="paneLyrics" role="tab">📝 Letra y Cifrado (ChordPro)</button>
         <button type="button" class="studio-tab" data-tab="paneMidiProjects" role="tab">🎛️ MIDI USB y Proyectos</button>
       </div>
@@ -1556,12 +1563,94 @@
             <option value="3">Nota: 3/8 (Negra c/puntillo)</option>
             <option value="4">Nota: 1/2 (Blanca)</option>
           </select>
+          <select id="harmonyVoiceSelect" class="slash-select" title="2ª voz armónica automática">
+            <option value="0" selected>2ª voz: OFF</option>
+            <option value="2">2ª voz: 3as arriba</option>
+            <option value="-2">2ª voz: 3as abajo</option>
+            <option value="-5">2ª voz: 6as abajo</option>
+          </select>
           <button type="button" class="chip-btn primary" id="btnGenMelody">✨ Generar melodía</button>
-          <button type="button" class="chip-btn danger" id="btnClearMelody">Limpiar melodía</button>
-          <span style="font-size:0.75rem; color:var(--muted); margin-left:auto;">Azul: notas del acorde · Violeta: escala activa</span>
+          <button type="button" class="chip-btn primary" id="btnLiveRecMelody">⏺ Grabar (1-2-3-4)</button>
+          <button type="button" class="chip-btn" id="btnMicMelody">🎤 Tararear (Mic)</button>
+          <button type="button" class="chip-btn" id="btnReharmonize">🪄 Armonizar melodía</button>
+          <button type="button" class="chip-btn danger" id="btnClearMelody">Limpiar</button>
+          <span id="micPitchReadout" style="font-size:0.78rem; color:var(--accent); font-weight:700;"></span>
         </div>
+        <div class="reharmonizer-panel" id="reharmonizerPanel"></div>
         <div class="roll-scroll">
           <div class="roll-grid" id="melodyRollGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2B: Arreglo por Sección, Curva de Tensión, Modulación y Editor de Batería -->
+      <div class="studio-pane" id="paneArrange">
+        <div class="arrange-top-grid">
+          <div class="inst-box">
+            <div class="inst-box-head">
+              <h3>Plantillas de Canción Completa (1 clic)</h3>
+              <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
+            </div>
+            <div class="inspector-row" style="margin-bottom:10px;">
+              <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7 secciones)</button>
+              <button type="button" class="chip-btn" data-song-template="ballad">Balada Cinematográfica</button>
+              <button type="button" class="chip-btn" data-song-template="rock">Rock / Indie</button>
+              <button type="button" class="chip-btn" data-song-template="jazz_aaba">Jazz Standard (AABA)</button>
+            </div>
+            <div class="inspector-divider"></div>
+            <div class="inspector-row" style="margin-top:8px;">
+              <span class="inspector-label">Modular sección:</span>
+              <select id="modulateSemiSelect" class="slash-select">
+                <option value="2">+2 semitonos (Estribillo épico)</option>
+                <option value="1">+1 semitono</option>
+                <option value="5">+5 semitonos (Subdominante IV)</option>
+                <option value="7">+7 semitonos (Dominante V)</option>
+                <option value="-2">-2 semitonos</option>
+                <option value="-1">-1 semitono</option>
+              </select>
+              <label style="font-size:0.78rem; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
+              </label>
+              <button type="button" class="chip-btn primary" id="btnModulateSection">⇄ Modular</button>
+              <select id="sectionPedalSelect" class="slash-select" title="Nota pedal fija en el bajo para esta sección"></select>
+            </div>
+          </div>
+
+          <div class="inst-box">
+            <div class="inst-box-head">
+              <h3>Curva de Tensión Armónica (toda la canción)</h3>
+              <span style="font-size:0.74rem; color:var(--muted);">Clic en cualquier acorde para seleccionarlo</span>
+            </div>
+            <div class="tension-scroll" id="tensionCurveHost"></div>
+          </div>
+        </div>
+
+        <div class="inst-box" style="margin-top:14px;">
+          <div class="inst-box-head">
+            <h3>Editor de Batería (16 pasos) · <span id="drumSectionLabel" style="color:var(--primary);">Sección 1</span></h3>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:0.8rem; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="chkSectionDrumFill" checked /> Fill automático al cambiar sección
+              </label>
+              <button type="button" class="chip-btn" id="btnResetDrums">Restaurar estilo</button>
+            </div>
+          </div>
+          <div class="roll-scroll">
+            <div class="drum-grid" id="drumGridHost"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2C: Partitura Vectorial y Exportar MusicXML -->
+      <div class="studio-pane" id="paneSheet">
+        <div class="inst-box">
+          <div class="inst-box-head">
+            <h3>Partitura (Pentagrama de Melodía + Cifrado)</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="chip-btn primary" id="btnExportMusicXml">⬇ Exportar MusicXML</button>
+              <button type="button" class="chip-btn success" id="btnPrintSheet">🖨 Imprimir Partitura PDF</button>
+            </div>
+          </div>
+          <div class="sheet-scroll" id="sheetMusicHost"></div>
         </div>
       </div>
 
@@ -1574,6 +1663,7 @@
               <button type="button" class="chip-btn" id="btnInsertChordsLyrics">+ Insertar acordes de sección</button>
             </div>
             <textarea id="lyricsTextarea" class="lyrics-textarea" placeholder="Escribe letra con acordes entre corchetes, ej:&#10;[Do]Cuando sale el [Sol]sol sobre la [La m]ciudad&#10;[Fa]suena esta [Re m]melodía..."></textarea>
+            <div class="lyrics-metrics" id="lyricsMetricsBox"></div>
           </div>
           <div class="lyrics-preview-box">
             <div class="inst-box-head">
@@ -1731,7 +1821,14 @@
       { id: "sus4", label: "sus4",  suffixLat: "sus4", suffixAng: "sus4", intervals: [0, 5, 7] },
       { id: "add9", label: "add9",  suffixLat: "add9", suffixAng: "add9", intervals: [0, 4, 7, 14] },
       { id: "6",    label: "6",     suffixLat: "6",    suffixAng: "6",    intervals: [0, 4, 7, 9] },
-      { id: "m6",   label: "m6",    suffixLat: "m6",   suffixAng: "m6",   intervals: [0, 3, 7, 9] }
+      { id: "m6",   label: "m6",    suffixLat: "m6",   suffixAng: "m6",   intervals: [0, 3, 7, 9] },
+      { id: "maj9", label: "maj9",  suffixLat: "maj9", suffixAng: "maj9", intervals: [0, 4, 7, 11, 14] },
+      { id: "m9",   label: "m9",    suffixLat: "m9",   suffixAng: "m9",   intervals: [0, 3, 7, 10, 14] },
+      { id: "9",    label: "9",     suffixLat: "9",    suffixAng: "9",    intervals: [0, 4, 7, 10, 14] },
+      { id: "11",   label: "11",    suffixLat: "11",   suffixAng: "11",   intervals: [0, 4, 7, 10, 14, 17] },
+      { id: "13",   label: "13",    suffixLat: "13",   suffixAng: "13",   intervals: [0, 4, 7, 10, 14, 21] },
+      { id: "m7b5", label: "m7♭5",  suffixLat: "ø7",   suffixAng: "m7♭5", intervals: [0, 3, 6, 10] },
+      { id: "7b9",  label: "7♭9",   suffixLat: "7♭9",  suffixAng: "7♭9",  intervals: [0, 4, 7, 10, 13] }
     ];
 
     const SECTION_TITLE_PRESETS = ["Intro", "Verso", "Pre-estribillo", "Estribillo", "Puente", "Solo", "Cierre"];
@@ -1776,6 +1873,7 @@
       loop: true,
       metronome: false,
       voiceLeading: true,
+      openVoicing: false,
       useRealSamples: true,
       autoTransposeCircle: false,
       midiRecord: false,
@@ -2867,6 +2965,45 @@
         varNav.appendChild(varMenu);
         controls.appendChild(varNav);
 
+        // Dinámica por sección (pp..ff)
+        const dynSel = document.createElement("select");
+        dynSel.className = "section-dyn-select";
+        dynSel.title = "Dinámica / intensidad de esta sección";
+        [["pp", "pp"], ["p", "p"], ["mf", "mf"], ["f", "f"], ["ff", "ff"]].forEach(([val, lbl]) => {
+          const opt = document.createElement("option");
+          opt.value = val; opt.textContent = lbl;
+          if ((section.dynamics || "mf") === val) opt.selected = true;
+          dynSel.appendChild(opt);
+        });
+        dynSel.addEventListener("change", (e) => {
+          section.dynamics = e.target.value;
+          showToast(`Dinámica de ${section.title || ("Sección " + (secIdx + 1))}: ${section.dynamics}`);
+        });
+        controls.appendChild(dynSel);
+
+        // Mutes por instrumento en esta sección (Acordes / Bajo / Batería / Melodía)
+        if (!section.mute) section.mute = { chords: false, bass: false, drums: false, melody: false };
+        const muteGroup = document.createElement("div");
+        muteGroup.className = "section-mute-group";
+        [
+          ["chords", "🎹", "Silenciar/activar Acordes"],
+          ["bass",   "🎸", "Silenciar/activar Bajo"],
+          ["drums",  "🥁", "Silenciar/activar Batería"],
+          ["melody", "🎼", "Silenciar/activar Melodía"]
+        ].forEach(([mKey, icon, tip]) => {
+          const mb = document.createElement("button");
+          mb.type = "button";
+          mb.className = "sec-mute-btn" + (section.mute[mKey] ? " muted" : "");
+          mb.title = tip;
+          mb.textContent = icon;
+          mb.addEventListener("click", () => {
+            section.mute[mKey] = !section.mute[mKey];
+            mb.classList.toggle("muted", section.mute[mKey]);
+          });
+          muteGroup.appendChild(mb);
+        });
+        controls.appendChild(muteGroup);
+
         // Acciones rápidas de sección
         const secActions = document.createElement("div");
         secActions.className = "section-actions";
@@ -3305,10 +3442,14 @@
     function buildPlaybackPlan(onlySectionIdx = null) {
       const items = [];
       let cursorBeat = 0;
-      state.sections.forEach((sec, secIdx) => {
-        if (onlySectionIdx !== null && secIdx !== onlySectionIdx) return;
-        if (!sec.chords.length) return;
+      const playableSecs = state.sections
+        .map((sec, secIdx) => ({ sec, secIdx }))
+        .filter(({ sec, secIdx }) => (onlySectionIdx === null || secIdx === onlySectionIdx) && sec.chords.length > 0);
+
+      playableSecs.forEach(({ sec, secIdx }, listIdx) => {
+        const hasNextSection = listIdx < playableSecs.length - 1;
         for (let rep = 0; rep < sec.repeat; rep++) {
+          const isLastRep = rep === sec.repeat - 1;
           let beatInsideSec = 0;
           sec.chords.forEach((chord, chordIdx) => {
             const dur = Math.max(1, parseInt(chord.duration, 10) || 4);
@@ -3321,6 +3462,9 @@
               inversion: chord.inversion || 0,
               bass: typeof chord.bass === "number" ? chord.bass : null,
               duration: dur,
+              isFirstChordInSection: chordIdx === 0 && rep === 0,
+              isLastChordInSection: chordIdx === sec.chords.length - 1 && isLastRep,
+              hasNextSection,
               secBeatOffset: beatInsideSec,
               startBeat: cursorBeat,
               endBeat: cursorBeat + dur
@@ -3605,19 +3749,26 @@
     // ========================================================
     function serializeSong() {
       return {
-        v: 2,
+        v: 3,
         k: state.selectedIndex,
         m: state.isMinorCenter ? 1 : 0,
         md: state.mode || "major",
         ts: state.timeSignature || "4/4",
+        ov: state.openVoicing ? 1 : 0,
         b: state.bpm,
         st: state.style,
         s: state.sections.map(sec => ({
           t: sec.title || "",
           r: sec.repeat,
           v: sec.variation,
+          dy: sec.dynamics || "mf",
+          mt: sec.mute || { chords: false, bass: false, drums: false, melody: false },
+          pt: typeof sec.pedalTone === "number" ? sec.pedalTone : -1,
+          df: sec.drumFill === false ? 0 : 1,
+          cd: sec.customDrums || null,
+          hi: sec.harmonyInterval || 0,
           l: sec.lyrics || "",
-          ml: Array.isArray(sec.melody) ? sec.melody.map(n => [n.step, n.midi, n.len || 1]) : [],
+          ml: Array.isArray(sec.melody) ? sec.melody.map(n => [n.step, n.midi, n.len || 1, n.vel || 0.88]) : [],
           c: sec.chords.map(ch => [ch.root, ch.quality, ch.duration, ch.inversion || 0, typeof ch.bass === "number" ? ch.bass : -1])
         }))
       };
@@ -3629,6 +3780,9 @@
       state.isMinorCenter = !!data.m;
       state.mode = typeof data.md === "string" ? data.md : (state.isMinorCenter ? "minor" : "major");
       state.timeSignature = (data.ts === "3/4" || data.ts === "6/8") ? data.ts : "4/4";
+      state.openVoicing = !!data.ov;
+      const ovEl = document.getElementById("chkOpenVoicing");
+      if (ovEl) ovEl.checked = state.openVoicing;
       const tsEl = document.getElementById("timeSigSelect");
       if (tsEl) tsEl.value = state.timeSignature;
       if (typeof data.b === "number") state.bpm = Math.max(40, Math.min(220, Math.round(data.b)));
@@ -3638,8 +3792,14 @@
         title: typeof sec.t === "string" ? sec.t.slice(0, 40) : "",
         repeat: Math.max(1, Math.min(4, parseInt(sec.r, 10) || 1)),
         variation: Math.max(1, Math.min(4, parseInt(sec.v, 10) || 1)),
+        dynamics: typeof sec.dy === "string" ? sec.dy : "mf",
+        mute: (sec.mt && typeof sec.mt === "object") ? { chords: !!sec.mt.chords, bass: !!sec.mt.bass, drums: !!sec.mt.drums, melody: !!sec.mt.melody } : { chords: false, bass: false, drums: false, melody: false },
+        pedalTone: (typeof sec.pt === "number" && sec.pt >= 0 && sec.pt < 12) ? sec.pt : null,
+        drumFill: sec.df !== 0,
+        customDrums: sec.cd || null,
+        harmonyInterval: parseInt(sec.hi, 10) || 0,
         lyrics: typeof sec.l === "string" ? sec.l : "",
-        melody: Array.isArray(sec.ml) ? sec.ml.map(n => ({ step: n[0] | 0, midi: n[1] | 0, len: n[2] || 1 })) : [],
+        melody: Array.isArray(sec.ml) ? sec.ml.map(n => ({ step: n[0] | 0, midi: n[1] | 0, len: n[2] || 1, vel: n[3] || 0.88 })) : [],
         chords: Array.isArray(sec.c) ? sec.c.map(ch => ({
           root: mod12(parseInt(ch[0], 10) || 0),
           quality: CHORD_QUALITIES.some(q => q.id === ch[1]) ? ch[1] : "maj",
@@ -3997,6 +4157,10 @@
           shareProject();
         } else if (action === "midi") {
           exportMIDI();
+        } else if (action === "musicxml") {
+          if (window.StudioCompose) window.StudioCompose.exportMusicXML();
+        } else if (action === "stems") {
+          if (window.StudioCompose) window.StudioCompose.exportStemsWAV();
         } else if (action === "mp3") {
           exportMP3();
         }
@@ -4134,10 +4298,12 @@
       loadInitialSong();
       updateUI();
       if (window.StudioUI) window.StudioUI.initStudioUI();
+      if (window.StudioCompose) window.StudioCompose.initCompose();
     });
   </script>
   <script src="./studio-theory.js"></script>
   <script src="./studio-audio.js"></script>
   <script src="./studio-ui.js"></script>
+  <script src="./studio-compose.js"></script>
 </body>
 </html>

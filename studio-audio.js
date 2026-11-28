@@ -978,7 +978,9 @@
     return 0.74;
   }
 
-  function scheduleEnhancedStep(ctx, rawDest, planItem, stepInChord, globalSecStep, time, beatSec, styleName, soundType, volumes, metronome, timeSig, fx, melodyTimbre, prevVoicingRef) {
+  const DYNAMICS_GAIN = { pp: 0.48, p: 0.68, mf: 0.92, f: 1.06, ff: 1.2 };
+
+  function scheduleEnhancedStep(ctx, rawDest, planItem, stepInChord, globalSecStep, time, beatSec, styleName, soundType, volumes, metronome, timeSig, fx, melodyTimbre, prevVoicingRef, stemMask = null) {
     const mixer = getMixer(ctx, fx);
     const pattern = STYLE_PATTERNS[styleName] || STYLE_PATTERNS["Pop 1"];
     const barSteps = getBarSteps(timeSig);
@@ -988,14 +990,18 @@
     const humAmt = (fx && fx.humanize) || 0;
     const accent = metricAccent(barStep, timeSig);
 
+    const secObj = (state && state.sections && state.sections[planItem.secIdx]) || {};
+    const secMute = secObj.mute || {};
+    const dynScale = DYNAMICS_GAIN[secObj.dynamics || "mf"] || 0.92;
+
     let swingOffset = 0;
     if (pattern.swing && (barStep % 4 === 2)) {
       swingOffset = stepSec * pattern.swing * 2;
     }
     const baseT = time + swingOffset;
 
-    // Metrónomo con acento de compás
-    if (metronome) {
+    // Metrónomo con acento de compás (solo si no estamos exportando stems individuales)
+    if (metronome && !stemMask) {
       if (timeSig === "6/8" && (barStep % 2 === 0)) {
         playDrumHybrid(ctx, mixer.drumsIn, "click", time, barStep === 0 ? 0.9 : (barStep === 6 ? 0.62 : 0.3));
       } else if (timeSig !== "6/8" && (barStep % 4 === 0)) {
@@ -1003,15 +1009,25 @@
       }
     }
 
-    const voiced = StudioTheory.getVoicedChord(planItem, prevVoicingRef && prevVoicingRef.lastUpper, !!state.voiceLeading);
+    // Aplicar Pedal Tone si está activo en la sección (mantiene bajo fijo mientras cambian acordes arriba)
+    const effectiveItem = (typeof secObj.pedalTone === "number" && secObj.pedalTone >= 0 && secObj.pedalTone < 12)
+      ? { ...planItem, bass: secObj.pedalTone }
+      : planItem;
+
+    const voiced = StudioTheory.getVoicedChord(effectiveItem, prevVoicingRef && prevVoicingRef.lastUpper, !!state.voiceLeading, !!state.openVoicing);
     if (stepInChord === 0 && prevVoicingRef) {
       prevVoicingRef.lastUpper = voiced.upperNotes;
     }
 
-    const chordVol = volumes.chords;
-    const bassVol = volumes.bass;
-    const drumVol = pattern.noDrums && variation === 1 ? 0 : volumes.drums;
-    const melodyVol = typeof volumes.melody === "number" ? volumes.melody : 0.8;
+    const allowChords = (!stemMask || stemMask === "chords") && !secMute.chords;
+    const allowBass   = (!stemMask || stemMask === "bass") && !secMute.bass;
+    const allowDrums  = (!stemMask || stemMask === "drums") && !secMute.drums;
+    const allowMelody = (!stemMask || stemMask === "melody") && !secMute.melody;
+
+    const chordVol  = allowChords ? volumes.chords * dynScale : 0;
+    const bassVol   = allowBass ? volumes.bass * dynScale : 0;
+    const drumVol   = allowDrums ? ((pattern.noDrums && variation === 1 && !secObj.customDrums) ? 0 : volumes.drums * dynScale) : 0;
+    const melodyVol = allowMelody ? (typeof volumes.melody === "number" ? volumes.melody : 0.8) * Math.max(0.75, dynScale) : 0;
 
     const upperNotes = voiced.upperNotes;
     const bassRootMidi = voiced.bassMidi;
@@ -1063,7 +1079,7 @@
       }
     }
 
-    // 2. BAJO ELÉCTRICO (Bus dedicado seco y centrado)
+    // 2. BAJO ELÉCTRICO (con soporte de Pedal Tone fijo por sección)
     if (bassVol > 0.01) {
       const bHit = (timeSig === "3/4")
         ? (barStep === 0 ? [0, 0, 4, 0.92] : (barStep === 8 ? [8, 7, 4, 0.72] : null))
@@ -1077,68 +1093,98 @@
         if (!skipVar2) {
           const maxDurSteps = Math.min(lenSteps, (planItem.duration * 4) - stepInChord);
           const h = humanize(baseT, vel * accent * bassVol, humAmt);
-          const actualOffset = (typeof planItem.bass === "number" && barStep === 0) ? 0 : offset;
+          const hasPedalOrSlash = (typeof effectiveItem.bass === "number");
+          const actualOffset = hasPedalOrSlash ? 0 : offset;
           playBassHybrid(ctx, mixer.bassIn, bassRootMidi + actualOffset, h.time, Math.max(stepSec, maxDurSteps * stepSec * 0.92), h.vel);
         }
       }
     }
 
-    // 3. BATERÍA ACÚSTICA + GHOST NOTES + SIDECHAIN
-    if (drumVol > 0.01 && pattern.drums) {
+    // 3. BATERÍA ACÚSTICA + PATRÓN PERSONALIZADO 16 PASOS + FILLS DE TRANSICIÓN
+    if (drumVol > 0.01) {
       const dScale = variation === 2 ? 0.72 : (variation === 3 ? 1.08 : 1.0);
-      if (timeSig === "3/4") {
-        if (barStep === 0) {
-          playDrumHybrid(ctx, mixer.drumsIn, "kick", baseT, 0.9 * drumVol * dScale);
-          triggerSidechainDuck(ctx, mixer, baseT, styleName);
-        }
-        if (barStep === 4 || barStep === 8) playDrumHybrid(ctx, mixer.drumsIn, "hat", baseT, (barStep === 4 ? 0.65 : 0.5) * drumVol * dScale);
-        if (barStep === 8 && variation !== 2) playDrumHybrid(ctx, mixer.drumsIn, "rim", baseT, 0.62 * drumVol * dScale);
-      } else if (timeSig === "6/8") {
-        if (barStep === 0) {
-          playDrumHybrid(ctx, mixer.drumsIn, "kick", baseT, 0.9 * drumVol * dScale);
-          triggerSidechainDuck(ctx, mixer, baseT, styleName);
-        }
-        if (barStep === 6) playDrumHybrid(ctx, mixer.drumsIn, "snare", baseT, 0.82 * drumVol * dScale);
-        if (barStep % 2 === 0) playDrumHybrid(ctx, mixer.drumsIn, "hat", baseT, (barStep === 0 || barStep === 6 ? 0.66 : 0.44) * drumVol * dScale);
-      } else {
-        const d = pattern.drums;
-        const minLiveT = ctx.currentTime ? ctx.currentTime + 0.002 : 0;
-        const h = humanize(baseT, drumVol * dScale, humAmt * 0.55, minLiveT);
-        if (d.kick && d.kick.includes(barStep)) {
-          playDrumHybrid(ctx, mixer.drumsIn, "kick", h.time, (barStep === 0 ? 0.95 : 0.82) * h.vel);
+      const minLiveT = ctx.currentTime ? ctx.currentTime + 0.002 : 0;
+      const h = humanize(baseT, drumVol * dScale, humAmt * 0.55, minLiveT);
+
+      // Fill automático en los últimos 2 tiempos antes de cambiar a la siguiente sección
+      const isTransitionFill = !!(secObj.drumFill !== false && planItem.isLastChordInSection && planItem.hasNextSection && (planItem.duration * 4 - stepInChord) <= 8);
+      if (isTransitionFill) {
+        const rem = planItem.duration * 4 - stepInChord; // 8..1
+        if (rem === 8 || rem === 6) playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.65 * h.vel);
+        if (rem === 5 || rem === 4) playDrumHybrid(ctx, mixer.drumsIn, "tom", h.time, 0.78 * h.vel);
+        if (rem === 3 || rem === 2) playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, (rem === 2 ? 0.92 : 0.72) * h.vel);
+        if (rem === 1) playDrumHybrid(ctx, mixer.drumsIn, "openHat", h.time, 0.78 * h.vel);
+      } else if (secObj.customDrums) {
+        // Patrón editable de 16 pasos de la sección
+        const cd = secObj.customDrums;
+        if (cd.kick && cd.kick.includes(barStep)) {
+          playDrumHybrid(ctx, mixer.drumsIn, "kick", h.time, 0.94 * h.vel);
           triggerSidechainDuck(ctx, mixer, h.time, styleName);
         }
-        if (d.snare && d.snare.includes(barStep) && (variation !== 2 || barStep === 12 || barStep === 8)) {
-          playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.86 * h.vel);
-        } else if (variation === 3 && d.snare && (barStep === 7 || barStep === 15)) {
-          // Ghost note suave en caja para groove humano
-          playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.24 * h.vel);
+        if (cd.snare && cd.snare.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.86 * h.vel);
+        if (cd.openHat && cd.openHat.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "openHat", h.time, 0.68 * h.vel);
+        else if (cd.hat && cd.hat.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "hat", h.time, (barStep % 4 === 0 ? 0.72 : 0.48) * h.vel);
+      } else if (pattern.drums) {
+        if (planItem.isFirstChordInSection && stepInChord === 0 && planItem.secIdx > 0) {
+          // Acento de plato abierto al aterrizar en nueva sección
+          playDrumHybrid(ctx, mixer.drumsIn, "openHat", h.time, 0.72 * h.vel);
         }
-        if (d.rim && d.rim.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "rim", h.time, 0.74 * h.vel);
-        if (d.openHat && d.openHat.includes(barStep) && variation !== 2) {
-          playDrumHybrid(ctx, mixer.drumsIn, "openHat", h.time, 0.68 * h.vel);
-        } else if (d.hat && d.hat.includes(barStep)) {
-          if (variation !== 2 || barStep % 4 === 0) {
-            // Hi-hat alternando acento fuerte/suave
-            const hatDyn = (barStep % 4 === 0) ? 0.72 : 0.46;
-            playDrumHybrid(ctx, mixer.drumsIn, "hat", h.time, hatDyn * h.vel);
+        if (timeSig === "3/4") {
+          if (barStep === 0) {
+            playDrumHybrid(ctx, mixer.drumsIn, "kick", baseT, 0.9 * drumVol * dScale);
+            triggerSidechainDuck(ctx, mixer, baseT, styleName);
           }
+          if (barStep === 4 || barStep === 8) playDrumHybrid(ctx, mixer.drumsIn, "hat", baseT, (barStep === 4 ? 0.65 : 0.5) * drumVol * dScale);
+          if (barStep === 8 && variation !== 2) playDrumHybrid(ctx, mixer.drumsIn, "rim", baseT, 0.62 * drumVol * dScale);
+        } else if (timeSig === "6/8") {
+          if (barStep === 0) {
+            playDrumHybrid(ctx, mixer.drumsIn, "kick", baseT, 0.9 * drumVol * dScale);
+            triggerSidechainDuck(ctx, mixer, baseT, styleName);
+          }
+          if (barStep === 6) playDrumHybrid(ctx, mixer.drumsIn, "snare", baseT, 0.82 * drumVol * dScale);
+          if (barStep % 2 === 0) playDrumHybrid(ctx, mixer.drumsIn, "hat", baseT, (barStep === 0 || barStep === 6 ? 0.66 : 0.44) * drumVol * dScale);
+        } else {
+          const d = pattern.drums;
+          if (d.kick && d.kick.includes(barStep)) {
+            playDrumHybrid(ctx, mixer.drumsIn, "kick", h.time, (barStep === 0 ? 0.95 : 0.82) * h.vel);
+            triggerSidechainDuck(ctx, mixer, h.time, styleName);
+          }
+          if (d.snare && d.snare.includes(barStep) && (variation !== 2 || barStep === 12 || barStep === 8)) {
+            playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.86 * h.vel);
+          } else if (variation === 3 && d.snare && (barStep === 7 || barStep === 15)) {
+            playDrumHybrid(ctx, mixer.drumsIn, "snare", h.time, 0.24 * h.vel);
+          }
+          if (d.rim && d.rim.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "rim", h.time, 0.74 * h.vel);
+          if (d.openHat && d.openHat.includes(barStep) && variation !== 2) {
+            playDrumHybrid(ctx, mixer.drumsIn, "openHat", h.time, 0.68 * h.vel);
+          } else if (d.hat && d.hat.includes(barStep)) {
+            if (variation !== 2 || barStep % 4 === 0) {
+              const hatDyn = (barStep % 4 === 0) ? 0.72 : 0.46;
+              playDrumHybrid(ctx, mixer.drumsIn, "hat", h.time, hatDyn * h.vel);
+            }
+          }
+          if (d.ride && d.ride.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "ride", h.time, (barStep % 4 === 0 ? 0.76 : 0.54) * h.vel);
         }
-        if (d.ride && d.ride.includes(barStep)) playDrumHybrid(ctx, mixer.drumsIn, "ride", h.time, (barStep % 4 === 0 ? 0.76 : 0.54) * h.vel);
       }
     }
 
-    // 4. MELODÍA (Bus de melodía dedicado con legato y dinámica por nota)
+    // 4. MELODÍA + 2ª VOZ ARMÓNICA (3as / 6as diatónicas en estéreo)
     if (melodyVol > 0.01 && (globalSecStep % 2 === 0)) {
-      const sec = state.sections[planItem.secIdx];
-      if (sec && Array.isArray(sec.melody) && sec.melody.length) {
+      if (secObj && Array.isArray(secObj.melody) && secObj.melody.length) {
         const eighthStep = Math.floor(globalSecStep / 2);
-        const notesAtStep = sec.melody.filter(n => n.step === eighthStep);
+        const notesAtStep = secObj.melody.filter(n => n.step === eighthStep);
+        const harmIv = secObj.harmonyInterval || 0;
         notesAtStep.forEach(n => {
           const noteVel = (typeof n.vel === "number" ? n.vel : 0.88) * accent * melodyVol;
           const h = humanize(baseT, noteVel, humAmt);
           const legatoDur = stepSec * 2 * (n.len || 1) * 1.05;
           triggerMelodyNote(ctx, mixer.melodyIn, n.midi, h.time, legatoDur, h.vel, melodyTimbre || "piano");
+          if (harmIv) {
+            const hMidi = StudioTheory.getHarmonyMidiNote(n.midi, harmIv);
+            if (hMidi) {
+              triggerMelodyNote(ctx, mixer.melodyIn, hMidi, h.time + 0.008, legatoDur, h.vel * 0.68, melodyTimbre || "piano");
+            }
+          }
         });
       }
     }
@@ -1178,11 +1224,19 @@
       if (!secBeats) return;
       for (let r = 0; r < sec.repeat; r++) {
         if (Array.isArray(sec.melody)) {
+          const harmIv = sec.harmonyInterval || 0;
           sec.melody.forEach(n => {
             const startTick = Math.round((secOffsetBeats + n.step * 0.5) * ticksPerQuarter);
             const endTick = startTick + Math.round((n.len || 1) * 0.5 * ticksPerQuarter * 0.92);
             melRaw.push({ tick: startTick, type: 0x91, note: n.midi, vel: 0x62 });
             melRaw.push({ tick: endTick, type: 0x81, note: n.midi, vel: 0x00 });
+            if (harmIv) {
+              const hm = StudioTheory.getHarmonyMidiNote(n.midi, harmIv);
+              if (hm) {
+                melRaw.push({ tick: startTick, type: 0x91, note: hm, vel: 0x48 });
+                melRaw.push({ tick: endTick, type: 0x81, note: hm, vel: 0x00 });
+              }
+            }
           });
         }
         secOffsetBeats += secBeats;
@@ -1256,6 +1310,7 @@
         if (cmd === 0x90 && vel > 0) {
           activeMidiNotes.add(note);
           playSinglePianoNote(note, Math.max(0.25, vel / 127), 0.85);
+          if (window.StudioCompose) window.StudioCompose.captureLiveNote(note);
         } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
           activeMidiNotes.delete(note);
           if (activeMidiNotes.size === 0) lastRecordedSig = "";

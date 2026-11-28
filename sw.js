@@ -1,4 +1,4 @@
-const CACHE_NAME = "compositor-studio-v3";
+const CACHE_NAME = "compositor-studio-v4";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
@@ -7,6 +7,7 @@ const ASSETS = [
   "./studio-theory.js",
   "./studio-audio.js",
   "./studio-ui.js",
+  "./studio-compose.js",
   "./manifest.webmanifest",
   "./icon.svg"
 ];

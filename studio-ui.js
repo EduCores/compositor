@@ -159,6 +159,7 @@
         e.preventDefault();
         key.classList.add("active-press");
         StudioAudio.playSinglePianoNote(midi, 0.9, 0.8);
+        if (window.StudioCompose) window.StudioCompose.captureLiveNote(midi);
         setTimeout(() => key.classList.remove("active-press"), 240);
       });
       container.appendChild(key);
@@ -182,6 +183,7 @@
           e.stopPropagation();
           bKey.classList.add("active-press");
           StudioAudio.playSinglePianoNote(nextMidi, 0.9, 0.8);
+          if (window.StudioCompose) window.StudioCompose.captureLiveNote(nextMidi);
           setTimeout(() => bKey.classList.remove("active-press"), 240);
         });
         container.appendChild(bKey);
@@ -209,6 +211,7 @@
     e.preventDefault();
     qwertyDown.add(midi);
     StudioAudio.playSinglePianoNote(midi, 0.88, 0.75);
+    if (window.StudioCompose) window.StudioCompose.captureLiveNote(midi);
     const el = document.querySelector(`#pianoKeys [data-midi="${midi}"]`);
     if (el) el.classList.add("active-press");
   });
@@ -318,12 +321,17 @@
         const chordPcs = new Set(q.intervals.map(iv => mod12(ch.root + iv)));
         const headNote = sec.melody.find(n => n.step === s && n.midi === midi);
         const tailNote = !headNote && sec.melody.find(n => n.midi === midi && s > n.step && s < n.step + (n.len || 1));
+        const harmIv = sec.harmonyInterval || 0;
+        const isHarmony = !headNote && !tailNote && harmIv && sec.melody.some(n =>
+          s >= n.step && s < n.step + (n.len || 1) && StudioTheory.getHarmonyMidiNote(n.midi, harmIv) === midi
+        );
 
         cell.className = "roll-cell"
           + (s % eighthsPerBar === 0 ? " bar-start" : "")
           + (chordPcs.has(pc) ? " in-chord" : (scalePcs.has(pc) ? " in-scale" : ""))
           + (headNote ? " has-note" : "")
-          + (tailNote ? " has-note-tail" : "");
+          + (tailNote ? " has-note-tail" : "")
+          + (isHarmony ? " has-harmony" : "");
         cell.dataset.step = String(s);
         cell.dataset.midi = String(midi);
 
@@ -733,6 +741,7 @@
     renderLyricsEditor();
     renderProjectsList();
     updateUndoButtons();
+    if (window.StudioCompose) window.StudioCompose.renderAllCompose();
   }
 
   function onLivePlaybackChord(activeItem, eighthStepInSection) {
@@ -775,8 +784,10 @@
         document.querySelectorAll(".studio-tab").forEach(t => t.classList.toggle("active", t === tab));
         document.querySelectorAll(".studio-pane").forEach(p => p.classList.toggle("active", p.id === target));
         if (target === "paneMelody") renderPianoRoll();
-        if (target === "paneLyrics") renderLyricsEditor();
+        if (target === "paneLyrics") { renderLyricsEditor(); if (window.StudioCompose) window.StudioCompose.renderLyricsMetrics(); }
         if (target === "paneInstruments") { renderPiano(); renderFretboard(); }
+        if (target === "paneArrange" && window.StudioCompose) { window.StudioCompose.renderTensionCurve(); window.StudioCompose.renderDrumEditor(); }
+        if (target === "paneSheet" && window.StudioCompose) window.StudioCompose.renderSheetMusic();
       });
     });
 
@@ -921,6 +932,7 @@
       if (!sec) return;
       sec.lyrics = e.target.value;
       renderLyricsPreview();
+      if (window.StudioCompose) window.StudioCompose.renderLyricsMetrics();
     });
     document.getElementById("btnInsertChordsLyrics")?.addEventListener("click", () => {
       const sec = state.sections[state.selectedSectionIdx];
