@@ -1804,9 +1804,16 @@
     </div>
   </section>
 
-  <!-- LABORATORIO EXPERIMENTAL & PERFORMANCE -->
+  <!-- LABORATORIO EXPERIMENTAL & PERFORMANCE (COLAPSABLE) -->
   <section class="studio-shell" id="studioDockLab">
     <div class="card">
+      <details class="lab-collapsible" id="labCollapsible">
+        <summary class="lab-collapsible-summary">
+          <span class="lab-summary-title">🧪 Laboratorio Experimental y Performance</span>
+          <span class="lab-summary-tags">Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído</span>
+          <span class="lab-summary-toggle"><span class="lbl-open">Mostrar ▾</span><span class="lbl-close">Ocultar ▴</span></span>
+        </summary>
+        <div class="lab-collapsible-body">
       <div class="studio-tabs" role="tablist" aria-label="Laboratorio Creativo Experimental">
         <button type="button" class="studio-tab active" data-tab="paneLabHarmony" role="tab">🧪 Armonía Experimental</button>
         <button type="button" class="studio-tab" data-tab="paneLabGroove" role="tab">🥁 Euclidiano & Bajo</button>
@@ -2028,6 +2035,8 @@
           </div>
         </div>
       </div>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -4008,7 +4017,10 @@
         if (audioCtx) window.StudioAudio.getMixer(audioCtx, state.fx);
       }
       if (window.StudioUI) window.StudioUI.onLivePlaybackChord(null, -1);
-      if (window.StudioLab) window.StudioLab.onLivePlaybackChord(null, -1);
+      if (window.StudioLab) {
+        window.StudioLab.stopAllLabPreviews();
+        window.StudioLab.onLivePlaybackChord(null, -1);
+      }
     }
 
     function restartPlaybackSmooth() {

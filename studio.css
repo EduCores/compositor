@@ -1470,3 +1470,47 @@ body.theme-light .seq-toast {
 body.theme-light .aesthetic-btn.active { background: #e0f2fe; }
 body.theme-light .ear-opt-btn { background: #f8fafc; }
 body.theme-light .jam-live-banner { background: #f8fafc; }
+
+/* Laboratorio Experimental colapsable */
+.lab-collapsible {
+  width: 100%;
+}
+.lab-collapsible-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  padding: 4px 2px;
+  user-select: none;
+}
+.lab-collapsible-summary::-webkit-details-marker { display: none; }
+.lab-summary-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.lab-summary-tags {
+  flex: 1 1 240px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.lab-summary-toggle {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.lab-collapsible:not([open]) .lbl-close { display: none; }
+.lab-collapsible[open] .lbl-open { display: none; }
+.lab-collapsible-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}

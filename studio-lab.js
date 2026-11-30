@@ -505,7 +505,11 @@
     };
   }
 
-  function renderEuclideanWheel() {
+  let eucPreviewTimer = null;
+  let eucPreviewStep = 0;
+  let eucPreviewActive = false;
+
+  function renderEuclideanWheel(activeStep = -1) {
     const host = document.getElementById("eucWheelHost");
     if (!host) return;
     const pat = getEuclideanPatterns();
@@ -531,6 +535,14 @@
     let svg = `<svg viewBox="0 0 168 168" xmlns="http://www.w3.org/2000/svg">`;
     svg += `<circle cx="${cx}" cy="${cy}" r="78" fill="#0b1224" stroke="#334155" stroke-width="1.2"/>`;
 
+    // Rayo de cursor vivo mientras suena el preview Euclidiano
+    if (activeStep >= 0 && n > 0) {
+      const pAng = ((activeStep % n) / n) * Math.PI * 2 - Math.PI / 2;
+      const lx = cx + 74 * Math.cos(pAng);
+      const ly = cy + 74 * Math.sin(pAng);
+      svg += `<line x1="${cx}" y1="${cy}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(248, 250, 252, 0.55)" stroke-width="2" stroke-linecap="round"/>`;
+    }
+
     rings.forEach(ring => {
       svg += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>`;
       const hitPts = [];
@@ -539,8 +551,9 @@
         const px = cx + ring.r * Math.cos(ang);
         const py = cy + ring.r * Math.sin(ang);
         const isHit = ring.hits.includes(i);
+        const isNow = activeStep >= 0 && i === (activeStep % n);
         if (isHit) hitPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
-        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isHit ? 4.4 : 2.1}" fill="${isHit ? ring.color : "#334155"}"/>`;
+        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isNow ? (isHit ? 6.2 : 3.6) : (isHit ? 4.4 : 2.1)}" fill="${isHit ? ring.color : (isNow ? "#f8fafc" : "#334155")}"${isNow ? ' stroke="#ffffff" stroke-width="1.4"' : ""}/>`;
       }
       if (hitPts.length >= 2) {
         svg += `<polygon points="${hitPts.join(" ")}" fill="${ring.color}" fill-opacity="0.14" stroke="${ring.color}" stroke-width="1.4"/>`;
@@ -552,18 +565,54 @@
     host.innerHTML = svg;
   }
 
-  function previewEuclideanBar() {
-    const ctx = getAudioCtx();
-    const mixer = StudioAudio.getMixer(ctx, state.fx);
-    const pat = getEuclideanPatterns();
-    const stepSec = (60 / state.bpm) / 4;
-    const t0 = ctx.currentTime + 0.04;
-    for (let s = 0; s < pat.n; s++) {
-      const t = t0 + s * stepSec;
+  function updateEucPreviewBtnUI() {
+    const btn = document.getElementById("btnEucPreview");
+    if (!btn) return;
+    btn.textContent = eucPreviewActive ? "■ Detener" : "▶ Probar";
+    btn.classList.toggle("danger", eucPreviewActive);
+  }
+
+  function stopEuclideanPreview() {
+    clearTimeout(eucPreviewTimer);
+    eucPreviewTimer = null;
+    const wasActive = eucPreviewActive;
+    eucPreviewActive = false;
+    eucPreviewStep = 0;
+    updateEucPreviewBtnUI();
+    if (wasActive) renderEuclideanWheel(-1);
+  }
+
+  function startEuclideanPreview() {
+    stopEuclideanPreview();
+    stopBassPreview();
+    if (state.isPlaying && typeof stopPlayback === "function") {
+      stopPlayback();
+    }
+    eucPreviewActive = true;
+    eucPreviewStep = 0;
+    updateEucPreviewBtnUI();
+
+    const tick = () => {
+      if (!eucPreviewActive) return;
+      const ctx = getAudioCtx();
+      const mixer = StudioAudio.getMixer(ctx, state.fx);
+      const pat = getEuclideanPatterns();
+      const s = eucPreviewStep % Math.max(1, pat.n);
+      const t = ctx.currentTime + 0.015;
       if (pat.kick.includes(s)) StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "kick", t, 0.92);
       if (pat.snare.includes(s)) StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "snare", t, 0.84);
       if (pat.hat.includes(s)) StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "hat", t, 0.56);
-    }
+      renderEuclideanWheel(s);
+      eucPreviewStep = (s + 1) % Math.max(1, pat.n);
+      const stepMs = Math.max(45, ((60 / state.bpm) / 4) * 1000);
+      eucPreviewTimer = setTimeout(tick, stepMs);
+    };
+    tick();
+  }
+
+  function toggleEuclideanPreview() {
+    if (eucPreviewActive) stopEuclideanPreview();
+    else startEuclideanPreview();
   }
 
   // ============================================================
@@ -595,23 +644,72 @@
     box.innerHTML = `Línea sobre <strong>${StudioTheory.formatFullChordParts(chord).fullText}</strong> → <strong>${nextName}</strong>:<br>${names.join("  →  ")}`;
   }
 
-  function previewBassLine() {
+  let bassPreviewTimer = null;
+  let bassPreviewActive = false;
+
+  function updateBassPreviewBtnUI() {
+    const btn = document.getElementById("btnPreviewBassLine");
+    if (!btn) return;
+    btn.textContent = bassPreviewActive ? "■ Detener" : "▶ Escuchar bajo";
+    btn.classList.toggle("danger", bassPreviewActive);
+  }
+
+  function stopBassPreview() {
+    clearTimeout(bassPreviewTimer);
+    bassPreviewTimer = null;
+    bassPreviewActive = false;
+    updateBassPreviewBtnUI();
+  }
+
+  function toggleBassPreview() {
+    if (bassPreviewActive) {
+      stopBassPreview();
+      return;
+    }
+    stopEuclideanPreview();
+    stopBassPreview();
+    if (state.isPlaying && typeof stopPlayback === "function") {
+      stopPlayback();
+    }
     ensureSelectionValid();
     const sec = state.sections[state.selectedSectionIdx];
     const chord = sec && (sec.chords[state.selectedChordIdx] || sec.chords[0]);
     if (!chord) return;
     const nextChord = sec.chords[(Math.max(0, state.selectedChordIdx) + 1) % sec.chords.length] || chord;
     const pat = STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"];
+    const barSteps = StudioAudio.getBarSteps(state.timeSignature || "4/4");
     const events = StudioAudio.getSmartBassEvents(sec.bassStyle || "style", state.timeSignature || "4/4", chord, nextChord.root, pat);
-    const ctx = getAudioCtx();
-    const mixer = StudioAudio.getMixer(ctx, state.fx);
-    const stepSec = (60 / state.bpm) / 4;
-    const t0 = ctx.currentTime + 0.04;
     const baseMidi = 36 + mod12(typeof chord.bass === "number" ? chord.bass : chord.root);
-    events.forEach(([st, off, lenS, vel]) => {
-      const m = baseMidi + (typeof chord.bass === "number" ? 0 : off);
-      StudioAudio.playBassHybrid(ctx, mixer.bassIn, m, t0 + st * stepSec, Math.max(stepSec, lenS * stepSec * 0.92), vel || 0.88);
-    });
+    const stepSec = (60 / state.bpm) / 4;
+    const stepMs = Math.max(45, stepSec * 1000);
+
+    bassPreviewActive = true;
+    updateBassPreviewBtnUI();
+    let step = 0;
+
+    const tick = () => {
+      if (!bassPreviewActive) return;
+      if (step >= barSteps) {
+        stopBassPreview();
+        return;
+      }
+      const ev = events.find(e => e[0] === step);
+      if (ev) {
+        const [, off, lenS, vel] = ev;
+        const ctx = getAudioCtx();
+        const mixer = StudioAudio.getMixer(ctx, state.fx);
+        const m = baseMidi + (typeof chord.bass === "number" ? 0 : off);
+        StudioAudio.playBassHybrid(ctx, mixer.bassIn, m, ctx.currentTime + 0.015, Math.max(stepSec, (lenS || 4) * stepSec * 0.92), vel || 0.88);
+      }
+      step++;
+      bassPreviewTimer = setTimeout(tick, stepMs);
+    };
+    tick();
+  }
+
+  function stopAllLabPreviews() {
+    stopEuclideanPreview();
+    stopBassPreview();
   }
 
   // ============================================================
@@ -1111,6 +1209,12 @@
   }
 
   function initLab() {
+    // Colapsable del Laboratorio: al cerrar detiene previews; al abrir refresca SVGs
+    document.getElementById("labCollapsible")?.addEventListener("toggle", (e) => {
+      if (e.currentTarget.open) renderLabAll();
+      else stopAllLabPreviews();
+    });
+
     // Trayectoria viva toggle
     document.getElementById("chkCircleTrajectory")?.addEventListener("change", () => renderCircleTrajectory());
 
@@ -1159,12 +1263,12 @@
           const vel = document.getElementById(vid);
           if (vel) vel.textContent = String(eucConfig[k]);
         });
-        renderEuclideanWheel();
-        previewEuclideanBar();
+        renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
+        if (!eucPreviewActive) startEuclideanPreview();
       });
     });
 
-    document.getElementById("btnEucPreview")?.addEventListener("click", previewEuclideanBar);
+    document.getElementById("btnEucPreview")?.addEventListener("click", toggleEuclideanPreview);
     document.getElementById("btnEucApply")?.addEventListener("click", () => {
       ensureSelectionValid();
       const sec = state.sections[state.selectedSectionIdx];
@@ -1190,7 +1294,7 @@
       if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
       showToast(`🎸 Bajo de sección cambiado a: ${e.target.options[e.target.selectedIndex].text}`);
     });
-    document.getElementById("btnPreviewBassLine")?.addEventListener("click", previewBassLine);
+    document.getElementById("btnPreviewBassLine")?.addEventListener("click", toggleBassPreview);
 
     // Kaoss Pad XY
     initKaossPad();
@@ -1254,6 +1358,7 @@
     reflectChordNegative,
     computeChordTension,
     euclideanRhythm,
+    stopAllLabPreviews,
     onLivePlaybackChord
   };
 })();
