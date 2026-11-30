@@ -225,7 +225,7 @@
   });
 
   // ============================================================
-  // 4. DIAGRAMAS DE GUITARRA / UKELELE EN VIVO (CON CAPOTRASTE)
+  // 4. DIAGRAMAS DE GUITARRA / UKELELE EN VIVO
   // ============================================================
   function renderFretboard(highlightChord = null) {
     const host = document.getElementById("fretboardHost");
@@ -233,19 +233,13 @@
     const title = document.getElementById("fretboardChordLabel");
     if (!host) return;
     const chord = highlightChord || getCurrentReferenceChord();
-    const capo = (state && state.capo) || 0;
-    const shapeChord = capo > 0
-      ? { ...chord, root: mod12(chord.root - capo), bass: typeof chord.bass === "number" ? mod12(chord.bass - capo) : null }
-      : chord;
-    const res = StudioTheory.renderFretboardSVG(shapeChord, activeInstrument, activeVoicingIdx);
+    const res = StudioTheory.renderFretboardSVG(chord, activeInstrument, activeVoicingIdx);
     host.innerHTML = res.svg;
     const realName = StudioTheory.formatFullChordParts(chord).fullText;
-    const shapeName = StudioTheory.formatFullChordParts(shapeChord).fullText;
-    if (title) title.textContent = capo > 0 ? `${realName} (forma ${shapeName})` : realName;
+    if (title) title.textContent = realName;
     if (meta) {
       const posNum = (activeVoicingIdx % Math.max(1, res.count)) + 1;
-      const capoTxt = capo > 0 ? ` · Capo traste ${capo}` : "";
-      meta.textContent = `${activeInstrument === "guitar" ? "Guitarra (E A D G B e)" : "Ukelele (G C E A)"}${capoTxt} · Posición ${posNum}/${Math.max(1, res.count)}`;
+      meta.textContent = `${activeInstrument === "guitar" ? "Guitarra (E A D G B e)" : "Ukelele (G C E A)"} · Posición ${posNum}/${Math.max(1, res.count)}`;
     }
   }
 

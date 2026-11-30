@@ -522,7 +522,6 @@
     const sec = state.sections[state.selectedSectionIdx];
     const ch = activeChord || (sec && sec.chords[state.selectedChordIdx]) || { root: tonicPc, quality: "maj" };
     const chordPcs = new Set(getQualityObj(ch.quality).intervals.map(iv => mod12(ch.root + iv)));
-    const capo = state.capo || 0;
 
     const numFrets = 12;
     const w = 780, h = 152;
@@ -552,12 +551,6 @@
       const x = padL + f * fretW;
       svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + gridH}" stroke="#475569" stroke-width="1.2"/>`;
       svg += `<text x="${(x - fretW / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">${f}</text>`;
-    }
-
-    // Barra visual del Capo si > 0
-    if (capo > 0 && capo <= numFrets) {
-      const capX = padL + (capo - 0.5) * fretW;
-      svg += `<rect x="${(capX - 5).toFixed(1)}" y="${padT - 4}" width="10" height="${gridH + 8}" rx="4" fill="rgba(245, 158, 11, 0.35)" stroke="#f59e0b" stroke-width="1.5"/>`;
     }
 
     // Cuerdas horizontales
@@ -823,14 +816,6 @@
     midiFileInp?.addEventListener("change", (e) => {
       if (e.target.files && e.target.files[0]) importMidiFile(e.target.files[0]);
       e.target.value = "";
-    });
-
-    // Capo en Guitarra/Ukelele
-    document.getElementById("capoSelect")?.addEventListener("change", (e) => {
-      state.capo = parseInt(e.target.value, 10) || 0;
-      if (window.StudioUI) window.StudioUI.renderAllStudio();
-      renderScaleFretboard();
-      showToast(state.capo > 0 ? `Capotraste en traste ${state.capo}` : "Sin capotraste");
     });
 
     // Piano Roll Polifónico toggle

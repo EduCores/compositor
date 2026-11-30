@@ -1207,7 +1207,7 @@
       <div class="card-title" style="width:100%;">
         <span>Círculo de Quintas</span>
         <label class="circle-traj-toggle" title="Mostrar flechas de la progresión sobre el Círculo">
-          <input type="checkbox" id="chkCircleTrajectory" checked /> Trayectoria viva
+          <input type="checkbox" id="chkCircleTrajectory" /> Trayectoria viva
         </label>
       </div>
       <svg id="circleSvg" viewBox="0 0 720 720"></svg>
@@ -1558,16 +1558,6 @@
                 <button type="button" class="chip-btn active" id="btnInstGuitar">Guitarra</button>
                 <button type="button" class="chip-btn" id="btnInstUkulele">Ukelele</button>
                 <button type="button" class="chip-btn" id="btnNextVoicing" title="Siguiente digitación">Otra pos.</button>
-                <select id="capoSelect" class="slash-select" title="Capotraste (traste 0 a 7)" aria-label="Capotraste">
-                  <option value="0" selected>Capo 0</option>
-                  <option value="1">Capo 1</option>
-                  <option value="2">Capo 2</option>
-                  <option value="3">Capo 3</option>
-                  <option value="4">Capo 4</option>
-                  <option value="5">Capo 5</option>
-                  <option value="6">Capo 6</option>
-                  <option value="7">Capo 7</option>
-                </select>
               </div>
             </div>
             <div class="fretboard-wrap">
@@ -2262,7 +2252,6 @@
       voiceLeading: true,
       openVoicing: false,
       useRealSamples: true,
-      capo: 0,
       polyphonicRoll: false,
       loopAB: { enabled: false, startBar: 1, endBar: 4 },
       autoTransposeCircle: false,

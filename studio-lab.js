@@ -876,8 +876,7 @@
     const badge = document.getElementById("stageKeyBadge");
     if (!body) return;
     const keyTitle = document.getElementById("selectedKeyTitle")?.textContent || "Tonalidad";
-    const capoTxt = state.capo > 0 ? ` · Capo ${state.capo}` : "";
-    if (badge) badge.textContent = `${keyTitle.replace("Tonalidad: ", "")} · ${state.bpm} BPM · ${state.timeSignature || "4/4"}${capoTxt}`;
+    if (badge) badge.textContent = `${keyTitle.replace("Tonalidad: ", "")} · ${state.bpm} BPM · ${state.timeSignature || "4/4"}`;
 
     body.style.fontSize = `${stageFontRem.toFixed(2)}rem`;
     body.innerHTML = "";
@@ -895,12 +894,9 @@
       const strip = document.createElement("div");
       strip.className = "stage-chord-strip";
       sec.chords.forEach((ch, cIdx) => {
-        const displayCh = state.capo > 0
-          ? { ...ch, root: mod12(ch.root - state.capo), bass: typeof ch.bass === "number" ? mod12(ch.bass - state.capo) : null }
-          : ch;
         const chip = document.createElement("span");
         chip.className = "stage-chord-chip" + (activeItem && activeItem.secIdx === sIdx && activeItem.chordIdx === cIdx ? " live" : "");
-        chip.textContent = StudioTheory.formatFullChordParts(displayCh).fullText;
+        chip.textContent = StudioTheory.formatFullChordParts(ch).fullText;
         strip.appendChild(chip);
       });
       block.appendChild(strip);
