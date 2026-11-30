@@ -181,6 +181,24 @@
   border-radius: 7px;
 }
 
+.inspector-combos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+.inspector-combo-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.inspector-combo-field select {
+  min-width: 118px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 /* ============================================================
    STUDIO DOCK (PIANO, GUITARRA/UKELELE, PIANO ROLL, LETRA, MIDI)
    ============================================================ */
@@ -616,10 +634,10 @@
 body.print-songbook header,
 body.print-songbook main,
 body.print-songbook .sequencer-shell,
+body.print-songbook #studioDock,
 body.print-songbook .studio-tabs,
 body.print-songbook .lyrics-editor-box,
-body.print-songbook #paneInstruments,
-body.print-songbook #paneMelody,
+body.print-songbook #paneSheet,
 body.print-songbook #paneMidiProjects {
   display: none !important;
 }
@@ -821,10 +839,8 @@ body.print-songbook .chordpro-section h4 { color: #b45309 !important; border-col
 body.print-sheet header,
 body.print-sheet main,
 body.print-sheet .sequencer-shell,
+body.print-sheet #studioDock,
 body.print-sheet .studio-tabs,
-body.print-sheet #paneInstruments,
-body.print-sheet #paneMelody,
-body.print-sheet #paneArrange,
 body.print-sheet #paneLyrics,
 body.print-sheet #paneMidiProjects,
 body.print-sheet .inst-box-head {
@@ -840,3 +856,617 @@ body.print-sheet .inst-box {
 }
 body.print-sheet .sheet-svg { min-width: 0; width: 100%; }
 
+/* ============================================================
+   STUDIO PRO: VÚMETRO, DIAPASÓN 12t, AFINADOR, MODALES, TEMA CLARO
+   ============================================================ */
+.vu-canvas {
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #0b1120;
+  display: block;
+  flex-shrink: 0;
+}
+
+.autosave-pill {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.loop-num {
+  width: 50px;
+  padding: 4px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.scale-tuner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.85fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 980px) {
+  .scale-tuner-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.scale-neck-svg {
+  display: block;
+  min-width: 680px;
+  width: 100%;
+  height: auto;
+}
+
+.tuner-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tuner-readout {
+  text-align: center;
+  margin: 4px 0 8px;
+}
+.tuner-readout strong {
+  display: block;
+  font-size: 1.65rem;
+  line-height: 1.1;
+  color: var(--primary);
+}
+.tuner-readout small {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.tuner-meter {
+  position: relative;
+  height: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tuner-center-mark {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #10b981;
+  transform: translateX(-50%);
+}
+.tuner-needle {
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  bottom: 1px;
+  width: 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  transform: translateX(-50%);
+  transition: left 0.08s ease;
+}
+
+/* Cursor en vivo sobre compás de Partitura */
+.sheet-bar-hit:hover {
+  fill: rgba(56, 189, 248, 0.12);
+}
+.sheet-bar-hit.playing {
+  fill: rgba(245, 158, 11, 0.22);
+  stroke: #f59e0b;
+  stroke-width: 1.5;
+}
+
+/* Modales Pro (Importar Texto y Ayuda) */
+.pro-modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 120;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.pro-modal-backdrop.open { display: flex; }
+.pro-modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  width: 100%;
+  max-width: 540px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 14px;
+  font-size: 0.82rem;
+}
+.shortcuts-grid kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 0.76rem;
+  margin-right: 4px;
+}
+
+/* ============================================================
+   TEMA CLARO (ALTO CONTRASTE PARA TABLET / ESCENARIO)
+   ============================================================ */
+body.theme-light {
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --panel-light: #e2e8f0;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #0284c7;
+  --primary-dark: #0369a1;
+}
+body.theme-light .card {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+body.theme-light .section-card {
+  background: #f8fafc;
+}
+body.theme-light .sequencer--cell-inner {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+}
+body.theme-light .sequencer--cell--text,
+body.theme-light .sequencer--cell--text span {
+  color: #0f172a;
+}
+body.theme-light .sequencer--cell--text small {
+  color: #334155;
+}
+body.theme-light .sequencer--cell.selected .sequencer--cell-inner {
+  background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+}
+body.theme-light .dropdown-content,
+body.theme-light .section-title--menu {
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+body.theme-light .scale-bar span.notes {
+  color: #0f172a;
+}
+body.theme-light .roll-header-cell,
+body.theme-light .roll-row-label {
+  background: #e2e8f0;
+  color: #334155;
+}
+body.theme-light .roll-cell {
+  background: #f8fafc;
+}
+body.theme-light .seq-status-pill,
+body.theme-light .audio-engine-badge,
+body.theme-light .section-mute-group {
+  background: #e2e8f0;
+}
+body.theme-light .randomize-btn {
+  color: #5b21b6;
+}
+body.theme-light .seq-toast {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+
+/* ============================================================
+   LABORATORIO EXPERIMENTAL & PERFORMANCE (STUDIO-LAB)
+   ============================================================ */
+.circle-traj-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.circle-traj-toggle input { accent-color: var(--primary); }
+
+.lab-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.lab-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 980px) {
+  .lab-grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .lab-grid-2 { grid-template-columns: 1fr; }
+}
+
+.lab-desc {
+  font-size: 0.79rem;
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.lab-subhead {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 10px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lab-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.lab-mod-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lab-mod-controls select {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* Curva de Tensión Armónica */
+.tension-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.tension-svg {
+  display: block;
+  width: 100%;
+  min-width: 420px;
+  height: auto;
+}
+
+/* Secuenciador Euclidiano */
+.euc-layout {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+@media (max-width: 560px) {
+  .euc-layout { grid-template-columns: 1fr; justify-items: center; }
+}
+.euc-wheel-host svg {
+  display: block;
+  width: 168px;
+  height: 168px;
+}
+.euc-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.euc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.euc-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.euc-row input[type="range"] {
+  width: 72px;
+  accent-color: var(--primary);
+}
+.euc-row b {
+  min-width: 16px;
+  color: var(--text);
+  font-size: 0.78rem;
+}
+.euc-tag {
+  min-width: 52px;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 0.72rem;
+}
+.euc-tag.kick  { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+.euc-tag.snare { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+.euc-tag.hat   { background: rgba(167, 139, 250, 0.22); color: #c4b5fd; }
+
+.lab-bass-preview {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text);
+  line-height: 1.5;
+  font-family: ui-monospace, monospace;
+}
+
+/* Kaoss Pad XY */
+.kaoss-pad {
+  position: relative;
+  width: 100%;
+  height: 168px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), transparent 65%),
+    linear-gradient(135deg, #0b1224 0%, #172554 50%, #3b0764 100%);
+  border: 1px solid var(--border);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+.kaoss-pad.active {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28), inset 0 0 24px rgba(56, 189, 248, 0.18);
+}
+.kaoss-cross-v, .kaoss-cross-h {
+  position: absolute;
+  background: rgba(148, 163, 184, 0.22);
+  pointer-events: none;
+}
+.kaoss-cross-v { left: 50%; top: 0; bottom: 0; width: 1px; }
+.kaoss-cross-h { top: 50%; left: 0; right: 0; height: 1px; }
+.kaoss-axis-x, .kaoss-axis-y {
+  position: absolute;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.65);
+  pointer-events: none;
+}
+.kaoss-axis-x { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.kaoss-axis-y { top: 6px; left: 8px; }
+.kaoss-puck {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #38bdf8 55%, #7c3aed);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.kaoss-readout {
+  margin-top: 7px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Estética Sonora (Master FX Presets) */
+.aesthetic-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.aesthetic-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.aesthetic-btn strong { font-size: 0.8rem; }
+.aesthetic-btn small { font-size: 0.69rem; color: var(--muted); }
+.aesthetic-btn.active {
+  border-color: var(--primary);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+/* Overdub */
+.overdub-wave {
+  width: 100%;
+  height: 58px;
+  margin: 10px 0 8px;
+  border-radius: 8px;
+  background: #0b1120;
+  border: 1px solid var(--border);
+  display: block;
+}
+.overdub-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.overdub-vol-row input[type="range"] {
+  flex: 1 1 90px;
+  accent-color: var(--primary);
+}
+
+/* Jam Vivo & Ear Training */
+.jam-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text);
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.jam-toggle-row input { margin-top: 3px; accent-color: var(--primary); }
+.jam-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.jam-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.jam-live-banner {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+.piano-key.jam-root  { box-shadow: inset 0 -5px 0 #f59e0b !important; }
+.piano-key.jam-third { box-shadow: inset 0 -5px 0 #10b981 !important; }
+.piano-key.jam-fifth { box-shadow: inset 0 -5px 0 #38bdf8 !important; }
+.piano-key.jam-color { box-shadow: inset 0 -5px 0 #a78bfa !important; }
+
+.ear-score-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.ear-feedback {
+  margin: 10px 0 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.ear-feedback.ok  { border-color: #10b981; color: #34d399; }
+.ear-feedback.bad { border-color: #ef4444; color: #f87171; }
+.ear-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ear-opt-btn {
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.ear-opt-btn:hover { border-color: var(--primary); }
+.ear-opt-btn.correct { background: rgba(16, 185, 129, 0.25); border-color: #10b981; color: #34d399; }
+.ear-opt-btn.wrong   { background: rgba(239, 68, 68, 0.22); border-color: #ef4444; color: #f87171; }
+
+/* Modo Escenario / Teleprompter (Pantalla Completa) */
+.stage-backdrop {
+  padding: 0;
+  background: #020617;
+}
+.stage-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #020617;
+  color: #f8fafc;
+}
+.stage-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  background: #0f172a;
+  border-bottom: 1px solid #334155;
+}
+.stage-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 24px clamp(16px, 6vw, 80px) 120px;
+  font-size: 1.45rem;
+  line-height: 2.15;
+}
+.stage-sec-block {
+  margin-bottom: 32px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid #1e293b;
+}
+.stage-sec-block.live {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+}
+.stage-sec-title {
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.stage-chord-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stage-chord-chip {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #fbbf24;
+  font-weight: 800;
+  font-size: 0.85em;
+}
+.stage-chord-chip.live {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+.stage-lyric-line {
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+}
+.stage-inline-chord {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 3px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  font-weight: 800;
+  font-size: 0.78em;
+  vertical-align: 0.25em;
+}
+
+body.theme-light .aesthetic-btn.active { background: #e0f2fe; }
+body.theme-light .ear-opt-btn { background: #f8fafc; }
+body.theme-light .jam-live-banner { background: #f8fafc; }

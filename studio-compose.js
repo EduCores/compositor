@@ -283,16 +283,18 @@
 
     const ctx = getAudioCtx();
     const mixer = StudioAudio.getMixer(ctx, state.fx);
-    const beatsPerBar = StudioAudio.getBeatsPerBar(state.timeSignature || "4/4");
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
     const beatSec = 60 / state.bpm;
+    const pulseSec = (beatSec / 4) * tsMeta.pulseStep;
+    const countClicks = Math.max(2, Math.round(tsMeta.barSteps / tsMeta.pulseStep));
     const t0 = ctx.currentTime + 0.08;
 
-    // Cuenta atrás 1-2-3-4 audible y visual
-    for (let b = 0; b < beatsPerBar; b++) {
-      StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "click", t0 + b * beatSec, b === 0 ? 0.95 : 0.6);
+    // Cuenta atrás audible y visual adaptada al compás activo
+    for (let b = 0; b < countClicks; b++) {
+      StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "click", t0 + b * pulseSec, b === 0 ? 0.95 : 0.6);
       setTimeout(() => {
         if (liveRecActive) updateRecButtonUI(`⏱ Cuenta atrás: ${b + 1}...`);
-      }, Math.round(b * beatSec * 1000));
+      }, Math.round(b * pulseSec * 1000));
     }
 
     liveRecTimer = setTimeout(() => {
@@ -300,7 +302,7 @@
       updateRecButtonUI("⏺ Grabando... (toca piano/PC/MIDI)");
       liveRecStartTime = ctx.currentTime + 0.06;
       startPlayback(secIdx);
-    }, Math.round(beatsPerBar * beatSec * 1000));
+    }, Math.round(countClicks * pulseSec * 1000));
   }
 
   function captureLiveNote(midiNote) {
@@ -513,7 +515,8 @@
   // ============================================================
   function getEffectiveDrumsForSection(sec) {
     if (sec.customDrums) return sec.customDrums;
-    const pat = (STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"]).drums || {};
+    const patObj = STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"];
+    const pat = StudioAudio.getMeterDrumPattern(state.timeSignature || "4/4", patObj);
     return {
       kick: [...(pat.kick || [])],
       snare: [...(pat.snare || [])],
@@ -535,7 +538,9 @@
     if (lbl) lbl.textContent = `${sec.title || ("Sección " + (state.selectedSectionIdx + 1))}${sec.customDrums ? " (Personalizada)" : ` (Estilo ${state.style})`}`;
     if (chkFill) chkFill.checked = sec.drumFill !== false;
 
-    const steps = StudioAudio.getBarSteps(state.timeSignature || "4/4");
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
+    const steps = tsMeta.barSteps;
+    const pulseStep = tsMeta.pulseStep;
     const cur = getEffectiveDrumsForSection(sec);
     const rows = [
       { key: "openHat", label: "Open Hat" },
@@ -554,8 +559,9 @@
     grid.appendChild(corner);
     for (let s = 0; s < steps; s++) {
       const h = document.createElement("div");
-      h.className = "drum-step-hdr" + (s % 4 === 0 ? " beat-one" : "");
-      h.textContent = s % 4 === 0 ? `${s / 4 + 1}` : "·";
+      const isPulse = s % pulseStep === 0;
+      h.className = "drum-step-hdr" + (isPulse ? " beat-one" : "");
+      h.textContent = isPulse ? `${s / pulseStep + 1}` : "·";
       grid.appendChild(h);
     }
 
@@ -569,7 +575,7 @@
         const pad = document.createElement("button");
         pad.type = "button";
         const active = (cur[r.key] || []).includes(s);
-        pad.className = "drum-pad" + (s % 4 === 0 ? " beat-start" : "") + (active ? " on" : "");
+        pad.className = "drum-pad" + (s % pulseStep === 0 ? " beat-start" : "") + (active ? " on" : "");
         pad.setAttribute("aria-label", `${r.label} paso ${s + 1}`);
         pad.addEventListener("click", () => {
           if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
@@ -671,160 +677,423 @@
   }
 
   // ============================================================
-  // 9. PARTITURA VECTORIAL SVG + EXPORTAR MUSICXML (.musicxml)
+  // 9. PARTITURA MULTI-INSTRUMENTO SVG (MELODÍA, ACORDES, TAB, BAJO, BATERÍA)
+  //    + EXPORTAR MUSICXML 3.1 MULTI-PARTE
   // ============================================================
   const DIATONIC_STEP_FROM_C = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
   const IS_ACCIDENTAL_PC = [false, true, false, true, false, false, true, false, true, false, true, false];
 
-  function midiToStaffPosition(midi) {
+  function midiToTreblePos(midi) {
     const oct = Math.floor(midi / 12) - 1;
     const pc = mod12(midi);
-    // E4 (MIDI 64) = paso 0 (primera línea inferior de clave de Sol)
-    const diat = (oct - 4) * 7 + DIATONIC_STEP_FROM_C[pc] - 2;
-    return { step: diat, acc: IS_ACCIDENTAL_PC[pc] };
+    // E4 (MIDI 64) = paso 0 (línea inferior clave de Sol)
+    return { step: (oct - 4) * 7 + DIATONIC_STEP_FROM_C[pc] - 2, acc: IS_ACCIDENTAL_PC[pc] };
+  }
+
+  function midiToBassPos(midi) {
+    let m = midi;
+    while (m > 57) m -= 12;
+    while (m < 36) m += 12;
+    const oct = Math.floor(m / 12) - 1;
+    const pc = mod12(m);
+    // G2 (MIDI 43) = paso 0 (línea inferior clave de Fa)
+    return { step: (oct - 2) * 7 + DIATONIC_STEP_FROM_C[pc] - 4, acc: IS_ACCIDENTAL_PC[pc] };
+  }
+
+  function buildScoreMeasures() {
+    const ts = state.timeSignature || "4/4";
+    const tsMeta = StudioAudio.getTimeSigMeta(ts);
+    const beatsPerBar = tsMeta.beatsPerBar;
+    const eighthsPerBar = tsMeta.eighthsPerBar;
+    const barSteps = tsMeta.barSteps;
+    const pat = STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"];
+
+    const measures = [];
+    let prevUpper = null;
+
+    state.sections.forEach((sec, sIdx) => {
+      const secBeats = sec.chords.reduce((a, c) => a + c.duration, 0);
+      const numM = Math.max(1, Math.ceil(secBeats / beatsPerBar));
+      const secDrums = getEffectiveDrumsForSection(sec);
+
+      for (let m = 0; m < numM; m++) {
+        const startBeat = m * beatsPerBar;
+        const startEighth = m * eighthsPerBar;
+        const endEighth = startEighth + eighthsPerBar;
+
+        // Acorde principal de este compás (y su índice para clic en partitura)
+        let curB = 0, chordForBar = sec.chords[0], chordIdxForBar = 0;
+        for (let ci = 0; ci < sec.chords.length; ci++) {
+          const ch = sec.chords[ci];
+          if (startBeat >= curB && startBeat < curB + ch.duration) { chordForBar = ch; chordIdxForBar = ci; break; }
+          curB += ch.duration;
+        }
+        const effectiveChord = (chordForBar && typeof sec.pedalTone === "number")
+          ? { ...chordForBar, bass: sec.pedalTone }
+          : chordForBar;
+
+        const voiced = effectiveChord
+          ? StudioTheory.getVoicedChord(effectiveChord, prevUpper, !!state.voiceLeading, !!state.openVoicing)
+          : { bassMidi: 48, upperNotes: [60, 64, 67], allNotes: [48, 60, 64, 67] };
+        prevUpper = voiced.upperNotes;
+
+        // Notas de melodía + 2ª voz
+        const melodyNotes = (sec.melody || [])
+          .filter(n => n.step >= startEighth && n.step < endEighth)
+          .sort((a, b) => a.step - b.step);
+
+        // Eventos rítmicos de bajo según estilo/compás/pedal/walking bass
+        const nextChordInSec = sec.chords[(chordIdxForBar + 1) % sec.chords.length];
+        const nextRoot = nextChordInSec ? nextChordInSec.root : (effectiveChord ? effectiveChord.root : 0);
+        const bassHitsRaw = StudioAudio.getSmartBassEvents(sec.bassStyle || "style", ts, effectiveChord, nextRoot, pat);
+        const hasFixedBass = !!(effectiveChord && typeof effectiveChord.bass === "number");
+        const bassNotes = (sec.mute && sec.mute.bass) ? [] : bassHitsRaw
+          .filter(([st]) => st < barSteps)
+          .map(([st, off, lenS]) => {
+            let bMidi = voiced.bassMidi + (hasFixedBass ? 0 : off);
+            while (bMidi > 55) bMidi -= 12;
+            while (bMidi < 36) bMidi += 12;
+            return { step16: st, len16: lenS || 4, midi: bMidi };
+          });
+
+        // Eventos de batería según patrón custom o compás/estilo
+        const drumMuted = (sec.mute && sec.mute.drums) || (pat.noDrums && (sec.variation || 1) === 1 && !sec.customDrums);
+        const drumHits = [];
+        if (!drumMuted) {
+          for (let st = 0; st < barSteps; st++) {
+            const at = { step16: st, kick: false, snare: false, hat: false, openHat: false, ride: false };
+            if ((secDrums.kick || []).includes(st)) at.kick = true;
+            if ((secDrums.snare || []).includes(st)) at.snare = true;
+            if ((secDrums.openHat || []).includes(st)) at.openHat = true;
+            else if ((secDrums.hat || []).includes(st)) at.hat = true;
+            if ((pat.drums && pat.drums.ride || []).includes(st) && !sec.customDrums && (ts === "4/4" || ts === "2/2")) at.ride = true;
+            if (at.kick || at.snare || at.hat || at.openHat || at.ride) drumHits.push(at);
+          }
+        }
+
+        measures.push({
+          secIdx: sIdx,
+          barInSec: m,
+          chordIdx: chordIdxForBar,
+          secTitle: m === 0 ? (sec.title || `Sección ${sIdx + 1}`) : "",
+          chord: effectiveChord,
+          chordLabel: effectiveChord ? StudioTheory.formatFullChordParts(effectiveChord).fullText : "",
+          voiced,
+          chordsMuted: !!(sec.mute && sec.mute.chords),
+          melodyMuted: !!(sec.mute && sec.mute.melody),
+          harmonyInterval: sec.harmonyInterval || 0,
+          melodyNotes,
+          bassNotes,
+          drumHits,
+          guitarFrets: effectiveChord ? StudioTheory.renderFretboardSVG(effectiveChord, "guitar", 0).frets : [],
+          ukuleleFrets: effectiveChord ? StudioTheory.renderFretboardSVG(effectiveChord, "ukulele", 0).frets : [],
+          startEighth,
+          eighthsPerBar,
+          barSteps,
+          beatsPerBar
+        });
+      }
+    });
+    return measures;
+  }
+
+  function drawLedgerLines(nx, step, yBottom, lineGap) {
+    let out = "";
+    if (step <= -2) {
+      for (let st = -2; st >= step; st -= 2) {
+        const ly = yBottom - st * (lineGap / 2);
+        out += `<line x1="${(nx - 7.5).toFixed(1)}" y1="${ly}" x2="${(nx + 7.5).toFixed(1)}" y2="${ly}" stroke="#0f172a" stroke-width="1"/>`;
+      }
+    }
+    if (step >= 10) {
+      for (let st = 10; st <= step; st += 2) {
+        const ly = yBottom - st * (lineGap / 2);
+        out += `<line x1="${(nx - 7.5).toFixed(1)}" y1="${ly}" x2="${(nx + 7.5).toFixed(1)}" y2="${ly}" stroke="#0f172a" stroke-width="1"/>`;
+      }
+    }
+    return out;
   }
 
   function renderSheetMusic() {
     const host = document.getElementById("sheetMusicHost");
     if (!host) return;
 
+    const partMode = document.getElementById("sheetPartSelect")?.value || "all";
     const ts = state.timeSignature || "4/4";
-    const beatsPerBar = StudioAudio.getBeatsPerBar(ts);
-    const eighthsPerBar = beatsPerBar * 2;
     const itemKey = CIRCLE_DATA[state.selectedIndex];
     const accCount = itemKey.accCount || 0;
     const accSym = (state.selectedIndex === 6 && state.useFlatTritone) ? "♭" : (itemKey.accType === "b" ? "♭" : "♯");
+    const measures = buildScoreMeasures();
 
-    // Construir lista de compases de toda la canción
-    const measures = [];
-    state.sections.forEach((sec, sIdx) => {
-      const secBeats = sec.chords.reduce((a, c) => a + c.duration, 0);
-      const numM = Math.max(1, Math.ceil(secBeats / beatsPerBar));
-      for (let m = 0; m < numM; m++) {
-        const startBeat = m * beatsPerBar;
-        const startEighth = m * eighthsPerBar;
-        const endEighth = startEighth + eighthsPerBar;
+    const partSpecsAll = [
+      { id: "melody",  label: "Melodía",  clef: "treble", lines: 5, gap: 8,  height: 76 },
+      { id: "chords",  label: "Acordes",  clef: "treble", lines: 5, gap: 8,  height: 76 },
+      { id: "guitar",  label: "Guit. TAB", clef: "tab6",  lines: 6, gap: 8,  height: 78 },
+      { id: "bass",    label: "Bajo",     clef: "bass",   lines: 5, gap: 8,  height: 76 },
+      { id: "drums",   label: "Batería",  clef: "perc",   lines: 5, gap: 8,  height: 76 }
+    ];
+    const singleSpecs = {
+      melody:  [{ id: "melody",  label: "Melodía",   clef: "treble", lines: 5, gap: 9, height: 96 }],
+      chords:  [{ id: "chords",  label: "Acordes",   clef: "treble", lines: 5, gap: 9, height: 96 }],
+      guitar:  [{ id: "guitar",  label: "Guit. TAB", clef: "tab6",   lines: 6, gap: 9, height: 98 }],
+      ukulele: [{ id: "ukulele", label: "Uke. TAB",  clef: "tab4",   lines: 4, gap: 10, height: 84 }],
+      bass:    [{ id: "bass",    label: "Bajo",      clef: "bass",   lines: 5, gap: 9, height: 96 }],
+      drums:   [{ id: "drums",   label: "Batería",   clef: "perc",   lines: 5, gap: 9, height: 96 }]
+    };
 
-        // Acorde al inicio de este compás
-        let curB = 0, chordForBar = sec.chords[0];
-        for (const ch of sec.chords) {
-          if (startBeat >= curB && startBeat < curB + ch.duration) { chordForBar = ch; break; }
-          curB += ch.duration;
-        }
-        const notes = (sec.melody || [])
-          .filter(n => n.step >= startEighth && n.step < endEighth)
-          .sort((a, b) => a.step - b.step);
-
-        measures.push({
-          secTitle: m === 0 ? (sec.title || `Sección ${sIdx + 1}`) : "",
-          chordLabel: chordForBar ? StudioTheory.formatFullChordParts(chordForBar).fullText : "",
-          notes,
-          startEighth,
-          eighthsPerBar
-        });
-      }
-    });
-
+    const staves = partMode === "all" ? partSpecsAll : (singleSpecs[partMode] || singleSpecs.melody);
     const barsPerSystem = 4;
-    const systems = Math.ceil(measures.length / barsPerSystem);
-    const sysH = 128;
-    const w = 880;
-    const h = Math.max(150, systems * sysH + 34);
-    const lineGap = 9;
-    const leftMargin = 22;
+    const systems = Math.max(1, Math.ceil(measures.length / barsPerSystem));
+    const systemBodyH = staves.reduce((a, s) => a + s.height, 0);
+    const systemPadTop = 38;
+    const systemGap = 28;
+    const totalSysH = systemBodyH + systemGap;
+
+    const w = 920;
+    const h = Math.max(165, systemPadTop + systems * totalSysH + 14);
+    const leftMargin = 72;
+    const staffEnd = w - 18;
 
     let svg = `<svg class="sheet-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
     svg += `<rect width="${w}" height="${h}" rx="10" fill="#ffffff"/>`;
 
     for (let sys = 0; sys < systems; sys++) {
-      const yTop = 44 + sys * sysH; // línea 5 (Fa5)
-      const yBottom = yTop + 4 * lineGap; // línea 1 (Mi4)
-      const staffStart = leftMargin;
-      const staffEnd = w - 22;
-
-      // 5 líneas de pentagrama
-      for (let l = 0; l < 5; l++) {
-        const ly = yTop + l * lineGap;
-        svg += `<line x1="${staffStart}" y1="${ly}" x2="${staffEnd}" y2="${ly}" stroke="#334155" stroke-width="1"/>`;
-      }
-      // Clave de Sol + Compás en primer sistema
-      svg += `<text x="${staffStart + 4}" y="${yBottom - 3}" font-size="38" fill="#0f172a" font-family="serif">𝄞</text>`;
-      let contentX = staffStart + 38;
-      if (accCount > 0) {
-        svg += `<text x="${contentX}" y="${yTop + 13}" font-size="13" font-weight="700" fill="#0f172a">${accSym.repeat(Math.min(6, accCount))}</text>`;
-        contentX += Math.min(6, accCount) * 8 + 8;
-      }
-      if (sys === 0) {
-        const [num, den] = ts.split("/");
-        svg += `<text x="${contentX}" y="${yTop + 15}" font-size="15" font-weight="800" fill="#0f172a">${num}</text>`;
-        svg += `<text x="${contentX}" y="${yTop + 33}" font-size="15" font-weight="800" fill="#0f172a">${den}</text>`;
-        contentX += 20;
-      }
-
+      const sysBaseY = systemPadTop + sys * totalSysH;
       const sysBars = measures.slice(sys * barsPerSystem, (sys + 1) * barsPerSystem);
-      const barW = (staffEnd - contentX) / Math.max(1, sysBars.length);
+      const firstStaffTop = sysBaseY;
+      const lastStaff = staves[staves.length - 1];
+      const lastStaffTop = sysBaseY + systemBodyH - lastStaff.height;
+      const lastStaffBottom = lastStaffTop + (lastStaff.lines - 1) * lastStaff.gap;
 
-      sysBars.forEach((m, bIdx) => {
-        const bx = contentX + bIdx * barW;
-        // Barra divisoria derecha
-        svg += `<line x1="${(bx + barW).toFixed(1)}" y1="${yTop}" x2="${(bx + barW).toFixed(1)}" y2="${yBottom}" stroke="#0f172a" stroke-width="${(sys === systems - 1 && bIdx === sysBars.length - 1) ? 2.5 : 1}"/>`;
+      // Corchete izquierdo conectando todos los pentagramas del sistema
+      if (staves.length > 1) {
+        svg += `<line x1="${leftMargin}" y1="${firstStaffTop}" x2="${leftMargin}" y2="${lastStaffBottom}" stroke="#0f172a" stroke-width="2.4"/>`;
+        svg += `<path d="M ${leftMargin - 5} ${firstStaffTop - 3} Q ${leftMargin - 10} ${firstStaffTop} ${leftMargin - 6} ${firstStaffTop + 8}" fill="none" stroke="#0f172a" stroke-width="2"/>`;
+        svg += `<path d="M ${leftMargin - 5} ${lastStaffBottom + 3} Q ${leftMargin - 10} ${lastStaffBottom} ${leftMargin - 6} ${lastStaffBottom - 8}" fill="none" stroke="#0f172a" stroke-width="2"/>`;
+      }
 
-        // Nombre de sección y cifrado americano
-        if (m.secTitle) {
-          svg += `<text x="${(bx + 4).toFixed(1)}" y="${yTop - 22}" font-size="10" font-weight="800" fill="#b45309">${m.secTitle.toUpperCase()}</text>`;
+      let curStaffY = sysBaseY;
+      staves.forEach((st, staffIdx) => {
+        const yTop = curStaffY;
+        const gap = st.gap;
+        const yBottom = yTop + (st.lines - 1) * gap;
+
+        // Etiqueta del instrumento a la izquierda
+        svg += `<text x="${leftMargin - 10}" y="${(yTop + yBottom) / 2 + 4}" text-anchor="end" font-size="10.5" font-weight="800" fill="#334155">${st.label}</text>`;
+
+        // Líneas del pentagrama / tablatura
+        for (let l = 0; l < st.lines; l++) {
+          const ly = yTop + l * gap;
+          svg += `<line x1="${leftMargin}" y1="${ly}" x2="${staffEnd}" y2="${ly}" stroke="#475569" stroke-width="0.95"/>`;
         }
-        if (m.chordLabel) {
-          svg += `<text x="${(bx + 6).toFixed(1)}" y="${yTop - 8}" font-size="12" font-weight="800" fill="#0369a1">${m.chordLabel}</text>`;
-        }
 
-        if (!m.notes.length) {
-          // Silencio de compás completo
-          svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + lineGap}" width="12" height="4.5" fill="#475569"/>`;
+        // Clave, armadura y compás
+        let contentX = leftMargin + 34;
+        if (st.clef === "treble") {
+          svg += `<text x="${leftMargin + 4}" y="${yBottom - 2}" font-size="34" fill="#0f172a" font-family="serif">𝄞</text>`;
+        } else if (st.clef === "bass") {
+          svg += `<text x="${leftMargin + 4}" y="${yTop + 26}" font-size="29" fill="#0f172a" font-family="serif">𝄢</text>`;
+        } else if (st.clef === "perc") {
+          svg += `<rect x="${leftMargin + 10}" y="${yTop + gap}" width="4" height="${gap * 2}" fill="#0f172a"/>`;
+          svg += `<rect x="${leftMargin + 17}" y="${yTop + gap}" width="4" height="${gap * 2}" fill="#0f172a"/>`;
         } else {
-          m.notes.forEach(n => {
-            const relS = n.step - m.startEighth;
-            const nx = bx + 16 + (relS / m.eighthsPerBar) * (barW - 26);
-            const pos = midiToStaffPosition(n.midi);
-            const ny = yBottom - pos.step * (lineGap / 2);
-
-            // Líneas adicionales (ej. Do4 central)
-            if (pos.step <= -2) {
-              for (let st = -2; st >= pos.step; st -= 2) {
-                const ly = yBottom - st * (lineGap / 2);
-                svg += `<line x1="${(nx - 8).toFixed(1)}" y1="${ly}" x2="${(nx + 8).toFixed(1)}" y2="${ly}" stroke="#0f172a" stroke-width="1"/>`;
-              }
-            }
-            if (pos.step >= 10) {
-              for (let st = 10; st <= pos.step; st += 2) {
-                const ly = yBottom - st * (lineGap / 2);
-                svg += `<line x1="${(nx - 8).toFixed(1)}" y1="${ly}" x2="${(nx + 8).toFixed(1)}" y2="${ly}" stroke="#0f172a" stroke-width="1"/>`;
-              }
-            }
-            if (pos.acc) {
-              svg += `<text x="${(nx - 12).toFixed(1)}" y="${(ny + 4).toFixed(1)}" font-size="11" font-weight="700" fill="#0f172a">♯</text>`;
-            }
-
-            const isHollow = (n.len || 1) >= 4;
-            svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="5.2" ry="3.8" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#ffffff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.5"/>`;
-            // Plica
-            const stemDown = pos.step >= 4;
-            const sx = stemDown ? nx - 4.5 : nx + 4.5;
-            const sy2 = stemDown ? ny + 26 : ny - 26;
-            svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#0f172a" stroke-width="1.3"/>`;
-            // Corchete si es corchea (len === 1)
-            if ((n.len || 1) === 1) {
-              svg += `<path d="M ${sx.toFixed(1)} ${sy2.toFixed(1)} q 7 ${stemDown ? -6 : 6} 5 ${stemDown ? -12 : 12}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
-            }
-          });
+          const midY = (yTop + yBottom) / 2;
+          svg += `<text x="${leftMargin + 14}" y="${midY - 8}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">T</text>`;
+          svg += `<text x="${leftMargin + 14}" y="${midY + 3}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">A</text>`;
+          svg += `<text x="${leftMargin + 14}" y="${midY + 14}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">B</text>`;
         }
+
+        if ((st.clef === "treble" || st.clef === "bass") && accCount > 0) {
+          svg += `<text x="${contentX}" y="${yTop + 13}" font-size="12" font-weight="700" fill="#0f172a">${accSym.repeat(Math.min(5, accCount))}</text>`;
+          contentX += Math.min(5, accCount) * 7.5 + 6;
+        }
+        if (sys === 0 && st.clef !== "tab6" && st.clef !== "tab4") {
+          const [num, den] = ts.split("/");
+          svg += `<text x="${contentX}" y="${yTop + 14}" font-size="13.5" font-weight="800" fill="#0f172a">${num}</text>`;
+          svg += `<text x="${contentX}" y="${yTop + 30}" font-size="13.5" font-weight="800" fill="#0f172a">${den}</text>`;
+          contentX += 18;
+        }
+
+        const barW = (staffEnd - contentX) / Math.max(1, sysBars.length);
+
+        sysBars.forEach((m, bIdx) => {
+          const bx = contentX + bIdx * barW;
+          const isFinalBar = (sys === systems - 1 && bIdx === sysBars.length - 1);
+          svg += `<line x1="${(bx + barW).toFixed(1)}" y1="${yTop}" x2="${(bx + barW).toFixed(1)}" y2="${yBottom}" stroke="#0f172a" stroke-width="${isFinalBar ? 2.4 : 0.95}"/>`;
+
+          // Encabezado de sección y cifrado americano sobre el primer pentagrama del sistema
+          if (staffIdx === 0) {
+            if (m.secTitle) {
+              svg += `<text x="${(bx + 4).toFixed(1)}" y="${yTop - 21}" font-size="9.5" font-weight="800" fill="#b45309">${m.secTitle.toUpperCase()}</text>`;
+            }
+            if (m.chordLabel) {
+              svg += `<text x="${(bx + 6).toFixed(1)}" y="${yTop - 8}" font-size="11.5" font-weight="800" fill="#0369a1">${m.chordLabel}</text>`;
+            }
+          }
+
+          // --- PENTAGRAMA 1: MELODÍA (+ 2ª VOZ) ---
+          if (st.id === "melody") {
+            if (m.melodyMuted || !m.melodyNotes.length) {
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+            } else {
+              m.melodyNotes.forEach(n => {
+                const relS = n.step - m.startEighth;
+                const nx = bx + 15 + (relS / m.eighthsPerBar) * (barW - 24);
+                const pos = midiToTreblePos(n.midi);
+                const ny = yBottom - pos.step * (gap / 2);
+                svg += drawLedgerLines(nx, pos.step, yBottom, gap);
+                if (pos.acc) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="#0f172a">♯</text>`;
+                const isHollow = (n.len || 1) >= 4;
+                svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#fff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.4"/>`;
+                const stemDown = pos.step >= 4;
+                const sx = stemDown ? nx - 4 : nx + 4;
+                const sy2 = stemDown ? ny + 22 : ny - 22;
+                svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>`;
+                if ((n.len || 1) === 1) {
+                  svg += `<path d="M ${sx.toFixed(1)} ${sy2.toFixed(1)} q 6 ${stemDown ? -5 : 5} 4 ${stemDown ? -10 : 10}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+                }
+                // 2ª voz armónica si está activa
+                if (m.harmonyInterval) {
+                  const hm = StudioTheory.getHarmonyMidiNote(n.midi, m.harmonyInterval);
+                  if (hm) {
+                    const hp = midiToTreblePos(hm);
+                    const hy = yBottom - hp.step * (gap / 2);
+                    svg += drawLedgerLines(nx, hp.step, yBottom, gap);
+                    svg += `<ellipse cx="${nx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="4.3" ry="3.1" transform="rotate(-18 ${nx.toFixed(1)} ${hy.toFixed(1)})" fill="${isHollow ? "#fff" : "#6d28d9"}" stroke="#6d28d9" stroke-width="1.3"/>`;
+                  }
+                }
+              });
+            }
+          }
+
+          // --- PENTAGRAMA 2: ACORDES / PIANO (NOTAS APILADAS) ---
+          if (st.id === "chords") {
+            if (m.chordsMuted || !m.voiced.upperNotes.length) {
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+            } else {
+              const positions = m.voiced.upperNotes.map(midi => midiToTreblePos(midi));
+              const hitXs = m.beatsPerBar >= 4 ? [bx + 20, bx + barW * 0.54] : [bx + 22];
+              hitXs.forEach(nx => {
+                let minY = 9999, maxY = -9999;
+                positions.forEach(pos => {
+                  const ny = yBottom - pos.step * (gap / 2);
+                  minY = Math.min(minY, ny);
+                  maxY = Math.max(maxY, ny);
+                  svg += drawLedgerLines(nx, pos.step, yBottom, gap);
+                  if (pos.acc) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">♯</text>`;
+                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.6" ry="3.3" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>`;
+                });
+                const sx = nx + 4.3;
+                svg += `<line x1="${sx.toFixed(1)}" y1="${maxY.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(minY - 20).toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>`;
+              });
+            }
+          }
+
+          // --- PENTAGRAMA 3: TABLATURA GUITARRA (6c) / UKELELE (4c) ---
+          if (st.id === "guitar" || st.id === "ukulele") {
+            const frets = st.id === "guitar" ? m.guitarFrets : m.ukuleleFrets;
+            const nStr = st.lines;
+            if (!m.chordsMuted && frets.length === nStr) {
+              const strumXs = m.beatsPerBar >= 4 ? [bx + 22, bx + barW * 0.55] : [bx + 24];
+              strumXs.forEach(nx => {
+                for (let s = 0; s < nStr; s++) {
+                  const f = frets[s];
+                  if (f < 0) continue;
+                  // En TAB, cuerda aguda arriba (índice nStr - 1) y grave abajo (índice 0)
+                  const lineIdx = (nStr - 1) - s;
+                  const ty = yTop + lineIdx * gap;
+                  svg += `<rect x="${(nx - 6).toFixed(1)}" y="${(ty - 5).toFixed(1)}" width="12" height="10" fill="#ffffff"/>`;
+                  svg += `<text x="${nx.toFixed(1)}" y="${(ty + 3.2).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">${f}</text>`;
+                }
+              });
+            }
+          }
+
+          // --- PENTAGRAMA 4: BAJO ELÉCTRICO (CLAVE DE FA) ---
+          if (st.id === "bass") {
+            if (!m.bassNotes.length) {
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+            } else {
+              m.bassNotes.forEach(bn => {
+                const nx = bx + 15 + (bn.step16 / m.barSteps) * (barW - 24);
+                const pos = midiToBassPos(bn.midi);
+                const ny = yBottom - pos.step * (gap / 2);
+                svg += drawLedgerLines(nx, pos.step, yBottom, gap);
+                if (pos.acc) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">♯</text>`;
+                const isHollow = bn.len16 >= 8;
+                svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#fff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.4"/>`;
+                const stemDown = pos.step >= 4;
+                const sx = stemDown ? nx - 4 : nx + 4;
+                const sy2 = stemDown ? ny + 21 : ny - 21;
+                svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>`;
+              });
+            }
+          }
+
+          // --- PENTAGRAMA 5: BATERÍA (CLAVE DE PERCUSIÓN) ---
+          if (st.id === "drums") {
+            if (!m.drumHits.length) {
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+            } else {
+              m.drumHits.forEach(dh => {
+                const nx = bx + 13 + (dh.step16 / m.barSteps) * (barW - 22);
+                // Bombo (espacio 1, plica hacia abajo)
+                if (dh.kick) {
+                  const ky = yBottom - 1 * (gap / 2);
+                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ky.toFixed(1)}" rx="4.2" ry="3.1" fill="#0f172a"/>`;
+                  svg += `<line x1="${(nx - 3.8).toFixed(1)}" y1="${ky.toFixed(1)}" x2="${(nx - 3.8).toFixed(1)}" y2="${(ky + 16).toFixed(1)}" stroke="#0f172a" stroke-width="1.15"/>`;
+                }
+                // Caja (espacio 3) + Hi-Hat / Open Hat / Ride (× arriba, plica hacia arriba)
+                let topY = null;
+                if (dh.snare) {
+                  const sy = yBottom - 5 * (gap / 2);
+                  topY = sy;
+                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="4.2" ry="3.1" fill="#0f172a"/>`;
+                }
+                if (dh.hat || dh.openHat || dh.ride) {
+                  const hy = yBottom - (dh.ride ? 8 : 9) * (gap / 2);
+                  topY = topY !== null ? Math.min(topY, hy) : hy;
+                  svg += `<text x="${nx.toFixed(1)}" y="${(hy + 3.2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">×</text>`;
+                  if (dh.openHat) {
+                    svg += `<circle cx="${nx.toFixed(1)}" cy="${(hy - 7).toFixed(1)}" r="2.6" fill="none" stroke="#0f172a" stroke-width="1.1"/>`;
+                  }
+                }
+                if (topY !== null) {
+                  const bottomUp = dh.snare ? (yBottom - 5 * (gap / 2)) : topY;
+                  svg += `<line x1="${(nx + 3.8).toFixed(1)}" y1="${bottomUp.toFixed(1)}" x2="${(nx + 3.8).toFixed(1)}" y2="${(topY - 15).toFixed(1)}" stroke="#0f172a" stroke-width="1.1"/>`;
+                }
+              });
+            }
+          }
+        });
+
+        curStaffY += st.height;
+      });
+      // Zonas interactivas por compás (cursor en vivo + clic para reproducir desde este compás)
+      const firstBarContentX = leftMargin + 34 + (accCount > 0 ? Math.min(5, accCount) * 7.5 + 6 : 0) + (sys === 0 ? 18 : 0);
+      const hitBarW = (staffEnd - firstBarContentX) / Math.max(1, sysBars.length);
+      sysBars.forEach((m, bIdx) => {
+        const bx = firstBarContentX + bIdx * hitBarW;
+        svg += `<rect class="sheet-bar-hit" data-sec="${m.secIdx}" data-bar="${m.barInSec}" data-chord="${m.chordIdx}" x="${bx.toFixed(1)}" y="${(firstStaffTop - 4).toFixed(1)}" width="${hitBarW.toFixed(1)}" height="${(lastStaffBottom - firstStaffTop + 10).toFixed(1)}" rx="4" fill="transparent" style="cursor:pointer;"><title>Clic para reproducir desde ${m.chordLabel || "este compás"}</title></rect>`;
       });
     }
 
     svg += `</svg>`;
     host.innerHTML = svg;
+
+    host.querySelectorAll(".sheet-bar-hit").forEach(rect => {
+      rect.addEventListener("click", () => {
+        const sIdx = parseInt(rect.dataset.sec, 10) || 0;
+        const cIdx = parseInt(rect.dataset.chord, 10) || 0;
+        state.selectedSectionIdx = sIdx;
+        state.selectedChordIdx = cIdx;
+        startPlayback(null, { secIdx: sIdx, chordIdx: cIdx });
+        showToast(`Reproduciendo desde Sección ${sIdx + 1} · Compás ${cIdx + 1}`);
+      });
+    });
   }
 
-  // Exportar MusicXML 3.1 (compatible con MuseScore, Sibelius, Finale, Dorico)
+  // Exportar MusicXML 3.1 Multi-Parte (P1 Melodía, P2 Acordes/Piano, P3 Bajo Clave de Fa, P4 Batería)
   const XML_STEP = ["C", "C", "D", "D", "E", "F", "F", "G", "G", "A", "A", "B"];
   const XML_ALT  = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
   const XML_KIND = {
@@ -838,68 +1107,161 @@
   function exportMusicXML() {
     const ts = state.timeSignature || "4/4";
     const [tsNum, tsDen] = ts.split("/");
-    const beatsPerBar = StudioAudio.getBeatsPerBar(ts);
-    const eighthsPerBar = beatsPerBar * 2;
     const item = CIRCLE_DATA[state.selectedIndex];
     const fifths = (state.selectedIndex === 6 && state.useFlatTritone) ? -6 : (item.accType === "b" ? -item.accCount : item.accCount);
+    const measures = buildScoreMeasures();
+    const DIV4_TOKENS = [
+      [16, "whole", false], [12, "half", true], [8, "half", false],
+      [6, "quarter", true], [4, "quarter", false], [3, "eighth", true],
+      [2, "eighth", false], [1, "16th", false]
+    ];
+    const splitDiv4 = (total) => {
+      const parts = [];
+      let rem = Math.max(1, Math.round(total));
+      while (rem > 0) {
+        const tok = DIV4_TOKENS.find(([v]) => v <= rem) || [1, "16th", false];
+        parts.push(tok);
+        rem -= tok[0];
+      }
+      return parts;
+    };
+    const restXml = (total) => splitDiv4(total).map(([d, tp, dot]) =>
+      `<note><rest/><duration>${d}</duration><type>${tp}</type>${dot ? "<dot/>" : ""}</note>`
+    ).join("");
+    const pitchedXml = (midis, total) => {
+      const parts = splitDiv4(total);
+      return parts.map(([d, tp, dot], pi) => {
+        const tieStart = pi < parts.length - 1 ? '<tie type="start"/>' : "";
+        const tieStop = pi > 0 ? '<tie type="stop"/>' : "";
+        return midis.map((midi, ni) =>
+          `<note>${ni > 0 ? "<chord/>" : ""}${pitchXml(midi)}<duration>${d}</duration>${tieStop}${tieStart}<type>${tp}</type>${dot ? "<dot/>" : ""}</note>`
+        ).join("");
+      }).join("");
+    };
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n`;
-    xml += `<score-partwise version="3.1"><work><work-title>Compositor v1</work-title></work>`;
-    xml += `<part-list><score-part id="P1"><part-name>Melodía y Acordes</part-name></score-part></part-list><part id="P1">`;
+    xml += `<score-partwise version="3.1"><work><work-title>Compositor v1 — Partitura General</work-title></work>`;
+    xml += `<part-list>`
+      + `<score-part id="P1"><part-name>Melodía</part-name></score-part>`
+      + `<score-part id="P2"><part-name>Acordes / Piano</part-name></score-part>`
+      + `<score-part id="P3"><part-name>Bajo Eléctrico</part-name></score-part>`
+      + `<score-part id="P4"><part-name>Batería</part-name></score-part>`
+      + `</part-list>`;
 
-    let mNum = 1;
-    state.sections.forEach(sec => {
-      const secBeats = sec.chords.reduce((a, c) => a + c.duration, 0);
-      const numM = Math.max(1, Math.ceil(secBeats / beatsPerBar));
-      for (let m = 0; m < numM; m++) {
-        xml += `<measure number="${mNum}">`;
-        if (mNum === 1) {
-          xml += `<attributes><divisions>2</divisions><key><fifths>${fifths}</fifths></key><time><beats>${tsNum}</beats><beat-type>${tsDen}</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>`;
-          xml += `<direction placement="above"><sound tempo="${state.bpm}"/></direction>`;
-        }
-        const startBeat = m * beatsPerBar;
-        const startE = m * eighthsPerBar;
-        let curB = 0, ch = sec.chords[0];
-        for (const c of sec.chords) {
-          if (startBeat >= curB && startBeat < curB + c.duration) { ch = c; break; }
-          curB += c.duration;
-        }
-        if (ch) {
-          const r = mod12(ch.root);
-          xml += `<harmony><root><root-step>${XML_STEP[r]}</root-step>${XML_ALT[r] ? `<root-alter>${XML_ALT[r]}</root-alter>` : ""}</root><kind>${XML_KIND[ch.quality] || "major"}</kind></harmony>`;
-        }
-        let cursor = startE;
-        const endE = startE + eighthsPerBar;
-        const barNotes = (sec.melody || []).filter(n => n.step >= startE && n.step < endE).sort((a, b) => a.step - b.step);
-        const typeForDur = (d) => d >= 4 ? "half" : (d >= 2 ? "quarter" : "eighth");
+    const pitchXml = (midi) => {
+      const pc = mod12(midi);
+      const oct = Math.floor(midi / 12) - 1;
+      return `<pitch><step>${XML_STEP[pc]}</step>${XML_ALT[pc] ? `<alter>${XML_ALT[pc]}</alter>` : ""}<octave>${oct}</octave></pitch>`;
+    };
 
-        barNotes.forEach(n => {
-          if (n.step > cursor) {
-            const gap = n.step - cursor;
-            xml += `<note><rest/><duration>${gap}</duration><type>${typeForDur(gap)}</type></note>`;
-            cursor = n.step;
-          }
-          const dur = Math.min(n.len || 1, endE - cursor);
-          if (dur > 0) {
-            const pc = mod12(n.midi);
-            const oct = Math.floor(n.midi / 12) - 1;
-            xml += `<note><pitch><step>${XML_STEP[pc]}</step>${XML_ALT[pc] ? `<alter>${XML_ALT[pc]}</alter>` : ""}<octave>${oct}</octave></pitch><duration>${dur}</duration><type>${typeForDur(dur)}</type></note>`;
-            cursor += dur;
-          }
-        });
-        if (cursor < endE) {
-          const rem = endE - cursor;
-          xml += `<note><rest/><duration>${rem}</duration><type>${typeForDur(rem)}</type></note>`;
-        }
-        xml += `</measure>`;
-        mNum++;
+    // P1: Melodía + Cifrado (divisions = 4 semicorcheas por negra)
+    xml += `<part id="P1">`;
+    measures.forEach((m, idx) => {
+      xml += `<measure number="${idx + 1}">`;
+      if (idx === 0) {
+        xml += `<attributes><divisions>4</divisions><key><fifths>${fifths}</fifths></key><time><beats>${tsNum}</beats><beat-type>${tsDen}</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>`;
+        xml += `<direction placement="above"><sound tempo="${state.bpm}"/></direction>`;
       }
+      if (m.chord) {
+        const r = mod12(m.chord.root);
+        xml += `<harmony><root><root-step>${XML_STEP[r]}</root-step>${XML_ALT[r] ? `<root-alter>${XML_ALT[r]}</root-alter>` : ""}</root><kind>${XML_KIND[m.chord.quality] || "major"}</kind></harmony>`;
+      }
+      let cursor = 0;
+      const barDivs = m.barSteps;
+      (m.melodyMuted ? [] : m.melodyNotes).forEach(n => {
+        const s16 = (n.step - m.startEighth) * 2;
+        if (s16 > cursor) {
+          xml += restXml(s16 - cursor);
+          cursor = s16;
+        }
+        const dur16 = Math.min((n.len || 1) * 2, barDivs - cursor);
+        if (dur16 > 0) {
+          const noteMidis = [n.midi];
+          if (m.harmonyInterval) {
+            const hm = StudioTheory.getHarmonyMidiNote(n.midi, m.harmonyInterval);
+            if (hm) noteMidis.push(hm);
+          }
+          xml += pitchedXml(noteMidis, dur16);
+          cursor += dur16;
+        }
+      });
+      if (cursor < barDivs) xml += restXml(barDivs - cursor);
+      xml += `</measure>`;
     });
+    xml += `</part>`;
 
+    // P2: Acordes / Piano
+    xml += `<part id="P2">`;
+    measures.forEach((m, idx) => {
+      xml += `<measure number="${idx + 1}">`;
+      if (idx === 0) {
+        xml += `<attributes><divisions>4</divisions><key><fifths>${fifths}</fifths></key><time><beats>${tsNum}</beats><beat-type>${tsDen}</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>`;
+      }
+      if (m.chordsMuted || !m.voiced.upperNotes.length) {
+        xml += restXml(m.barSteps);
+      } else {
+        xml += pitchedXml(m.voiced.upperNotes, m.barSteps);
+      }
+      xml += `</measure>`;
+    });
+    xml += `</part>`;
+
+    // P3: Bajo Eléctrico (Clave de Fa)
+    xml += `<part id="P3">`;
+    measures.forEach((m, idx) => {
+      xml += `<measure number="${idx + 1}">`;
+      if (idx === 0) {
+        xml += `<attributes><divisions>4</divisions><key><fifths>${fifths}</fifths></key><time><beats>${tsNum}</beats><beat-type>${tsDen}</beat-type></time><clef><sign>F</sign><line>4</line></clef></attributes>`;
+      }
+      let cursor = 0;
+      m.bassNotes.forEach((bn, bIdx) => {
+        if (bn.step16 > cursor) {
+          xml += restXml(bn.step16 - cursor);
+          cursor = bn.step16;
+        }
+        const nextSt = m.bassNotes[bIdx + 1] ? m.bassNotes[bIdx + 1].step16 : m.barSteps;
+        const dur = Math.max(1, Math.min(bn.len16, nextSt - cursor));
+        xml += pitchedXml([bn.midi], dur);
+        cursor += dur;
+      });
+      if (cursor < m.barSteps) xml += restXml(m.barSteps - cursor);
+      xml += `</measure>`;
+    });
+    xml += `</part>`;
+
+    // P4: Batería (Clave de Percusión)
+    xml += `<part id="P4">`;
+    measures.forEach((m, idx) => {
+      xml += `<measure number="${idx + 1}">`;
+      if (idx === 0) {
+        xml += `<attributes><divisions>4</divisions><time><beats>${tsNum}</beats><beat-type>${tsDen}</beat-type></time><clef><sign>percussion</sign><line>2</line></clef></attributes>`;
+      }
+      let cursor = 0;
+      m.drumHits.forEach((dh, dIdx) => {
+        if (dh.step16 > cursor) {
+          xml += restXml(dh.step16 - cursor);
+          cursor = dh.step16;
+        }
+        const nextSt = m.drumHits[dIdx + 1] ? m.drumHits[dIdx + 1].step16 : m.barSteps;
+        const dur = Math.max(1, Math.min(2, nextSt - cursor));
+        const [dVal, dType, dDot] = splitDiv4(dur)[0];
+        const voices = [];
+        if (dh.kick) voices.push(["F", 4, "normal"]);
+        if (dh.snare) voices.push(["C", 5, "normal"]);
+        if (dh.hat || dh.openHat || dh.ride) voices.push([dh.ride ? "F" : "G", 5, "x"]);
+        voices.forEach(([ds, doct, head], vi) => {
+          xml += `<note>${vi > 0 ? "<chord/>" : ""}<unpitched><display-step>${ds}</display-step><display-octave>${doct}</display-octave></unpitched><duration>${dVal}</duration><type>${dType}</type>${dDot ? "<dot/>" : ""}${head === "x" ? "<notehead>x</notehead>" : ""}</note>`;
+        });
+        cursor += dur;
+      });
+      if (cursor < m.barSteps) xml += restXml(m.barSteps - cursor);
+      xml += `</measure>`;
+    });
     xml += `</part></score-partwise>`;
+
     const blob = new Blob([xml], { type: "application/vnd.recordare.musicxml+xml" });
-    triggerDownload(blob, `compositor-partitura.musicxml`);
-    showToast("Partitura MusicXML descargada (compatible con MuseScore/Finale/Sibelius)");
+    triggerDownload(blob, `compositor-partitura-general.musicxml`);
+    showToast("Partitura General MusicXML (4 instrumentos) descargada");
   }
 
   // ============================================================
@@ -1037,7 +1399,8 @@
     document.getElementById("btnMicMelody")?.addEventListener("click", toggleMicPitchCapture);
     document.getElementById("btnReharmonize")?.addEventListener("click", renderReharmonizerOptions);
 
-    // Partitura SVG: Imprimir y Exportar MusicXML
+    // Partitura SVG: Cambio de instrumento, Imprimir y Exportar MusicXML
+    document.getElementById("sheetPartSelect")?.addEventListener("change", renderSheetMusic);
     document.getElementById("btnPrintSheet")?.addEventListener("click", () => {
       renderSheetMusic();
       document.body.classList.add("print-sheet");
