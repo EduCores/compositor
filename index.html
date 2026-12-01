@@ -1366,7 +1366,7 @@
   </style>
   <link rel="stylesheet" href="./liquid-glass.css?v=26" />
   <link rel="stylesheet" href="./liquid-glass.css?v=28" />
-  <link rel="stylesheet" href="./liquid-glass.css?v=40" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=44" />
 </head>
 
 <body>
@@ -1590,7 +1590,10 @@
           <div class="poly3d-canvas-wrap">
             <canvas id="chordPolyCanvas" aria-label="Octaedro 3D interactivo de acordes diatónicos"></canvas>
             <div class="poly3d-overlay-top">
-              <span class="poly3d-hint">Arrastra 3D · Clic suena · Doble clic añade</span>
+              <button type="button" class="info-icon-btn info-tip-down-left"
+                title="Arrastra 3D · Clic suena · Doble clic añade"
+                aria-label="Arrastra 3D · Clic suena · Doble clic añade"><span
+                  class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
               <div class="poly3d-mini-btns">
                 <button type="button" id="btnPolyAutoSpin" class="chip-btn active" title="Rotación automática suave">↻
                   Giro</button>
@@ -1630,7 +1633,10 @@
           </table>
         </div>
         <div class="theory-hint">
-          <span>Pulsa <strong>+ Añadir</strong> para enviar acordes a la sección activa del generador.</span>
+          <button type="button" class="info-icon-btn info-tip-up-left"
+            title="Pulsa + Añadir para enviar acordes a la sección activa del generador."
+            aria-label="Pulsa + Añadir para enviar acordes a la sección activa del generador."><span
+              class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
           <a href="#generador-acordes">Ir al Generador ↓</a>
         </div>
       </section>
@@ -1642,8 +1648,10 @@
     <div class="card sequencer-card">
       <div class="card-title">
         <span>Generador de Acordes y Secuenciador</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">Arrastra para reordenar · Arrastra el
-          borde derecho para cambiar duración</span>
+        <button type="button" class="info-icon-btn"
+          title="Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"
+          aria-label="Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"><span
+            class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
       </div>
 
       <div aria-hidden="false" class="workspace-hydration-boundary" id="chordGeneratorWorkspace">
@@ -1898,8 +1906,10 @@
           <div class="inst-box">
             <div class="inst-box-head">
               <h3>Diapasón de Escala (12 trastes · clic para tocar)</h3>
-              <span style="font-size:0.74rem; color:var(--muted);">Ámbar: tónica · Azul: acorde actual · Violeta:
-                escala</span>
+              <button type="button" class="info-icon-btn"
+                title="Ámbar: tónica · Azul: acorde actual · Violeta: escala"
+                aria-label="Ámbar: tónica · Azul: acorde actual · Violeta: escala"><span
+                  class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
             </div>
             <div class="tension-scroll" id="scaleNeckHost"></div>
           </div>
@@ -2135,8 +2145,10 @@
       <details class="lab-collapsible" id="labCollapsible">
         <summary class="lab-collapsible-summary">
           <span class="lab-summary-title">🧪 Laboratorio Experimental y Performance</span>
-          <span class="lab-summary-tags">Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario
-            & Oído</span>
+          <span class="info-icon-btn info-tip-up-left" role="img" tabindex="0"
+            title="Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído"
+            aria-label="Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído"
+            style="margin-right:auto;"><span class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></span>
           <span class="lab-summary-toggle"><span class="lbl-open">Mostrar ▾</span><span class="lbl-close">Ocultar
               ▴</span></span>
         </summary>
@@ -2157,10 +2169,14 @@
               <div class="inst-box">
                 <div class="inst-box-head">
                   <h3>🪞 Armonía Negativa & Mood Morph</h3>
-                  <span style="font-size:0.75rem; color:var(--muted);" id="labSectionTag">Sección 1</span>
+                  <div style="display:inline-flex; align-items:center; gap:8px;">
+                    <span style="font-size:0.75rem; color:var(--muted);" id="labSectionTag">Sección 1</span>
+                    <button type="button" class="info-icon-btn" id="negHarmAxisInfo"
+                      title="Invierte la sección por el eje Tónica–Quinta (estilo Jacob Collier) o re-armoniza según emoción."
+                      aria-label="Invierte la sección por el eje Tónica–Quinta (estilo Jacob Collier) o re-armoniza según emoción."><span
+                        class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
+                  </div>
                 </div>
-                <p class="lab-desc" id="negHarmAxisInfo">Invierte la sección por el eje Tónica–Quinta (estilo Jacob
-                  Collier) o re-armoniza según emoción.</p>
                 <div class="lab-btn-row">
                   <button type="button" class="chip-btn primary" id="btnNegativeHarmony">🪞 Aplicar Armonía
                     Negativa</button>
@@ -2177,9 +2193,11 @@
               <div class="inst-box">
                 <div class="inst-box-head">
                   <h3>🌉 Puente de Modulación Inteligente</h3>
+                  <button type="button" class="info-icon-btn"
+                    title="Genera una transición armónica (acorde pivote o ii–V7 secundario) hacia otra tonalidad."
+                    aria-label="Genera una transición armónica (acorde pivote o ii–V7 secundario) hacia otra tonalidad."><span
+                      class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
                 </div>
-                <p class="lab-desc">Genera una transición armónica (acorde pivote o ii–V7 secundario) hacia otra
-                  tonalidad.</p>
                 <div class="lab-mod-controls">
                   <select id="modTargetKey" class="slash-select" aria-label="Tonalidad destino"></select>
                   <select id="modStrategy" class="slash-select" aria-label="Estrategia de modulación">
@@ -5366,7 +5384,7 @@
   <script src="./studio-ui.js?v=33"></script>
   <script src="./studio-compose.js?v=33"></script>
   <script src="./studio-pro.js?v=41"></script>
-  <script src="./studio-lab.js?v=33"></script>
+  <script src="./studio-lab.js?v=44"></script>
   <script src="./studio-daw-bridge.js?v=31"></script>
   <script src="./studio-ai.js?v=31"></script>
   <script src="./studio-poly3d.js?v=36"></script>

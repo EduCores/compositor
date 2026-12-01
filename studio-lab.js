@@ -1354,7 +1354,9 @@
     const tonic = window.StudioTheory ? StudioTheory.getActiveTonicRoot() : CIRCLE_DATA[state.selectedIndex].root;
     const axisInfo = document.getElementById("negHarmAxisInfo");
     if (axisInfo) {
-      axisInfo.textContent = `Eje espejo activo: ${getNoteLabel(tonic)} ↔ ${getNoteLabel(mod12(tonic + 7))} (invierte cada acorde de la sección manteniendo su peso funcional).`;
+      const axisMsg = `Eje espejo activo: ${getNoteLabel(tonic)} ↔ ${getNoteLabel(mod12(tonic + 7))} (invierte cada acorde de la sección manteniendo su peso funcional).`;
+      axisInfo.title = axisMsg;
+      axisInfo.setAttribute("aria-label", axisMsg);
     }
     populateModulationKeys();
     renderTensionCurve();
