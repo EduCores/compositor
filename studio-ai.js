@@ -13,12 +13,14 @@
   const AI_CFG_KEY = "compositor_ai_cfg_v1";
 
   const PROVIDER_DEFAULTS = {
-    gemini:     { label: "Google Gemini",           model: "gemini-2.5-flash", endpoint: "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", needsKey: true },
+    gemini:     { label: "Google Gemini",           model: "gemini-3.8-flash", endpoint: "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", needsKey: true },
     openai:     { label: "OpenAI",                  model: "gpt-4o-mini",      endpoint: "https://api.openai.com/v1/chat/completions", needsKey: true },
-    openrouter: { label: "OpenRouter",              model: "google/gemini-2.5-flash", endpoint: "https://openrouter.ai/api/v1/chat/completions", needsKey: true },
+    openrouter: { label: "OpenRouter",              model: "google/gemini-3.8-flash", endpoint: "https://openrouter.ai/api/v1/chat/completions", needsKey: true },
     ollama:     { label: "Ollama Local (PC)",       model: "qwen2.5:7b",       endpoint: "http://localhost:11434/api/chat", needsKey: false },
-    proxy:      { label: "Proxy Propio (Worker)",   model: "gemini-2.5-flash", endpoint: "https://tu-worker.workers.dev/api/compose", needsKey: false }
+    proxy:      { label: "Proxy Propio (Worker)",   model: "gemini-3.8-flash", endpoint: "https://tu-worker.workers.dev/api/compose", needsKey: false }
   };
+
+  const PC_TO_CHORD_NAME = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
   const VALID_MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harmonicMinor", "pentatonicMaj", "pentatonicMin"];
   const VALID_TIME_SIGS = ["4/4", "2/4", "2/2", "3/4", "3/8", "5/4", "6/8", "7/8"];
@@ -65,18 +67,27 @@
   // ============================================================
   // 1. CONFIGURACIÓN PERSISTENTE (SOLO LOCAL EN NAVEGADOR)
   // ============================================================
+  const DEPRECATED_GEMINI_MODELS = new Set(["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"]);
+
   function loadAiConfig() {
     try {
       const raw = localStorage.getItem(AI_CFG_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && PROVIDER_DEFAULTS[parsed.provider]) {
+          let loadedModel = parsed.model || PROVIDER_DEFAULTS[parsed.provider].model;
+          if ((parsed.provider === "gemini" || parsed.provider === "proxy") && DEPRECATED_GEMINI_MODELS.has(loadedModel)) {
+            loadedModel = PROVIDER_DEFAULTS[parsed.provider].model;
+          }
           aiConfig = {
             provider: parsed.provider,
-            model: parsed.model || PROVIDER_DEFAULTS[parsed.provider].model,
+            model: loadedModel,
             endpoint: parsed.endpoint || PROVIDER_DEFAULTS[parsed.provider].endpoint,
             apiKey: parsed.apiKey || ""
           };
+          if (loadedModel !== parsed.model) {
+            try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiConfig)); } catch (_) {}
+          }
         }
       }
     } catch (_) {}
@@ -135,10 +146,10 @@
   function buildSystemPrompt(action = "compose") {
     const stylesStr = getAvailableStylesList().join(", ");
     return [
-      "Eres el compositor musical y arreglista experto integrado dentro de la aplicación 'Compositor v1'.",
+      "Eres el compositor musical y arreglista experto integrado dentro de la aplicación 'Compositor'.",
       "RESPONDE ÚNICAMENTE con un objeto JSON válido (sin markdown, sin explicaciones fuera del JSON).",
       "",
-      "=== CAPACIDADES EXACTAS DEL MOTOR DE COMPOSITOR V1 ===",
+      "=== CAPACIDADES EXACTAS DEL MOTOR DE COMPOSITOR ===",
       "- Tonalidad del Círculo de Quintas (`keyIndex` 0..11): 0=C/Am, 1=G/Em, 2=D/Bm, 3=A/F#m, 4=E/C#m, 5=B/G#m, 6=F#/D#m (o Gb/Ebm), 7=Db/Bbm, 8=Ab/Fm, 9=Eb/Cm, 10=Bb/Gm, 11=F/Dm.",
       "- `isMinorCenter`: true para tonalidad menor, false para mayor.",
       `- \`mode\`: uno de [${VALID_MODES.join(", ")}].`,
@@ -152,22 +163,72 @@
       "- Acordes (`chords`): cada acorde tiene `{ \"root\": 0..11 (C=0,C#=1,D=2,Eb=3,E=4,F=5,F#=6,G=7,Ab=8,A=9,Bb=10,B=11), \"quality\": calidad, \"duration\": 1..16 (tiempos de negra), \"inversion\": 0..3, \"bass\": null o 0..11 }`.",
       `- \`quality\` válidas: [${VALID_QUALITIES.join(", ")}].`,
       "- Secciones (`sections`): usa títulos estructurales claros (`Intro`, `Verso`, `Pre-coro`, `Coro`, `Puente`, `Solo`, `Cierre`).",
-      "  Cada sección admite: `title`, `repeat` (1..4), `variation` (1..4), `dynamics` (`pp|p|mf|f|ff`), `bassStyle` (`style|walking|arpeggio|slap|reggae`), `pedalTone` (`null` o `0..11`), `drumFill` (`true|false`), `harmonyInterval` (`0|3|6|-3`), `mute` (`{chords,bass,drums,melody}`), `chords`, `melody`, `lyrics`.",
-      "- Melodía (`melody`): array de notas `{ \"step\": índice en corcheas >= 0 dentro de la sección, \"midi\": 60..79 (C4..G5), \"len\": 1..8 (en corcheas), \"vel\": 0.55..0.98 }`. Usa notas musicales de la escala/acorde con fraseo natural y silencios (no satures cada corchea).",
+      "  Cada sección admite: `title`, `repeat` (1..4), `variation` (1..4), `dynamics` (`pp|p|mf|f|ff`), `bassStyle` (`style|walking|arpeggio|slap|reggae`), `pedalTone` (`null` o `0..11`), `drumFill` (`true|false`), `harmonyInterval` (`0|3|6|-3`), `mute` (`{chords,bass,drums,melody}`), `chords`, `melodyAbc`, `lyrics`.",
+      "- Melodía en notación musical ABC (`melodyAbc`): escribe SIEMPRE la melodía en notación ABC estándar con unidad L:1/8 (1 unidad = 1 corchea, 2 = negra, 4 = blanca, z2/z4 = silencio, | = barra de compás). Octava 4: C D E F G A B; octava 5: c d e f g a b; sostenido `^`, bemol `_`, becuadro `=`. Usa frases cantables con motivos, pregunta-respuesta y silencios para respirar.",
       "- Letra (`lyrics`): formato ChordPro con acordes entre corchetes alineados a los acordes de la sección, ej. `[Do]Cuando cae la [Sol]tarde sobre el [La m]mar`.",
       "",
       "=== REGLAS DE CALIDAD MUSICAL ===",
-      "1. Progresiones armónicamente coherentes con voice leading natural, cadencias claras y contraste dinámico entre Intro (ej. p/mf, drums mute opcional), Verso (mf), Pre-coro (f) y Coro (f/ff).",
+      "1. Evita progresiones planas o repetitivas: usa conducción de voces (inversiones o bajos en barra `bass`), cadencias reales, intercambios modales o dominantes secundarios cuando el estilo lo pida, y arco dinámico claro (Intro `p`, Verso `mf`, Pre-coro `f`, Coro `ff`, Cierre `p`).",
       "2. En cada compás de 4/4 suma 4 tiempos de duración (en 3/4 suma 3, en 6/8 suma 3, en 5/4 suma 5, en 2/4 suma 2).",
-      "3. Asegúrate que `melody[].step` sea siempre menor que `(suma de duraciones de acordes de la sección) * 2`.",
-      action === "melody" ? "4. MODO SOLO MELODÍA: conserva EXACTAMENTE los acordes, tonalidad y estructura de la canción actual; enfócate en crear líneas melódicas memorables + `harmonyInterval` opcional." :
+      "3. La duración total de `melodyAbc` en corcheas debe coincidir con `(suma de duraciones de acordes de la sección) * 2`.",
+      action === "melody" ? "4. MODO SOLO MELODÍA: conserva EXACTAMENTE los acordes, tonalidad y estructura de la canción actual; enfócate en crear líneas melódicas memorables en `melodyAbc` + `harmonyInterval` opcional." :
       action === "lyrics" ? "4. MODO SOLO LETRA: conserva EXACTAMENTE los acordes y secciones actuales; escribe letras expresivas en formato ChordPro con buena métrica y rima." :
-      action === "refine" ? "4. MODO MEJORAR/RE-ARMONIZAR: toma la canción actual como base y aplícale exactamente las mejoras solicitadas por el usuario manteniendo coherencia musical." :
-      "4. MODO CANCIÓN COMPLETA: entrega una canción estructurada de 3 a 6 secciones (ej. Intro, Verso, Pre-coro, Coro, Puente, Cierre) con acordes, melodía cantable y letra ChordPro si el usuario la pide o encaja con el estilo.",
+      action === "refine" ? "4. MODO MEJORAR/RE-ARMONIZAR: toma la canción actual como base y aplícale exactamente las mejoras solicitadas manteniendo coherencia musical." :
+      "4. MODO CANCIÓN COMPLETA: entrega una canción estructurada de 4 a 6 secciones (ej. Intro, Verso, Pre-coro, Coro, Puente, Cierre) con progresiones ricas, melodías cantables en `melodyAbc` y letra ChordPro.",
       "",
       "=== ESQUEMA JSON DE SALIDA OBLIGATORIO ===",
-      '{"title":"Nombre de la canción","notes":"Breve nota musical de 1 línea","keyIndex":0,"isMinorCenter":false,"mode":"major","bpm":100,"timeSignature":"4/4","style":"Pop 1","sound":"grand","melodyTimbre":"piano","masterCharacter":"studio","openVoicing":false,"sections":[{"title":"Intro","repeat":1,"variation":1,"dynamics":"p","bassStyle":"style","pedalTone":null,"drumFill":true,"harmonyInterval":0,"mute":{"chords":false,"bass":false,"drums":true,"melody":false},"chords":[{"root":0,"quality":"maj7","duration":4,"inversion":0,"bass":null}],"melody":[{"step":0,"midi":64,"len":2,"vel":0.85}],"lyrics":""}]}'
+      '{"title":"Nombre de la canción","notes":"Breve nota musical de 1 línea","keyIndex":0,"isMinorCenter":false,"mode":"major","bpm":100,"timeSignature":"4/4","style":"Pop 1","sound":"grand","melodyTimbre":"piano","masterCharacter":"studio","openVoicing":false,"sections":[{"title":"Intro","repeat":1,"variation":1,"dynamics":"p","bassStyle":"style","pedalTone":null,"drumFill":true,"harmonyInterval":0,"mute":{"chords":false,"bass":false,"drums":true,"melody":false},"chords":[{"root":0,"quality":"maj7","duration":4,"inversion":0,"bass":null}],"melodyAbc":"z2 E2 G2 A2 | G4 E2 D2","lyrics":""}]}'
     ].join("\n");
+  }
+
+  function buildMelodistSystemPrompt() {
+    return [
+      "Eres un melodista y arreglista vocal/instrumental de estudio de primer nivel.",
+      "Recibirás la estructura y progresión exacta de una canción (tonalidad, modo, compás, BPM y acordes por sección).",
+      "Tu ÚNICA misión es componer líneas melódicas excepcionales, cantables y memorables en notación musical ABC (`L:1/8`, 1 unidad = 1 corchea).",
+      "RESPONDE ÚNICAMENTE con JSON válido sin markdown ni texto adicional.",
+      "",
+      "=== REGLAS DE ORO PARA MELODÍAS DE CALIDAD ===",
+      "1. Notación ABC estricta (L:1/8): `C D E F G A B` (octava 4: C4..B4), `c d e f g a b` (octava 5: C5..B5), `^` sostenido, `_` bemol, `=` becuadro, `z` silencio (`z2`=negra, `z4`=blanca), `-` ligadura, `|` barra de compás.",
+      "2. Respeta la extensión exacta de cada sección (`totalEighths` corcheas).",
+      "3. Usa notas guía del acorde activo (3ª, 5ª, 7ª o fundamental) en tiempos fuertes y notas de paso/bordaduras en tiempos débiles.",
+      "4. Crea motivos reales: construye una frase de 2 compases y respóndela en los siguientes 2 (pregunta-respuesta), dejando silencios (`z2`, `z3`, `z4`) para respirar.",
+      "5. Contraste por sección: Verso más íntimo/bajo (C4..A4), Pre-coro ascendente, Coro en el clímax más agudo y memorable (G4..E5) con `harmonyInterval` (3 o 6) si aporta fuerza; Intro/Cierre con motivo instrumental breve.",
+      "",
+      '=== ESQUEMA JSON OBLIGATORIO ===',
+      '{"sections":[{"index":0,"melodyAbc":"z2 E2 G2 A2 | G4 z2 E2","harmonyInterval":0}]}'
+    ].join("\n");
+  }
+
+  function buildMelodistUserPrompt(song, userPromptText) {
+    const keyItem = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[song.keyIndex]) || { majAng: "C", minAng: "Am" };
+    const keyLabel = song.isMinorCenter ? keyItem.minAng : keyItem.majAng;
+    const secSummary = song.sections.map((sec, idx) => {
+      const totalEighths = sec.chords.reduce((a, c) => a + c.duration, 0) * 2;
+      const prog = sec.chords.map(c => {
+        const nm = PC_TO_CHORD_NAME[mod12(c.root)] || "C";
+        const q = c.quality === "maj" ? "" : c.quality;
+        return `${nm}${q}(${c.duration}t)`;
+      }).join(" | ");
+      return {
+        index: idx,
+        title: sec.title,
+        dynamics: sec.dynamics,
+        totalEighths,
+        progression: prog,
+        lyricsHint: (sec.lyrics || "").slice(0, 120)
+      };
+    });
+    return JSON.stringify({
+      request: String(userPromptText || "").trim(),
+      title: song.title,
+      key: keyLabel,
+      mode: song.mode,
+      bpm: song.bpm,
+      timeSignature: song.timeSignature,
+      style: song.style,
+      sections: secSummary
+    });
   }
 
   function buildUserPrompt(userPromptText, action = "compose") {
@@ -296,19 +357,38 @@
       if (!chords.length) continue;
 
       const totalEighths = Math.max(4, chords.reduce((a, c) => a + c.duration, 0) * 2);
-      const melodySrc = (action === "lyrics" && curSec) ? (curSec.melody || []) : (Array.isArray(aiSec.melody) ? aiSec.melody : []);
-      const melody = [];
-      melodySrc.forEach(n => {
-        if (!n || typeof n !== "object") return;
-        const step = Math.round(Number(n.step));
-        let midi = Math.round(Number(n.midi));
-        if (!Number.isFinite(step) || !Number.isFinite(midi) || step < 0 || step >= totalEighths) return;
-        while (midi < 60) midi += 12;
-        while (midi > 79) midi -= 12;
-        const len = Math.max(1, Math.min(8, Math.round(Number(n.len) || 2)));
-        const vel = Math.max(0.4, Math.min(1.0, Number(n.vel) || 0.86));
-        melody.push({ step, midi, len: Math.min(len, totalEighths - step), vel });
-      });
+      const targetCircle = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[preserveChords ? baseCtx.keyIndex : keyIndex]) || { root: 0, minRoot: 9 };
+      const targetIsMin = preserveChords ? baseCtx.isMinorCenter : isMinorCenter;
+      const targetTonicPc = targetIsMin ? targetCircle.minRoot : targetCircle.root;
+      const targetMode = preserveChords ? baseCtx.mode : mode;
+      const targetScalePcs = (window.StudioTheory && StudioTheory.getScalePitchClassesForKey)
+        ? StudioTheory.getScalePitchClassesForKey(targetTonicPc, targetMode)
+        : [0, 2, 4, 5, 7, 9, 11];
+
+      let melody = [];
+      if (action === "lyrics" && curSec) {
+        melody = (curSec.melody || []).map(n => ({ ...n }));
+      } else if (typeof aiSec.melodyAbc === "string" && aiSec.melodyAbc.trim() && window.StudioTheory && StudioTheory.parseAbcToMelody) {
+        melody = StudioTheory.parseAbcToMelody(aiSec.melodyAbc, totalEighths, targetTonicPc, targetIsMin);
+      } else {
+        const melodySrc = Array.isArray(aiSec.melody) ? aiSec.melody : [];
+        melodySrc.forEach(n => {
+          if (!n || typeof n !== "object") return;
+          const step = Math.round(Number(n.step));
+          let midi = Math.round(Number(n.midi));
+          if (!Number.isFinite(step) || !Number.isFinite(midi) || step < 0 || step >= totalEighths) return;
+          while (midi < 60) midi += 12;
+          while (midi > 79) midi -= 12;
+          const len = Math.max(1, Math.min(8, Math.round(Number(n.len) || 2)));
+          const vel = Math.max(0.4, Math.min(1.0, Number(n.vel) || 0.86));
+          melody.push({ step, midi, len: Math.min(len, totalEighths - step), vel });
+        });
+      }
+
+      // Crítico musical local: pulir contornos, evitar solapes y choques accidentales en tiempos fuertes
+      if (action !== "lyrics" && melody.length && window.StudioTheory && StudioTheory.refineMelodyMusically) {
+        melody = StudioTheory.refineMelodyMusically(melody, chords, targetScalePcs);
+      }
 
       const mObj = (aiSec.mute && typeof aiSec.mute === "object") ? aiSec.mute : (curSec && curSec.mute) || {};
       const pedalRaw = aiSec.pedalTone !== undefined ? aiSec.pedalTone : (curSec ? curSec.pedalTone : null);
@@ -412,7 +492,7 @@
   // ============================================================
   // 4. ADAPTADORES HTTP MULTI-PROVEEDOR (GEMINI / OPENAI / OPENROUTER / OLLAMA / PROXY)
   // ============================================================
-  async function callAiProvider(systemPrompt, userPrompt) {
+  async function callAiProvider(systemPrompt, userPrompt, temperature = 0.82) {
     const cfg = aiConfig;
     const p = cfg.provider;
     const model = (cfg.model || PROVIDER_DEFAULTS[p].model).trim();
@@ -423,18 +503,101 @@
     }
 
     if (p === "gemini") {
-      const url = (cfg.endpoint || PROVIDER_DEFAULTS.gemini.endpoint)
-        .replace("{model}", encodeURIComponent(model)) + `?key=${encodeURIComponent(key)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.85 }
-        })
-      });
-      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
+      const callGeminiOnce = async (targetModel) => {
+        const url = (cfg.endpoint || PROVIDER_DEFAULTS.gemini.endpoint)
+          .replace("{model}", encodeURIComponent(targetModel)) + `?key=${encodeURIComponent(key)}`;
+        return fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature }
+          })
+        });
+      };
+
+      const discoverWorkingGeminiModels = async (excludeSet, preferLite = false) => {
+        const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`;
+        const lRes = await fetch(listUrl);
+        if (!lRes.ok) return [];
+        const lData = await lRes.json();
+        const cands = (lData.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map(m => String(m.name || "").replace(/^models\//, ""))
+          .filter(name => /^gemini-/i.test(name) && !/embedding|imagen|veo|tts|audio-only|robotics|computer-use/i.test(name) && !excludeSet.has(name));
+        const flashLite = cands.filter(n => /flash-lite/i.test(n)).sort().reverse();
+        const flash = cands.filter(n => /flash/i.test(n) && !/flash-lite/i.test(n)).sort().reverse();
+        const pro = cands.filter(n => /pro/i.test(n)).sort().reverse();
+        const other = cands.filter(n => !/flash|pro/i.test(n));
+        return preferLite
+          ? [...flashLite, ...flash, ...pro, ...other]
+          : [...flash, ...flashLite, ...pro, ...other];
+      };
+
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      const tried = new Set([model]);
+      let activeModel = model;
+      let res = await callGeminiOnce(activeModel);
+
+      // Reintento automático ante 503 (alta demanda temporal en Google)
+      if (res.status === 503) {
+        setAiStatus(`⏳ ${activeModel} con alta demanda en Google (503). Reintentando...`);
+        await sleep(1400);
+        res = await callGeminiOnce(activeModel);
+      }
+
+      // Si dio 404, 429 (cuota en ese modelo) o sigue 503, probar modelos alternativos habilitados en tu clave
+      if (res.status === 404 || res.status === 429 || res.status === 503) {
+        const errStatus = res.status;
+        const errBody = await res.text();
+        let nextModels = [];
+
+        if (errStatus === 404) {
+          const useMatch = errBody.match(/use\s+models\/(gemini-[\w.-]+)/i);
+          const allMatches = [...errBody.matchAll(/models\/(gemini-[\w.-]+)/gi)].map(m => m[1]);
+          const sug = (useMatch && useMatch[1] && !tried.has(useMatch[1]))
+            ? useMatch[1]
+            : allMatches.find(m => m && !tried.has(m)) || null;
+          if (sug) nextModels.push(sug);
+        }
+
+        const discovered = await discoverWorkingGeminiModels(tried, errStatus === 429);
+        for (const d of discovered) {
+          if (!nextModels.includes(d)) nextModels.push(d);
+        }
+
+        let succeeded = false;
+        for (const cand of nextModels.slice(0, 4)) {
+          tried.add(cand);
+          setAiStatus(`⏳ ${activeModel} (${errStatus}). Probando ${cand}...`);
+          const altRes = await callGeminiOnce(cand);
+          if (altRes.ok) {
+            activeModel = cand;
+            res = altRes;
+            if (errStatus === 404 || errStatus === 429) {
+              saveAiConfig({ model: cand });
+              syncProviderFormUI();
+            }
+            succeeded = true;
+            break;
+          }
+          if (altRes.status !== 404 && altRes.status !== 429 && altRes.status !== 503) {
+            activeModel = cand;
+            res = altRes;
+            break;
+          }
+        }
+        if (!succeeded && !res.ok) {
+          const finalTxt = res.bodyUsed ? errBody : (await res.text());
+          if (res.status === 429) {
+            throw new Error(`Cuota Gemini agotada (429) en los modelos probados. Revisa límites/facturación en aistudio.google.com, o usa Ollama local / OpenRouter (:free) / "Improvisar Melodía (Sin API)". Detalle: ${finalTxt.slice(0, 140)}`);
+          }
+          throw new Error(`Gemini HTTP ${res.status} (${activeModel}): ${finalTxt.slice(0, 220)}`);
+        }
+      } else if (!res.ok) {
+        throw new Error(`Gemini HTTP ${res.status} (${activeModel}): ${(await res.text()).slice(0, 220)}`);
+      }
       const data = await res.json();
       return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     }
@@ -447,14 +610,14 @@
       };
       if (p === "openrouter") {
         headers["HTTP-Referer"] = location.href;
-        headers["X-Title"] = "Compositor v1";
+        headers["X-Title"] = "Compositor";
       }
       const res = await fetch(url, {
         method: "POST",
         headers,
         body: JSON.stringify({
           model,
-          temperature: 0.85,
+          temperature,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: systemPrompt },
@@ -476,6 +639,7 @@
           model,
           stream: false,
           format: "json",
+          options: { temperature },
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt }
@@ -495,11 +659,41 @@
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, systemPrompt, userPrompt })
+      body: JSON.stringify({ model, systemPrompt, userPrompt, temperature })
     });
     if (!res.ok) throw new Error(`Proxy HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
     const data = await res.json();
     return typeof data === "string" ? data : (data.text || JSON.stringify(data));
+  }
+
+  function applyMelodistPassToSong(song, melData) {
+    if (!melData || !Array.isArray(melData.sections) || !window.StudioTheory) return false;
+    const targetCircle = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[song.keyIndex]) || { root: 0, minRoot: 9 };
+    const targetTonicPc = song.isMinorCenter ? targetCircle.minRoot : targetCircle.root;
+    const scalePcs = StudioTheory.getScalePitchClassesForKey
+      ? StudioTheory.getScalePitchClassesForKey(targetTonicPc, song.mode)
+      : [0, 2, 4, 5, 7, 9, 11];
+
+    let applied = 0;
+    melData.sections.forEach((ms, i) => {
+      const idx = typeof ms.index === "number" ? ms.index : i;
+      const sec = song.sections[idx];
+      if (!sec) return;
+      const totalEighths = Math.max(4, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
+      if (typeof ms.melodyAbc === "string" && ms.melodyAbc.trim() && StudioTheory.parseAbcToMelody) {
+        const parsedNotes = StudioTheory.parseAbcToMelody(ms.melodyAbc, totalEighths, targetTonicPc, song.isMinorCenter);
+        if (parsedNotes.length) {
+          sec.melody = StudioTheory.refineMelodyMusically
+            ? StudioTheory.refineMelodyMusically(parsedNotes, sec.chords, scalePcs)
+            : parsedNotes;
+          applied++;
+        }
+      }
+      if ([0, 3, 6, -3].includes(Number(ms.harmonyInterval))) {
+        sec.harmonyInterval = Number(ms.harmonyInterval);
+      }
+    });
+    return applied > 0;
   }
 
   // ============================================================
@@ -538,25 +732,148 @@
     }
 
     isBusy = true;
-    if (btnGen) { btnGen.disabled = true; btnGen.textContent = "⏳ Componiendo..."; }
-    setAiStatus(`Consultando a ${PROVIDER_DEFAULTS[aiConfig.provider].label} (${aiConfig.model})...`);
+    const provLabel = PROVIDER_DEFAULTS[aiConfig.provider].label;
+    if (btnGen) { btnGen.disabled = true; btnGen.textContent = "Componiendo..."; }
 
     try {
-      const sysP = buildSystemPrompt(action);
-      const usrP = buildUserPrompt(userPromptTxt, action);
-      const rawText = await callAiProvider(sysP, usrP);
-      const parsed = extractJsonFromText(rawText);
-      const validated = validateAndNormalizeAiSong(parsed, action);
+      let validated;
+      let usedTwoStep = false;
+
+      if (action === "melody") {
+        // Modo Solo Melodía: ir directo al Melodista ABC sobre los acordes actuales
+        setAiStatus(`Componiendo melodía ABC con ${provLabel} (${aiConfig.model})...`);
+        const baseCtx = buildCurrentSongContext();
+        const curSong = validateAndNormalizeAiSong({ ...baseCtx, sections: state.sections }, "melody");
+        const melRaw = await callAiProvider(buildMelodistSystemPrompt(), buildMelodistUserPrompt(curSong, userPromptTxt), 0.76);
+        const melParsed = extractJsonFromText(melRaw);
+        applyMelodistPassToSong(curSong, melParsed);
+        validated = curSong;
+        usedTwoStep = true;
+      } else {
+        // Paso 1/2: Arquitecto Armónico & Forma
+        const twoStepEligible = (action === "compose" || action === "refine");
+        setAiStatus(twoStepEligible
+          ? `Paso 1/2 · Diseñando estructura, armonía y letra con ${provLabel} (${aiConfig.model})...`
+          : `Consultando a ${provLabel} (${aiConfig.model})...`);
+        const sysP = buildSystemPrompt(action);
+        const usrP = buildUserPrompt(userPromptTxt, action);
+        const rawText = await callAiProvider(sysP, usrP, 0.82);
+        const parsed = extractJsonFromText(rawText);
+        validated = validateAndNormalizeAiSong(parsed, action);
+
+        // Paso 2/2: Melodista ABC dedicado + Crítico Teórico local (con fallback seguro al Paso 1)
+        if (twoStepEligible) {
+          try {
+            setAiStatus(`Paso 2/2 · Componiendo melodías ABC + afinando teoría musical...`);
+            const melRaw = await callAiProvider(buildMelodistSystemPrompt(), buildMelodistUserPrompt(validated, userPromptTxt), 0.74);
+            const melParsed = extractJsonFromText(melRaw);
+            usedTwoStep = applyMelodistPassToSong(validated, melParsed);
+          } catch (melErr) {
+            console.warn("StudioAI Melodist fallback (se conserva Paso 1):", melErr);
+          }
+        }
+      }
+
       lastGeneratedJsonText = JSON.stringify(validated, null, 2);
       if (jsonOut) jsonOut.value = lastGeneratedJsonText;
       applyValidatedAiSong(validated);
-      setAiStatus(`✓ Listo: ${validated.title || "Composición IA"} · ${validated.sections.length} secciones · ${validated.bpm} BPM (${validated.timeSignature}). ${validated.notes}`, "ok");
+      const badge = usedTwoStep ? " · ABC 2 pasos + Crítico" : "";
+      setAiStatus(`✓ Listo: ${validated.title || "Composición IA"} · ${validated.sections.length} secciones · ${validated.bpm} BPM (${validated.timeSignature})${badge}. ${validated.notes}`, "ok");
     } catch (err) {
       console.error("StudioAI:", err);
       setAiStatus(`✕ ${err.message || "Error al conectar con el modelo IA"}`, "err");
     } finally {
       isBusy = false;
       if (btnGen) { btnGen.disabled = false; btnGen.textContent = "✨ Generar con IA"; }
+      if (window.StudioIcons) window.StudioIcons.iconizeSubtree(btnGen);
+    }
+  }
+
+  // ============================================================
+  // 5B. CONECTOR DE AUDIO IA (LYRIA / PROXY /api/audio)
+  // ============================================================
+  function buildAudioProductionPrompt() {
+    const ctx = buildCurrentSongContext();
+    const userNote = (document.getElementById("aiPromptTextarea")?.value || "").trim();
+    const progLines = (ctx.sections || []).map(sec => {
+      const chs = (sec.chords || []).map(c => `${PC_TO_CHORD_NAME[mod12(c.root)] || "C"}${c.quality === "maj" ? "" : c.quality}`).join(" - ");
+      return `${sec.title} (${sec.dynamics}): ${chs}`;
+    }).join(" | ");
+    const lyricsAll = (ctx.sections || []).map(s => (s.lyrics || "").trim()).filter(Boolean).join("\n");
+    const basePrompt = [
+      userNote || `Instrumental ${ctx.style || "Pop"} studio production`,
+      `Key: ${ctx.keyName || "C"} (${ctx.mode || "major"})`,
+      `Tempo: ${ctx.bpm || 100} BPM (${ctx.timeSignature || "4/4"})`,
+      `Aesthetic: ${ctx.masterCharacter || "studio"}`,
+      progLines ? `Chords: ${progLines}` : ""
+    ].filter(Boolean).join(". ");
+    return {
+      prompt: basePrompt,
+      bpm: ctx.bpm || 100,
+      key: `${ctx.keyName || "C"} ${ctx.mode || "major"}`,
+      lyrics: lyricsAll
+    };
+  }
+
+  async function renderAiAudioTrack() {
+    if (isBusy) return;
+    const btn = document.getElementById("btnAiRenderAudio");
+    const wrap = document.getElementById("aiAudioResultWrap");
+    const player = document.getElementById("aiAudioPlayer");
+    const dlLink = document.getElementById("aiAudioDownload");
+    const spec = buildAudioProductionPrompt();
+
+    // Determinar si hay un Worker Proxy con ruta /api/audio configurada
+    const ep = (aiConfig.endpoint || "").trim();
+    const hasCustomProxy = aiConfig.provider === "proxy" && ep && !ep.includes("tu-worker.workers.dev");
+
+    if (!hasCustomProxy) {
+      const copyText = spec.lyrics
+        ? `${spec.prompt}\n\nLyrics:\n${spec.lyrics}`
+        : spec.prompt;
+      try { await navigator.clipboard.writeText(copyText); } catch (_) {}
+      setAiStatus(
+        "🎧 Prompt de producción copiado (acordes + BPM + tonalidad + letra) listo para Lyria / Suno / Udio. Para generar audio directo aquí, despliega workers/ai-proxy-worker.js con AUDIO_API_URL.",
+        "ok"
+      );
+      if (typeof showToast === "function") showToast("Prompt de Audio IA copiado al portapapeles");
+      return;
+    }
+
+    const audioUrl = ep.replace(/\/api\/compose\/?$/i, "/api/audio");
+    isBusy = true;
+    if (btn) btn.disabled = true;
+    setAiStatus("🎧 Generando pista de Audio IA vía Proxy Worker...");
+
+    try {
+      const res = await fetch(audioUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...spec, durationSec: 24 })
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`Audio Proxy HTTP ${res.status}: ${err.slice(0, 180)}`);
+      }
+      const data = await res.json();
+      let srcUrl = "";
+      if (data.audioBase64) {
+        srcUrl = `data:${data.mimeType || "audio/mpeg"};base64,${data.audioBase64}`;
+      } else if (data.audioUrl) {
+        srcUrl = data.audioUrl;
+      } else {
+        throw new Error("El Proxy no devolvió audioBase64 ni audioUrl.");
+      }
+      if (player) { player.src = srcUrl; player.load(); }
+      if (dlLink) { dlLink.href = srcUrl; dlLink.download = `compositor-audio-ia.mp3`; }
+      if (wrap) wrap.style.display = "flex";
+      setAiStatus("✓ Pista de Audio IA lista para escuchar o descargar.", "ok");
+    } catch (err) {
+      console.error("StudioAI Audio:", err);
+      setAiStatus(`✕ ${err.message}`, "err");
+    } finally {
+      isBusy = false;
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -629,6 +946,7 @@
     });
 
     document.getElementById("btnAiGenerate")?.addEventListener("click", runAiGeneration);
+    document.getElementById("btnAiRenderAudio")?.addEventListener("click", renderAiAudioTrack);
 
     // Modo sin API Key: Copiar Prompt Maestro (para pegar en ChatGPT/Gemini/Claude web)
     document.getElementById("btnAiCopyPrompt")?.addEventListener("click", async () => {
@@ -672,6 +990,7 @@
     extractJsonFromText,
     validateAndNormalizeAiSong,
     applyValidatedAiSong,
+    renderAiAudioTrack,
     PROVIDER_DEFAULTS
   };
 })();

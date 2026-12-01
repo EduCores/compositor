@@ -547,11 +547,261 @@
     return best;
   }
 
+  // ============================================================
+  // PARSER NOTACIÓN ABC → PIANO ROLL + CRÍTICO MUSICAL LOCAL
+  // ============================================================
+  const ABC_KEY_ACCIDENTALS = {
+    // Mayor por pitch class (0..11) -> alteraciones por letra A..G
+    0:  {},                                                      // C
+    7:  { F: 1 },                                                // G
+    2:  { F: 1, C: 1 },                                          // D
+    9:  { F: 1, C: 1, G: 1 },                                    // A
+    4:  { F: 1, C: 1, G: 1, D: 1 },                              // E
+    11: { F: 1, C: 1, G: 1, D: 1, A: 1 },                        // B
+    6:  { F: 1, C: 1, G: 1, D: 1, A: 1, E: 1 },                  // F#
+    5:  { B: -1 },                                               // F
+    10: { B: -1, E: -1 },                                        // Bb
+    3:  { B: -1, E: -1, A: -1 },                                 // Eb
+    8:  { B: -1, E: -1, A: -1, D: -1 },                          // Ab
+    1:  { B: -1, E: -1, A: -1, D: -1, G: -1 }                    // Db
+  };
+
+  const ABC_LETTER_BASE_MIDI = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 };
+
+  function getScalePitchClassesForKey(tonicPc, modeId) {
+    const def = MODES[modeId] || MODES.major;
+    const t = mod12(tonicPc || 0);
+    return def.intervals.map(iv => mod12(t + iv));
+  }
+
+  function parseAbcDuration(durStr) {
+    if (!durStr) return 1;
+    const s = String(durStr).trim();
+    if (!s) return 1;
+    if (s === "/") return 0.5;
+    if (s === "//") return 0.25;
+    if (s.includes("/")) {
+      const [numS, denS] = s.split("/");
+      const num = numS ? parseFloat(numS) : 1;
+      const den = denS ? parseFloat(denS) : 2;
+      if (Number.isFinite(num) && Number.isFinite(den) && den > 0) return num / den;
+      return 1;
+    }
+    const v = parseFloat(s);
+    return Number.isFinite(v) && v > 0 ? v : 1;
+  }
+
+  // Convierte una línea melódica en notación ABC (L:1/8 por defecto) al formato Piano Roll [{step, midi, len, vel}]
+  function parseAbcToMelody(abcText, totalEighths, keyRootPc = 0, isMinor = false) {
+    if (!abcText || typeof abcText !== "string") return [];
+    const maxSteps = Math.max(4, Math.round(totalEighths || 32));
+    // Relativa mayor para armadura cuando es menor natural
+    const majKeyPc = isMinor ? mod12((keyRootPc || 0) + 3) : mod12(keyRootPc || 0);
+    const keySig = ABC_KEY_ACCIDENTALS[majKeyPc] || {};
+
+    // Limpiar cabeceras ABC (X:, T:, M:, K:, L:) si el modelo las incluyó
+    let unitScale = 1; // L:1/8 => 1 unidad = 1 corchea (1 step)
+    const rawLines = abcText.split(/\r?\n/);
+    const musicLines = [];
+    for (const line of rawLines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("%")) continue;
+      const lMatch = trimmed.match(/^L:\s*(\d+)\s*\/\s*(\d+)/i);
+      if (lMatch) {
+        const num = parseFloat(lMatch[1]);
+        const den = parseFloat(lMatch[2]);
+        if (num > 0 && den > 0) unitScale = (num / den) / (1 / 8);
+        continue;
+      }
+      if (/^[A-Za-z]:/.test(trimmed)) continue;
+      musicLines.push(trimmed);
+    }
+
+    // Quitar símbolos de acordes entre comillas ("Cmaj7"), decoraciones (!f!, +trill+) y ligaduras de expresión ()
+    let body = musicLines.join(" ")
+      .replace(/"[^"]*"/g, " ")
+      .replace(/![^!]*!/g, " ")
+      .replace(/\+[^+]+\+/g, " ")
+      .replace(/[()]/g, " ");
+
+    const tokenRe = /(\|[:\]]?|[:\[]\||\[\d|z\d*(?:\/\d*)?|x\d*(?:\/\d*)?|(?:\^{1,2}|_{1,2}|=)?[A-Ga-g][,']*\d*(?:\/\d*)?-?)/g;
+    const notes = [];
+    let curStepFloat = 0;
+    let barAccidentals = {};
+    let tieToNext = false;
+
+    let m;
+    while ((m = tokenRe.exec(body)) !== null) {
+      const tok = m[1];
+      if (!tok) continue;
+      if (tok.includes("|") || tok.startsWith("[")) {
+        barAccidentals = {};
+        continue;
+      }
+
+      // Silencio z / x
+      if (tok[0] === "z" || tok[0] === "x") {
+        const dur = parseAbcDuration(tok.slice(1)) * unitScale;
+        curStepFloat += dur;
+        tieToNext = false;
+        if (curStepFloat >= maxSteps) break;
+        continue;
+      }
+
+      const nm = tok.match(/^(\^{1,2}|_{1,2}|=)?([A-Ga-g])([,']*)(\d*(?:\/\d*)?)(-)?$/);
+      if (!nm) continue;
+
+      const accStr = nm[1] || "";
+      const letter = nm[2];
+      const octStr = nm[3] || "";
+      const durStr = nm[4] || "";
+      const hasTie = !!nm[5];
+
+      const upper = letter.toUpperCase();
+      let midi = ABC_LETTER_BASE_MIDI[upper];
+      if (letter === letter.toLowerCase()) midi += 12; // c..b = octava 5 (72..83)
+      for (let i = 0; i < octStr.length; i++) {
+        if (octStr[i] === ",") midi -= 12;
+        else if (octStr[i] === "'") midi += 12;
+      }
+
+      // Alteración explícita vs compás vs armadura
+      const pitchKey = upper + octStr + (letter === letter.toLowerCase() ? "u" : "l");
+      if (accStr) {
+        let shift = 0;
+        if (accStr === "^") shift = 1;
+        else if (accStr === "^^") shift = 2;
+        else if (accStr === "_") shift = -1;
+        else if (accStr === "__") shift = -2;
+        else if (accStr === "=") shift = 0;
+        barAccidentals[pitchKey] = shift;
+        midi += shift;
+      } else if (pitchKey in barAccidentals) {
+        midi += barAccidentals[pitchKey];
+      } else if (upper in keySig) {
+        midi += keySig[upper];
+      }
+
+      const durSteps = Math.max(0.5, parseAbcDuration(durStr) * unitScale);
+      const step = Math.round(curStepFloat);
+      const lenSteps = Math.max(1, Math.min(8, Math.round(durSteps)));
+
+      if (step < maxSteps) {
+        while (midi < 60) midi += 12;
+        while (midi > 79) midi -= 12;
+
+        if (tieToNext && notes.length && notes[notes.length - 1].midi === midi) {
+          const prev = notes[notes.length - 1];
+          prev.len = Math.min(8, Math.min(maxSteps - prev.step, prev.len + lenSteps));
+        } else {
+          // Acentuación métrica orgánica (tiempos fuertes más presentes, síncopas más suaves)
+          const vel = (step % 8 === 0) ? 0.90 : (step % 4 === 0) ? 0.84 : (step % 2 === 0) ? 0.78 : 0.72;
+          notes.push({
+            step,
+            midi,
+            len: Math.min(lenSteps, maxSteps - step),
+            vel
+          });
+        }
+      }
+
+      tieToNext = hasTie;
+      curStepFloat += durSteps;
+      if (curStepFloat >= maxSteps) break;
+    }
+
+    return notes;
+  }
+
+  // Crítico y post-procesador musical local: evita choques armónicos, saltos bruscos y solapes
+  function refineMelodyMusically(melody, chords, scalePcs) {
+    if (!Array.isArray(melody) || !melody.length) return [];
+    const totalEighths = Math.max(4, (chords || []).reduce((a, c) => a + (c.duration || 4), 0) * 2);
+    const scaleSet = new Set((scalePcs && scalePcs.length ? scalePcs : [0, 2, 4, 5, 7, 9, 11]).map(mod12));
+
+    // Mapear cada corchea (step) al acorde activo en ese instante
+    const chordAtStep = [];
+    let acc = 0;
+    (chords || []).forEach(c => {
+      const steps = Math.max(1, (c.duration || 4) * 2);
+      const qObj = typeof getQualityObj === "function" ? getQualityObj(c.quality) : { intervals: [0, 4, 7] };
+      const chordPcs = new Set(qObj.intervals.map(iv => mod12((c.root || 0) + iv)));
+      for (let s = 0; s < steps; s++) chordAtStep[acc + s] = chordPcs;
+      acc += steps;
+    });
+
+    // 1. Ordenar y deduplicar por step
+    const sorted = melody
+      .filter(n => n && Number.isFinite(n.step) && Number.isFinite(n.midi) && n.step >= 0 && n.step < totalEighths)
+      .map(n => ({
+        step: Math.round(n.step),
+        midi: Math.round(n.midi),
+        len: Math.max(1, Math.min(8, Math.round(n.len || 2))),
+        vel: Math.max(0.45, Math.min(0.98, Number(n.vel) || 0.82))
+      }))
+      .sort((a, b) => a.step - b.step);
+
+    const dedup = [];
+    for (const n of sorted) {
+      if (dedup.length && dedup[dedup.length - 1].step === n.step) continue;
+      dedup.push(n);
+    }
+
+    // 2. Pulir contornos melódicos y evitar disonancias accidentales en tiempos fuertes
+    let prevMidi = null;
+    for (let i = 0; i < dedup.length; i++) {
+      const n = dedup[i];
+      while (n.midi < 60) n.midi += 12;
+      while (n.midi > 79) n.midi -= 12;
+
+      // Suavizar saltos > octava dentro de la misma frase
+      if (prevMidi !== null && Math.abs(n.midi - prevMidi) > 12) {
+        if (n.midi > prevMidi && n.midi - 12 >= 60) n.midi -= 12;
+        else if (n.midi < prevMidi && n.midi + 12 <= 79) n.midi += 12;
+      }
+
+      const pc = mod12(n.midi);
+      const activeChordSet = chordAtStep[n.step] || scaleSet;
+      const isStrongBeat = (n.step % 4 === 0);
+
+      // Si cae en tiempo fuerte fuera de la escala y del acorde, ajustar ±1 semitono a nota guía/escala
+      if (isStrongBeat && !activeChordSet.has(pc) && !scaleSet.has(pc)) {
+        const upPc = mod12(n.midi + 1);
+        const dnPc = mod12(n.midi - 1);
+        if (activeChordSet.has(upPc) && n.midi + 1 <= 79) n.midi += 1;
+        else if (activeChordSet.has(dnPc) && n.midi - 1 >= 60) n.midi -= 1;
+        else if (scaleSet.has(upPc) && n.midi + 1 <= 79) n.midi += 1;
+        else if (scaleSet.has(dnPc) && n.midi - 1 >= 60) n.midi -= 1;
+      } else if (!isStrongBeat && !activeChordSet.has(pc) && !scaleSet.has(pc)) {
+        // En tiempo débil solo corregir si además no es nota de paso hacia la siguiente
+        const nextN = dedup[i + 1];
+        const isPassing = nextN && Math.abs(nextN.midi - n.midi) <= 2 && prevMidi !== null && Math.abs(n.midi - prevMidi) <= 2;
+        if (!isPassing) {
+          const upPc = mod12(n.midi + 1);
+          const dnPc = mod12(n.midi - 1);
+          if (scaleSet.has(upPc) && n.midi + 1 <= 79) n.midi += 1;
+          else if (scaleSet.has(dnPc) && n.midi - 1 >= 60) n.midi -= 1;
+        }
+      }
+
+      // 3. Evitar solape con la siguiente nota
+      if (i < dedup.length - 1) {
+        const maxLen = Math.max(1, dedup[i + 1].step - n.step);
+        n.len = Math.min(n.len, maxLen);
+      }
+      n.len = Math.min(n.len, totalEighths - n.step);
+      prevMidi = n.midi;
+    }
+
+    return dedup;
+  }
+
   window.StudioTheory = {
     MODES,
     getActiveTonicRoot,
     getActiveModeDef,
     getActiveScalePitchClasses,
+    getScalePitchClassesForKey,
     getModeScaleNames,
     getModeDiatonicChords,
     formatFullChordParts,
@@ -562,7 +812,9 @@
     reharmonizeMelody,
     getChordSuggestions,
     renderFretboardSVG,
-    detectChordFromMidiNotes
+    detectChordFromMidiNotes,
+    parseAbcToMelody,
+    refineMelodyMusically
   };
 })();
 

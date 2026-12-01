@@ -1364,7 +1364,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=58" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=59" />
 </head>
 
 <body>
@@ -1453,6 +1453,20 @@
           </div>
         </div>
 
+        <div class="ai-neural-bar" aria-label="Herramientas neuronales y Audio IA">
+          <button type="button" class="chip-btn" id="btnMagentaMelody"
+            title="Improvisa una melodía humana sobre los acordes de la sección activa usando Google Magenta ImprovRNN en tu navegador (gratis, sin API Key)">🧠 Improvisar Melodía (Sin API)</button>
+          <button type="button" class="chip-btn" id="btnMagentaDrums"
+            title="Genera un groove de batería humano para la sección activa usando Google Magenta DrumsRNN en tu navegador (gratis, sin API Key)">🥁 Groove Neuronal (Sin API)</button>
+          <button type="button" class="chip-btn" id="btnAiRenderAudio"
+            title="Genera pista de audio IA vía Proxy Worker (/api/audio) o copia el prompt de producción con tus acordes y letra">🎧 Audio IA</button>
+        </div>
+
+        <div class="ai-audio-result-wrap" id="aiAudioResultWrap" style="display:none;">
+          <audio id="aiAudioPlayer" controls></audio>
+          <a id="aiAudioDownload" class="chip-btn" download="compositor-audio-ia.mp3">⬇ Descargar audio</a>
+        </div>
+
         <div class="ai-status-banner" id="aiStatusBanner"></div>
 
         <div class="ai-details-row">
@@ -1471,7 +1485,7 @@
               </label>
               <label>
                 <span>Modelo:</span>
-                <input type="text" id="aiModelInput" class="project-name-input" placeholder="gemini-2.5-flash" />
+                <input type="text" id="aiModelInput" class="project-name-input" placeholder="gemini-3.8-flash" />
               </label>
               <label>
                 <span>Endpoint URL:</span>
@@ -5455,22 +5469,24 @@
       try { if (window.StudioLab) window.StudioLab.initLab(); } catch (e) { console.error("StudioLab init:", e); }
       try { if (window.StudioDawBridge) window.StudioDawBridge.initDawBridge(); } catch (e) { console.error("StudioDawBridge init:", e); }
       try { if (window.StudioAI) window.StudioAI.initAi(); } catch (e) { console.error("StudioAI init:", e); }
+      try { if (window.StudioMagenta) window.StudioMagenta.initMagenta(); } catch (e) { console.error("StudioMagenta init:", e); }
       try { if (window.StudioPoly3D) window.StudioPoly3D.initPoly3d(); } catch (e) { console.error("StudioPoly3D init:", e); }
       try { if (window.StudioIcons) window.StudioIcons.initIcons(); } catch (e) { console.error("StudioIcons init:", e); }
       try { if (window.StudioI18n) window.StudioI18n.initI18n(); } catch (e) { console.error("StudioI18n init:", e); }
     });
   </script>
-  <script src="./studio-theory.js?v=31"></script>
+  <script src="./studio-theory.js?v=32"></script>
   <script src="./studio-audio.js?v=31"></script>
   <script src="./studio-ui.js?v=33"></script>
   <script src="./studio-compose.js?v=33"></script>
   <script src="./studio-pro.js?v=41"></script>
   <script src="./studio-lab.js?v=44"></script>
   <script src="./studio-daw-bridge.js?v=31"></script>
-  <script src="./studio-ai.js?v=31"></script>
+  <script src="./studio-magenta.js?v=1"></script>
+  <script src="./studio-ai.js?v=36"></script>
   <script src="./studio-poly3d.js?v=38"></script>
   <script src="./studio-icons.js?v=34"></script>
-  <script src="./studio-i18n.js?v=33"></script>
+  <script src="./studio-i18n.js?v=34"></script>
 </body>
 
 </html>
