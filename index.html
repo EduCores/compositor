@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25,9 +26,14 @@
       --danger: #ef4444;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    html, body {
+    html,
+    body {
       max-width: 100%;
       overflow-x: clip;
     }
@@ -50,8 +56,9 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 30px;
+      margin-top: 16px;
+
     }
 
     header h1 {
@@ -81,7 +88,8 @@
       max-width: 100%;
     }
 
-    button, select {
+    button,
+    select {
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
@@ -94,24 +102,39 @@
       font-family: inherit;
     }
 
-    button:hover, select:hover { background: var(--panel-light); border-color: #475569; }
+    button:hover,
+    select:hover {
+      background: var(--panel-light);
+      border-color: #475569;
+    }
+
     button.active {
       background: var(--primary-dark);
       border-color: var(--primary);
       color: #fff;
     }
+
     button.primary {
       background: var(--primary-dark);
       border-color: var(--primary);
       color: #fff;
     }
-    button.primary:hover { background: var(--primary); color: #0f172a; }
+
+    button.primary:hover {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
     button.success {
       background: #059669;
       border-color: var(--success);
       color: #fff;
     }
-    button.success:hover { background: #047857; }
+
+    button.success:hover {
+      background: #047857;
+    }
+
     button.danger {
       background: rgba(239, 68, 68, 0.15);
       border-color: rgba(239, 68, 68, 0.4);
@@ -129,13 +152,18 @@
       align-items: start;
     }
 
-    main > *, .right-col, .card {
+    main>*,
+    .right-col,
+    .card {
       min-width: 0;
       max-width: 100%;
     }
 
     @media (max-width: 1120px) {
-      main { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      main {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+      }
     }
 
     .card {
@@ -178,7 +206,10 @@
       cursor: pointer;
       transition: filter 0.14s ease;
     }
-    .sector:hover { filter: brightness(1.22); }
+
+    .sector:hover {
+      filter: brightness(1.22);
+    }
 
     .sector-label {
       pointer-events: none;
@@ -203,11 +234,27 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
-    .legend span { display: flex; align-items: center; gap: 7px; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
 
     /* Columna Derecha */
-    .right-col { display: flex; flex-direction: column; gap: 20px; }
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
 
     .key-relations {
       display: grid;
@@ -224,8 +271,17 @@
       min-width: 0;
       overflow-wrap: break-word;
     }
-    .rel-box small { color: var(--muted); font-size: 0.72rem; display: block; }
-    .rel-box strong { font-size: 0.96rem; color: var(--primary); }
+
+    .rel-box small {
+      color: var(--muted);
+      font-size: 0.72rem;
+      display: block;
+    }
+
+    .rel-box strong {
+      font-size: 0.96rem;
+      color: var(--primary);
+    }
 
     .scale-bar {
       background: var(--bg);
@@ -240,6 +296,7 @@
       gap: 8px;
       font-size: 0.86rem;
     }
+
     .scale-bar span.notes {
       font-weight: 700;
       color: #e2e8f0;
@@ -259,6 +316,7 @@
       border-collapse: collapse;
       font-size: 0.9rem;
     }
+
     .chord-table th {
       text-align: left;
       color: var(--muted);
@@ -268,12 +326,16 @@
       padding: 6px 8px;
       border-bottom: 1px solid var(--border);
     }
+
     .chord-table td {
       padding: 7px 8px;
       border-bottom: 1px solid rgba(51, 65, 85, 0.5);
       vertical-align: middle;
     }
-    .chord-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+    .chord-table tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
 
     .deg-badge {
       display: inline-block;
@@ -284,9 +346,21 @@
       font-weight: 700;
       font-size: 0.8rem;
     }
-    .deg-maj { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-    .deg-min { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
-    .deg-dim { background: rgba(119, 0, 119, 0.32); color: #e879f9; }
+
+    .deg-maj {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+    }
+
+    .deg-min {
+      background: rgba(167, 139, 250, 0.18);
+      color: #c4b5fd;
+    }
+
+    .deg-dim {
+      background: rgba(119, 0, 119, 0.32);
+      color: #e879f9;
+    }
 
     .play-chord-btn {
       background: var(--bg);
@@ -296,6 +370,7 @@
       text-align: center;
       white-space: nowrap;
     }
+
     .play-chord-btn:hover {
       border-color: var(--primary);
       color: var(--primary);
@@ -307,6 +382,7 @@
       background: var(--panel-light);
       white-space: nowrap;
     }
+
     .add-btn:hover {
       background: var(--primary-dark);
       border-color: var(--primary);
@@ -323,12 +399,16 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .theory-hint a {
       color: var(--primary);
       text-decoration: none;
       font-weight: 600;
     }
-    .theory-hint a:hover { text-decoration: underline; }
+
+    .theory-hint a:hover {
+      text-decoration: underline;
+    }
 
     /* ============================================================
        GENERADOR DE ACORDES (ESTILO MUSICCA) — TEMA COMPOSITOR
@@ -389,21 +469,25 @@
       color: #fff;
       flex-shrink: 0;
     }
+
     .play--button:hover {
       background: var(--primary);
       color: #0f172a;
     }
+
     .play--button.is-playing {
       background: #dc2626;
       border-color: #f87171;
       color: #fff;
     }
+
     .play--button svg {
       width: 16px;
       height: 18px;
       fill: currentColor;
       margin-left: 2px;
     }
+
     .play--button.is-playing svg {
       margin-left: 0;
     }
@@ -418,12 +502,14 @@
       height: 42px;
       gap: 4px;
     }
+
     .tempo-group span {
       font-size: 0.72rem;
       color: var(--muted);
       font-weight: 700;
       letter-spacing: 0.4px;
     }
+
     input.tempo {
       width: 52px;
       height: 36px;
@@ -442,7 +528,8 @@
       position: relative;
       display: inline-block;
     }
-    .dropdown > button {
+
+    .dropdown>button {
       height: 42px;
       display: inline-flex;
       align-items: center;
@@ -454,12 +541,14 @@
       font-size: 0.88rem;
       font-weight: 600;
     }
-    .dropdown > button::after {
+
+    .dropdown>button::after {
       content: "▾";
       font-size: 0.75rem;
       color: var(--muted);
     }
-    .dropdown.open > button {
+
+    .dropdown.open>button {
       border-color: var(--primary);
       background: var(--panel-light);
     }
@@ -480,9 +569,11 @@
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
       z-index: 40;
     }
-    .dropdown.open > .dropdown-content {
+
+    .dropdown.open>.dropdown-content {
       display: block;
     }
+
     .dropdown-content li {
       padding: 7px 10px;
       border-radius: 7px;
@@ -492,14 +583,17 @@
       transition: background 0.12s ease;
       white-space: nowrap;
     }
+
     .dropdown-content li:hover {
       background: var(--panel-light);
     }
+
     .dropdown-content li.active {
       background: rgba(56, 189, 248, 0.18);
       color: var(--primary);
       font-weight: 700;
     }
+
     .dropdown-content li[aria-disabled="true"] {
       opacity: 0.5;
       pointer-events: none;
@@ -512,6 +606,7 @@
       padding: 0 14px;
       font-weight: 600;
     }
+
     .seq-toolbar-btn.active {
       background: var(--primary-dark);
       border-color: var(--primary);
@@ -539,9 +634,11 @@
       flex-wrap: wrap;
       align-items: center;
     }
+
     .seq-settings-drawer.open {
       display: flex;
     }
+
     .setting-item {
       display: flex;
       align-items: center;
@@ -549,10 +646,12 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+
     .setting-item input[type="range"] {
       width: 96px;
       accent-color: var(--primary);
     }
+
     .setting-item label {
       display: inline-flex;
       align-items: center;
@@ -570,12 +669,14 @@
       margin-bottom: 14px;
       align-items: center;
     }
+
     .presets-label {
       font-size: 0.75rem;
       color: var(--muted);
       font-weight: 600;
       margin-right: 4px;
     }
+
     .presets button {
       font-size: 0.76rem;
       padding: 5px 10px;
@@ -597,10 +698,12 @@
       padding: 14px;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
+
     .section-card.active-section {
       border-color: rgba(56, 189, 248, 0.55);
       box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.18);
     }
+
     .section-card.playing-section {
       border-color: var(--accent);
     }
@@ -623,6 +726,7 @@
       display: inline-flex;
       align-items: center;
     }
+
     .section-title--input {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -636,9 +740,11 @@
       font-family: inherit;
       outline: none;
     }
+
     .section-title--input:focus {
       border-color: var(--primary);
     }
+
     .section-title--caret {
       position: absolute;
       right: 8px;
@@ -646,6 +752,7 @@
       color: var(--muted);
       font-size: 0.74rem;
     }
+
     .section-title--menu {
       display: none;
       position: absolute;
@@ -661,9 +768,11 @@
       flex-direction: column;
       gap: 2px;
     }
+
     .section-title--dropdown.open .section-title--menu {
       display: flex;
     }
+
     .section-title--menu-option {
       background: transparent;
       border: none;
@@ -674,6 +783,7 @@
       color: var(--text);
       width: 100%;
     }
+
     .section-title--menu-option:hover {
       background: var(--panel-light);
     }
@@ -687,7 +797,8 @@
       color: var(--primary);
       border-color: rgba(56, 189, 248, 0.35);
     }
-    .section-style--dropdown > button {
+
+    .section-style--dropdown>button {
       height: 34px;
       padding: 0 10px;
       font-size: 0.82rem;
@@ -700,6 +811,7 @@
       align-items: center;
       gap: 5px;
     }
+
     .section-icon-btn {
       height: 32px;
       min-width: 32px;
@@ -768,6 +880,7 @@
     .sequencer--cell.dragging {
       opacity: 0.45;
     }
+
     .sequencer--cell.drag-over .sequencer--cell-inner {
       border-color: var(--success);
       box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
@@ -807,9 +920,11 @@
       text-overflow: ellipsis;
       max-width: 100%;
     }
+
     .sequencer--cell--text span {
       color: #ffffff;
     }
+
     .sequencer--cell--text small {
       font-weight: 700;
       font-size: 0.78em;
@@ -845,6 +960,7 @@
       z-index: 1;
       cursor: grab;
     }
+
     .sequencer--cell--draggable:active {
       cursor: grabbing;
     }
@@ -863,6 +979,7 @@
       justify-content: center;
       touch-action: none;
     }
+
     .handle {
       width: 10px;
       height: 36px;
@@ -874,11 +991,13 @@
       border: 1px solid rgba(148, 163, 184, 0.3);
       transition: background 0.12s ease, border-color 0.12s ease;
     }
+
     .handle-wrap:hover .handle,
     .sequencer--cell.resizing .handle {
       background: var(--primary-dark);
       border-color: var(--primary);
     }
+
     .handle--line {
       display: block;
       width: 2px;
@@ -892,6 +1011,7 @@
       align-items: stretch;
       min-height: 68px;
     }
+
     .add-chord {
       width: 100%;
       min-width: 34px;
@@ -907,6 +1027,7 @@
       align-items: center;
       justify-content: center;
     }
+
     .add-chord:hover {
       border-color: var(--primary);
       background: rgba(56, 189, 248, 0.14);
@@ -923,6 +1044,7 @@
       flex-direction: column;
       gap: 10px;
     }
+
     .chord-inspector-head {
       display: flex;
       flex-wrap: wrap;
@@ -931,21 +1053,25 @@
       gap: 8px;
       font-size: 0.85rem;
     }
+
     .chord-inspector-head strong {
       color: var(--primary);
     }
+
     .inspector-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
+
     .inspector-row {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
     }
+
     .inspector-label {
       font-size: 0.74rem;
       color: var(--muted);
@@ -953,6 +1079,7 @@
       text-transform: uppercase;
       margin-right: 2px;
     }
+
     .chip-btn {
       padding: 5px 10px;
       font-size: 0.8rem;
@@ -960,14 +1087,17 @@
       background: var(--panel);
       border: 1px solid var(--border);
     }
+
     .chip-btn.active {
       background: var(--primary-dark);
       border-color: var(--primary);
       color: #fff;
     }
+
     .chip-btn.diatonic-min {
       border-color: rgba(167, 139, 250, 0.4);
     }
+
     .chip-btn.diatonic-dim {
       border-color: rgba(245, 158, 11, 0.45);
     }
@@ -980,6 +1110,7 @@
       border-radius: 8px;
       overflow: hidden;
     }
+
     .dur-stepper button {
       border: none;
       border-radius: 0;
@@ -987,6 +1118,7 @@
       font-weight: 800;
       background: transparent;
     }
+
     .dur-stepper span {
       padding: 0 9px;
       font-size: 0.8rem;
@@ -1002,9 +1134,11 @@
       gap: 10px;
       align-items: center;
     }
+
     .add-section--wrapper {
       display: inline-flex;
     }
+
     .add-section {
       background: var(--primary-dark);
       border-color: var(--primary);
@@ -1012,10 +1146,12 @@
       font-weight: 600;
       padding: 9px 15px;
     }
+
     .add-section:hover {
       background: var(--primary);
       color: #0f172a;
     }
+
     .randomize-btn {
       background: rgba(167, 139, 250, 0.16);
       border-color: rgba(167, 139, 250, 0.45);
@@ -1023,6 +1159,7 @@
       font-weight: 600;
       padding: 9px 15px;
     }
+
     .randomize-btn:hover {
       background: var(--minor-dark);
       border-color: var(--minor);
@@ -1047,6 +1184,7 @@
       z-index: 90;
       max-width: calc(100vw - 36px);
     }
+
     .seq-toast.show {
       opacity: 1;
       transform: translateY(0);
@@ -1059,86 +1197,110 @@
       body {
         padding: 12px 10px 32px;
       }
+
       header {
-        margin-bottom: 14px;
-        padding-bottom: 10px;
+
         gap: 10px;
       }
+
       header h1 {
         font-size: 1.2rem;
       }
+
       .toolbar {
         width: 100%;
         gap: 6px;
       }
-      .toolbar button, .toolbar select {
+
+      .toolbar button,
+      .toolbar select {
         font-size: 0.78rem;
         padding: 7px 9px;
         flex: 1 1 auto;
         min-width: 0;
         max-width: 100%;
       }
-      .card, .sequencer-card {
+
+      .card,
+      .sequencer-card {
         padding: 14px 12px;
         border-radius: 12px;
       }
+
       .circle-card {
         padding: 12px 8px;
       }
+
       .legend {
         font-size: 0.76rem;
         gap: 8px 12px;
       }
+
       .chord-table {
         font-size: 0.82rem;
       }
-      .chord-table th, .chord-table td {
+
+      .chord-table th,
+      .chord-table td {
         padding: 6px 5px;
       }
+
       .play-chord-btn {
         min-width: 58px;
         padding: 5px 8px;
         font-size: 0.8rem;
       }
+
       .add-btn {
         padding: 5px 8px;
         font-size: 0.74rem;
       }
+
       .sequencer-shell {
         margin-top: 16px;
       }
+
       .buttons {
         gap: 7px;
       }
+
       .seq-status-pill {
         margin-left: 0;
         width: 100%;
         text-align: center;
       }
+
       .section-card {
         padding: 10px;
       }
+
       .section-title--input {
         width: 138px;
         font-size: 0.84rem;
       }
+
       .section-actions {
         margin-left: 0;
       }
+
       ul[data-chord-grid="true"] {
         grid-template-columns: repeat(8, minmax(0, 1fr)) 36px;
         gap: 8px 3px;
       }
+
       .sequencer--cell-inner {
         min-height: 62px;
       }
+
       .sequencer--cell--text {
         font-size: 0.92rem;
       }
+
       .sequencer--add-chord-slot {
         min-height: 62px;
       }
-      .buttons--section-b > *,
+
+      .buttons--section-b>*,
       .buttons--section-b button {
         flex: 1 1 auto;
       }
@@ -1148,10 +1310,12 @@
       .key-relations {
         grid-template-columns: 1fr;
       }
+
       .chord-table th:nth-child(2),
       .chord-table td:nth-child(2) {
         font-size: 0.75rem;
       }
+
       .dropdown-content {
         max-width: calc(100vw - 32px);
       }
@@ -1159,16 +1323,49 @@
 
     /* Limpio al exportar a PDF */
     @media print {
-      body { background: #fff; color: #000; padding: 0; }
-      header .toolbar, .sequencer-shell, .add-col, .legend, .theory-hint { display: none !important; }
-      main { grid-template-columns: 1fr; }
-      .card { background: #fff; border: none; box-shadow: none; color: #000; }
-      .rel-box, .scale-bar { background: #f8fafc; border-color: #cbd5e1; color: #000; }
-      .rel-box strong, .scale-bar span.notes { color: #000; }
+      body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+      }
+
+      header .toolbar,
+      .sequencer-shell,
+      .add-col,
+      .legend,
+      .theory-hint {
+        display: none !important;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        background: #fff;
+        border: none;
+        box-shadow: none;
+        color: #000;
+      }
+
+      .rel-box,
+      .scale-bar {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #000;
+      }
+
+      .rel-box strong,
+      .scale-bar span.notes {
+        color: #000;
+      }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=19" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=26" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=28" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=30" />
 </head>
+
 <body>
 
   <header>
@@ -1179,7 +1376,8 @@
         <span class="badge">Estudio Interactivo</span>
       </h1>
       <div class="header-utilities">
-        <button type="button" id="btnAiModeSwitch" class="human-ai-switch is-ai" aria-pressed="true" title="Alternar entre modo Humano (ocultar IA) e IA (mostrar panel IA)">
+        <button type="button" id="btnAiModeSwitch" class="human-ai-switch is-ai" aria-pressed="true"
+          title="Alternar entre modo Humano (ocultar IA) e IA (mostrar panel IA)">
           <span class="has-lbl has-lbl-human">HUMANO</span>
           <span class="has-lbl has-lbl-ai">IA</span>
           <span class="has-glow" aria-hidden="true"></span>
@@ -1188,31 +1386,12 @@
             <span class="has-cap"></span>
           </span>
         </button>
-        <button id="btnPdf">Guardar PDF</button>
         <button id="btnThemeToggle" title="Cambiar entre tema oscuro y claro">☀ Claro</button>
-        <button id="btnLangToggle" title="Cambiar idioma Español / English" aria-label="Idioma Español o Inglés">🌐 ES</button>
+        <button id="btnLangToggle" title="Cambiar idioma Español / English" aria-label="Idioma Español o Inglés">🌐
+          ES</button>
         <button id="btnHelpModal" title="Atajos de teclado y guía rápida (?)">?</button>
         <button id="btnInstallPwa" class="primary" style="display:none;">📲 Instalar App</button>
       </div>
-    </div>
-    <div class="toolbar">
-      <button id="btnToggleStaffs" class="active">Ocultar armaduras</button>
-      <select id="clefSelect" title="Clave del pentagrama">
-        <option value="treble">Clave de sol</option>
-        <option value="bass">Clave de fa</option>
-        <option value="alto">Clave de contralto</option>
-        <option value="tenor">Clave de tenor</option>
-      </select>
-      <button id="btnNotation">Notación: Do Re Mi</button>
-      <button id="btnEnharmonic" style="display:none;" title="Alternar enarmonía Fa♯ / Sol♭">Ver como Sol♭ (6♭)</button>
-      <select id="soundSelect" title="Sonido del sintetizador">
-        <option value="grand" selected>Sonido: Piano de Cola (HD)</option>
-        <option value="epiano">Sonido: Rhodes Eléctrico (HD)</option>
-        <option value="guitar">Sonido: Guitarra Nylon (HD)</option>
-        <option value="steel">Sonido: Guitarra Acero (HD)</option>
-        <option value="pad">Sonido: Pad Cálido (HD)</option>
-        <option value="pluck">Sonido: Cuerda / Pluck Pro</option>
-      </select>
     </div>
   </header>
 
@@ -1236,64 +1415,104 @@
       </div>
 
       <div class="ai-public-body" id="aiStudioBody">
-      <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
-        <button type="button" class="chip-btn" data-ai-prompt="Compón una balada melancólica Neo-Soul en Re menor, 6/8, 76 BPM, con Intro suave sin batería, Verso, Pre-coro, Coro intenso con 2ª voz y Cierre. Incluye melodía cantable y letra en español.">✨ Neo-Soul 6/8</button>
-        <button type="button" class="chip-btn" data-ai-prompt="Compón un Rock épico cinematográfico en Mi menor, 4/4, 124 BPM, con Intro atmosférica, Verso, Coro explosivo con intercambio modal (bVI-bVII-i), Puente dramático y Cierre. Incluye melodía principal.">🎸 Rock Épico</button>
-        <button type="button" class="chip-btn" data-ai-prompt="Compón un tema Jazz moderno en Fa mayor, compás 5/4, 118 BPM, usando Walking Bass cromático, acordes maj9/m9/13, sustituciones tritonales y melodía sincopada con sonido Rhodes.">🎷 Jazz 5/4 Walking</button>
-        <button type="button" class="chip-btn" data-ai-prompt="Compón un beat Lo-Fi Chill nocturno en Sol mayor con estética Lo-Fi Vinilo, 82 BPM, acordes maj7/m9, melodía relajada de piano eléctrico y estructura Intro, Verso, Coro y Outro.">🌙 Lo-Fi Vinilo</button>
-        <button type="button" class="chip-btn" data-ai-prompt="Compón un Pop Latino bailable en La menor, 4/4, 108 BPM, con bajo reggae/sincopado, guitarra nylon, melodía pegadiza y letra alegre en español en formato ChordPro.">🌴 Pop Latino</button>
-        <button type="button" class="chip-btn" data-ai-prompt="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">🪄 Elevar mi canción</button>
-      </div>
+        <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
+          <button type="button" class="chip-btn"
+            data-ai-prompt="Compón una balada melancólica Neo-Soul en Re menor, 6/8, 76 BPM, con Intro suave sin batería, Verso, Pre-coro, Coro intenso con 2ª voz y Cierre. Incluye melodía cantable y letra en español.">✨
+            Neo-Soul 6/8</button>
+          <button type="button" class="chip-btn"
+            data-ai-prompt="Compón un Rock épico cinematográfico en Mi menor, 4/4, 124 BPM, con Intro atmosférica, Verso, Coro explosivo con intercambio modal (bVI-bVII-i), Puente dramático y Cierre. Incluye melodía principal.">🎸
+            Rock Épico</button>
+          <button type="button" class="chip-btn"
+            data-ai-prompt="Compón un tema Jazz moderno en Fa mayor, compás 5/4, 118 BPM, usando Walking Bass cromático, acordes maj9/m9/13, sustituciones tritonales y melodía sincopada con sonido Rhodes.">🎷
+            Jazz 5/4 Walking</button>
+          <button type="button" class="chip-btn"
+            data-ai-prompt="Compón un beat Lo-Fi Chill nocturno en Sol mayor con estética Lo-Fi Vinilo, 82 BPM, acordes maj7/m9, melodía relajada de piano eléctrico y estructura Intro, Verso, Coro y Outro.">🌙
+            Lo-Fi Vinilo</button>
+          <button type="button" class="chip-btn"
+            data-ai-prompt="Compón un Pop Latino bailable en La menor, 4/4, 108 BPM, con bajo reggae/sincopado, guitarra nylon, melodía pegadiza y letra alegre en español en formato ChordPro.">🌴
+            Pop Latino</button>
+          <button type="button" class="chip-btn"
+            data-ai-prompt="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">🪄
+            Elevar mi canción</button>
+        </div>
 
-      <div class="ai-prompt-row">
-        <textarea id="aiPromptTextarea" class="lyrics-textarea ai-prompt-input" placeholder="Describe qué quieres componer, ej:&#10;Hazme una canción pop emotiva en Do mayor, 95 BPM, con Intro de piano solo, Verso suave, Pre-coro ascendente, Coro épico con melodía cantable y letra en español..."></textarea>
-        <div class="ai-actions-col">
-          <button type="button" class="primary ai-gen-btn" id="btnAiGenerate">✨ Generar con IA</button>
-          <button type="button" class="chip-btn" id="btnAiCopyPrompt" title="Copia el prompt maestro completo para usarlo en ChatGPT, Gemini o Claude web sin API Key">📋 Copiar Prompt (sin API)</button>
+        <div class="ai-prompt-row">
+          <textarea id="aiPromptTextarea" class="lyrics-textarea ai-prompt-input"
+            placeholder="Describe qué quieres componer, ej:&#10;Hazme una canción pop emotiva en Do mayor, 95 BPM, con Intro de piano solo, Verso suave, Pre-coro ascendente, Coro épico con melodía cantable y letra en español..."></textarea>
+          <div class="ai-actions-col">
+            <button type="button" class="primary ai-gen-btn" id="btnAiGenerate">✨ Generar con IA</button>
+            <button type="button" class="chip-btn" id="btnAiCopyPrompt"
+              title="Copia el prompt maestro completo para usarlo en ChatGPT, Gemini o Claude web sin API Key">📋 Copiar
+              Prompt (sin API)</button>
+          </div>
+        </div>
+
+        <div class="ai-status-banner" id="aiStatusBanner">Listo · Escribe tu idea musical, configura tu proveedor o usa
+          "📋 Copiar Prompt" para pegar la respuesta JSON abajo.</div>
+
+        <div class="ai-details-row">
+          <details class="ai-config-details">
+            <summary>⚙ Configurar Modelo</summary>
+            <div class="ai-cfg-grid">
+              <label>
+                <span>Proveedor:</span>
+                <select id="aiProviderSelect" class="slash-select">
+                  <option value="gemini">Google Gemini (capa gratis)</option>
+                  <option value="openai">OpenAI (GPT-4o)</option>
+                  <option value="openrouter">OpenRouter (Claude / DeepSeek / etc.)</option>
+                  <option value="ollama">Ollama Local (sin internet / sin Key)</option>
+                  <option value="proxy">Proxy Propio (Cloudflare Worker)</option>
+                </select>
+              </label>
+              <label>
+                <span>Modelo:</span>
+                <input type="text" id="aiModelInput" class="project-name-input" placeholder="gemini-2.5-flash" />
+              </label>
+              <label>
+                <span>Endpoint URL:</span>
+                <input type="text" id="aiEndpointInput" class="project-name-input" placeholder="https://..." />
+              </label>
+              <label>
+                <span>API Key (guardada solo en tu navegador):</span>
+                <input type="password" id="aiApiKeyInput" class="project-name-input"
+                  placeholder="Opcional si usas Ollama o Proxy" autocomplete="off" />
+              </label>
+            </div>
+          </details>
+
+          <details class="ai-config-details">
+            <summary>🧩 Inspeccionar o Pegar JSON IA manualmente (modo 0 API Key)</summary>
+            <textarea id="aiJsonPreview" class="lyrics-textarea"
+              style="min-height:110px; font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:8px;"
+              placeholder='Pega aquí el JSON devuelto por Gemini / ChatGPT / Claude y pulsa "Aplicar JSON"...'></textarea>
+            <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+              <button type="button" class="chip-btn primary" id="btnAiApplyJson">📥 Aplicar JSON a la canción</button>
+            </div>
+          </details>
         </div>
       </div>
-
-      <div class="ai-status-banner" id="aiStatusBanner">Listo · Escribe tu idea musical, configura tu proveedor o usa "📋 Copiar Prompt" para pegar la respuesta JSON abajo.</div>
-
-      <div class="ai-details-row">
-        <details class="ai-config-details">
-          <summary>⚙ Configurar Modelo</summary>
-          <div class="ai-cfg-grid">
-            <label>
-              <span>Proveedor:</span>
-              <select id="aiProviderSelect" class="slash-select">
-                <option value="gemini">Google Gemini (capa gratis)</option>
-                <option value="openai">OpenAI (GPT-4o)</option>
-                <option value="openrouter">OpenRouter (Claude / DeepSeek / etc.)</option>
-                <option value="ollama">Ollama Local (sin internet / sin Key)</option>
-                <option value="proxy">Proxy Propio (Cloudflare Worker)</option>
-              </select>
-            </label>
-            <label>
-              <span>Modelo:</span>
-              <input type="text" id="aiModelInput" class="project-name-input" placeholder="gemini-2.5-flash" />
-            </label>
-            <label>
-              <span>Endpoint URL:</span>
-              <input type="text" id="aiEndpointInput" class="project-name-input" placeholder="https://..." />
-            </label>
-            <label>
-              <span>API Key (guardada solo en tu navegador):</span>
-              <input type="password" id="aiApiKeyInput" class="project-name-input" placeholder="Opcional si usas Ollama o Proxy" autocomplete="off" />
-            </label>
-          </div>
-        </details>
-
-        <details class="ai-config-details">
-          <summary>🧩 Inspeccionar o Pegar JSON IA manualmente (modo 0 API Key)</summary>
-          <textarea id="aiJsonPreview" class="lyrics-textarea" style="min-height:110px; font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:8px;" placeholder='Pega aquí el JSON devuelto por Gemini / ChatGPT / Claude y pulsa "Aplicar JSON"...'></textarea>
-          <div style="display:flex; justify-content:flex-end; margin-top:6px;">
-            <button type="button" class="chip-btn primary" id="btnAiApplyJson">📥 Aplicar JSON a la canción</button>
-          </div>
-        </details>
-      </div>
-      </div>
     </section>
+
+    <div class="toolbar">
+      <button id="btnToggleStaffs" class="active">Ocultar armaduras</button>
+      <select id="clefSelect" title="Clave del pentagrama">
+        <option value="treble">Clave de sol</option>
+        <option value="bass">Clave de fa</option>
+        <option value="alto">Clave de contralto</option>
+        <option value="tenor">Clave de tenor</option>
+      </select>
+      <button id="btnNotation">Notación: Do Re Mi</button>
+      <button id="btnEnharmonic" style="display:none;" title="Alternar enarmonía Fa♯ / Sol♭">Ver como Sol♭ (6♭)</button>
+      <select id="soundSelect" title="Sonido del sintetizador">
+        <option value="grand" selected>Sonido: Piano de Cola (HD)</option>
+        <option value="epiano">Sonido: Rhodes Eléctrico (HD)</option>
+        <option value="guitar">Sonido: Guitarra Nylon (HD)</option>
+        <option value="steel">Sonido: Guitarra Acero (HD)</option>
+        <option value="pad">Sonido: Pad Cálido (HD)</option>
+        <option value="pluck">Sonido: Cuerda / Pluck Pro</option>
+      </select>
+      <button id="btnPdf">Guardar PDF</button>
+    </div>
 
     <!-- Panel Izquierdo: Círculo Grande -->
     <section class="card circle-card">
@@ -1355,7 +1574,48 @@
           <span class="notes" id="scaleNotesText">Do Re Mi Fa Sol La Si</span>
         </div>
 
-        <div class="table-wrap">
+        <div class="chord-view-bar">
+          <span class="chord-view-label">Acordes de la escala</span>
+          <div class="chord-view-switch" role="group" aria-label="Modo de visualización de acordes">
+            <button type="button" id="btnViewPoly3d" class="chip-btn active" aria-pressed="true"
+              title="Visualización poligonal 3D interactiva">💎 Poliedro 3D</button>
+            <button type="button" id="btnViewChordTable" class="chip-btn" aria-pressed="false"
+              title="Visualización tradicional en tabla">📋 Tabla</button>
+          </div>
+        </div>
+
+        <!-- Visualización 3D Poligonal (Octaedro interactivo) -->
+        <div class="poly3d-stage" id="poly3dStage">
+          <div class="poly3d-canvas-wrap">
+            <canvas id="chordPolyCanvas" aria-label="Octaedro 3D interactivo de acordes diatónicos"></canvas>
+            <div class="poly3d-overlay-top">
+              <span class="poly3d-hint">Arrastra 3D · Clic suena · Doble clic añade</span>
+              <div class="poly3d-mini-btns">
+                <button type="button" id="btnPolyAutoSpin" class="chip-btn active" title="Rotación automática suave">↻
+                  Giro</button>
+                <button type="button" id="btnPolyReset" class="chip-btn" title="Centrar en tónica (I)">⟲</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="poly3d-hud">
+            <div class="poly3d-hud-info">
+              <span class="deg-badge deg-maj" id="polyHudDeg">I</span>
+              <strong id="polyHudChord">Do</strong>
+              <small id="polyHudFn">Tónica</small>
+            </div>
+            <div class="poly3d-hud-actions">
+              <button type="button" class="chip-btn" id="btnPolyPlay" title="Escuchar acorde seleccionado">▶
+                Escuchar</button>
+              <button type="button" class="chip-btn primary" id="btnPolyAdd" title="Añadir acorde al secuenciador">+
+                Añadir</button>
+            </div>
+          </div>
+
+          <div class="poly3d-deg-chips" id="polyDegreeChips" aria-label="Saltar a grado en el poliedro 3D"></div>
+        </div>
+
+        <div class="table-wrap" id="chordTableWrap" style="display:none;">
           <table class="chord-table">
             <thead>
               <tr>
@@ -1381,7 +1641,8 @@
     <div class="card sequencer-card">
       <div class="card-title">
         <span>Generador de Acordes y Secuenciador</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">Arrastra para reordenar · Arrastra el borde derecho para cambiar duración</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">Arrastra para reordenar · Arrastra el
+          borde derecho para cambiar duración</span>
       </div>
 
       <div aria-hidden="false" class="workspace-hydration-boundary" id="chordGeneratorWorkspace">
@@ -1431,8 +1692,10 @@
                 <button type="button" id="btnTransUp" aria-label="Transponer +1 semitono">+1</button>
               </div>
 
-              <button type="button" class="seq-toolbar-action paste-chords-btn" id="btnOpenTextImport" title="Importar canción o progresión pegando texto con estructura">📋 Pegar acordes</button>
-              <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar acordes</button>
+              <button type="button" class="seq-toolbar-action paste-chords-btn" id="btnOpenTextImport"
+                title="Importar canción o progresión pegando texto con estructura">📋 Pegar acordes</button>
+              <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar
+                acordes</button>
 
               <div class="inspector-controls">
                 <div class="dur-stepper" title="Duración del acorde en tiempos">
@@ -1442,8 +1705,10 @@
                 </div>
               </div>
 
-              <canvas id="vuMeterCanvas" class="vu-canvas" width="76" height="20" title="Vúmetro estéreo L/R en tiempo real"></canvas>
-              <span class="audio-engine-badge" id="audioEngineBadge" title="Estado del motor de audio HD">⏳ Samples HD</span>
+              <canvas id="vuMeterCanvas" class="vu-canvas" width="76" height="20"
+                title="Vúmetro estéreo L/R en tiempo real"></canvas>
+              <span class="audio-engine-badge" id="audioEngineBadge" title="Estado del motor de audio HD">⏳ Samples
+                HD</span>
               <span class="autosave-pill" id="autoSavePill" title="Auto-guardado local automático">✓ Guardado</span>
               <span class="seq-status-pill" id="seqStatusPill">1 sección · 20 tiempos</span>
             </div>
@@ -1556,12 +1821,14 @@
 
             <label class="inspector-combo-field">
               <span class="inspector-label">Bajo (Slash):</span>
-              <select id="slashBassSelect" class="slash-select" aria-label="Bajo independiente para acorde slash"></select>
+              <select id="slashBassSelect" class="slash-select"
+                aria-label="Bajo independiente para acorde slash"></select>
             </label>
 
             <label class="inspector-combo-field">
               <span class="inspector-label">Sugerencias (+):</span>
-              <select id="harmonicSuggestionsSelect" class="slash-select" aria-label="Sugerencias armónicas para añadir"></select>
+              <select id="harmonicSuggestionsSelect" class="slash-select"
+                aria-label="Sugerencias armónicas para añadir"></select>
             </label>
           </div>
         </div>
@@ -1569,7 +1836,9 @@
         <div id="DndDescribedBy-0" style="display: none;">
           Para mover un acorde, arrástralo o usa los botones de dirección.
         </div>
-        <div id="DndLiveRegion-0" role="status" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%); white-space: nowrap;"></div>
+        <div id="DndLiveRegion-0" role="status" aria-live="assertive" aria-atomic="true"
+          style="position: fixed; top: 0px; left: 0px; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%); white-space: nowrap;">
+        </div>
       </div>
     </div>
   </section>
@@ -1579,10 +1848,13 @@
   <section class="studio-shell" id="studioDock">
     <div class="card">
       <div class="studio-tabs" role="tablist">
-        <button type="button" class="studio-tab active" data-tab="paneInstruments" role="tab">🎹 Piano y Guitarra / Ukelele</button>
+        <button type="button" class="studio-tab active" data-tab="paneInstruments" role="tab">🎹 Piano y Guitarra /
+          Ukelele</button>
         <button type="button" class="studio-tab" data-tab="paneMelody" role="tab">🎼 Melodía (Piano Roll)</button>
-        <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🎚️ Arreglo, Tensión y Batería</button>
-        <button type="button" class="chip-btn primary studio-tab-right-btn" id="btnOpenTunerModal" title="Abrir Afinador Cromático">🎯 Afinador</button>
+        <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🎚️ Arreglo, Tensión y
+          Batería</button>
+        <button type="button" class="chip-btn primary studio-tab-right-btn" id="btnOpenTunerModal"
+          title="Abrir Afinador Cromático">🎯 Afinador</button>
       </div>
 
       <!-- TAB 1: Piano y Guitarra / Ukelele -->
@@ -1591,7 +1863,8 @@
           <div class="inst-box">
             <div class="inst-box-head">
               <h3>Piano en vivo · <span id="pianoChordLabel" style="color:var(--primary);">Do</span></h3>
-              <button type="button" class="chip-btn" id="btnQwertyToggle" title="Activar teclado del ordenador para tocar">Teclado PC: OFF</button>
+              <button type="button" class="chip-btn" id="btnQwertyToggle"
+                title="Activar teclado del ordenador para tocar">Teclado PC: OFF</button>
             </div>
             <div class="piano-scroll">
               <div class="piano-keys" id="pianoKeys"></div>
@@ -1608,7 +1881,8 @@
               <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
                 <button type="button" class="chip-btn active" id="btnInstGuitar">Guitarra</button>
                 <button type="button" class="chip-btn" id="btnInstUkulele">Ukelele</button>
-                <button type="button" class="chip-btn" id="btnNextVoicing" title="Siguiente digitación">Otra pos.</button>
+                <button type="button" class="chip-btn" id="btnNextVoicing" title="Siguiente digitación">Otra
+                  pos.</button>
               </div>
             </div>
             <div class="fretboard-wrap">
@@ -1623,7 +1897,8 @@
           <div class="inst-box">
             <div class="inst-box-head">
               <h3>Diapasón de Escala (12 trastes · clic para tocar)</h3>
-              <span style="font-size:0.74rem; color:var(--muted);">Ámbar: tónica · Azul: acorde actual · Violeta: escala</span>
+              <span style="font-size:0.74rem; color:var(--muted);">Ámbar: tónica · Azul: acorde actual · Violeta:
+                escala</span>
             </div>
             <div class="tension-scroll" id="scaleNeckHost"></div>
           </div>
@@ -1656,7 +1931,8 @@
             <option value="-2">2ª voz: 3as abajo</option>
             <option value="-5">2ª voz: 6as abajo</option>
           </select>
-          <button type="button" class="chip-btn" id="btnRollPoly" title="Permitir múltiples notas simultáneas por paso">Polifónico: OFF</button>
+          <button type="button" class="chip-btn" id="btnRollPoly"
+            title="Permitir múltiples notas simultáneas por paso">Polifónico: OFF</button>
           <button type="button" class="chip-btn primary" id="btnGenMelody">✨ Generar melodía</button>
           <button type="button" class="chip-btn primary" id="btnLiveRecMelody">⏺ Grabar (1-2-3-4)</button>
           <button type="button" class="chip-btn" id="btnMicMelody">🎤 Tararear (Mic)</button>
@@ -1679,7 +1955,8 @@
               <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
             </div>
             <div class="inspector-row" style="margin-bottom:10px;">
-              <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7 secciones)</button>
+              <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7
+                secciones)</button>
               <button type="button" class="chip-btn" data-song-template="ballad">Balada Cinematográfica</button>
               <button type="button" class="chip-btn" data-song-template="rock">Rock / Indie</button>
               <button type="button" class="chip-btn" data-song-template="jazz_aaba">Jazz Standard (AABA)</button>
@@ -1699,7 +1976,8 @@
                 <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
               </label>
               <button type="button" class="chip-btn primary" id="btnModulateSection">⇄ Modular</button>
-              <select id="sectionPedalSelect" class="slash-select" title="Nota pedal fija en el bajo para esta sección"></select>
+              <select id="sectionPedalSelect" class="slash-select"
+                title="Nota pedal fija en el bajo para esta sección"></select>
             </div>
           </div>
 
@@ -1714,7 +1992,8 @@
 
         <div class="inst-box" style="margin-top:14px;">
           <div class="inst-box-head">
-            <h3>Editor de Batería (16 pasos) · <span id="drumSectionLabel" style="color:var(--primary);">Sección 1</span></h3>
+            <h3>Editor de Batería (16 pasos) · <span id="drumSectionLabel" style="color:var(--primary);">Sección
+                1</span></h3>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
               <label style="font-size:0.8rem; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
                 <input type="checkbox" id="chkSectionDrumFill" checked /> Fill automático al cambiar sección
@@ -1737,7 +2016,8 @@
       <div class="studio-tabs" role="tablist">
         <button type="button" class="studio-tab active" data-tab="paneSheet" role="tab">📄 Partitura y MusicXML</button>
         <button type="button" class="studio-tab" data-tab="paneLyrics" role="tab">📝 Letra y Cifrado (ChordPro)</button>
-        <button type="button" class="studio-tab" data-tab="paneMidiProjects" role="tab">🎛️ MIDI USB y Proyectos</button>
+        <button type="button" class="studio-tab" data-tab="paneMidiProjects" role="tab">🎛️ MIDI USB y
+          Proyectos</button>
       </div>
 
       <!-- TAB 2C: Partitura Vectorial y Exportar MusicXML -->
@@ -1746,7 +2026,8 @@
           <div class="inst-box-head">
             <h3>Partitura Multi-Instrumento</h3>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <select id="sheetPartSelect" class="slash-select" title="Seleccionar instrumento o partitura general" aria-label="Parte de partitura">
+              <select id="sheetPartSelect" class="slash-select" title="Seleccionar instrumento o partitura general"
+                aria-label="Parte de partitura">
                 <option value="all" selected>Partitura General (Todos)</option>
                 <option value="melody">Solo Melodía (+ 2ª voz)</option>
                 <option value="chords">Solo Acordes / Piano (Sol)</option>
@@ -1771,7 +2052,8 @@
               <h3>Letra de: <span id="lyricsSectionLabel" style="color:var(--primary);">Sección 1</span></h3>
               <button type="button" class="chip-btn" id="btnInsertChordsLyrics">+ Insertar acordes de sección</button>
             </div>
-            <textarea id="lyricsTextarea" class="lyrics-textarea" placeholder="Escribe letra con acordes entre corchetes, ej:&#10;[Do]Cuando sale el [Sol]sol sobre la [La m]ciudad&#10;[Fa]suena esta [Re m]melodía..."></textarea>
+            <textarea id="lyricsTextarea" class="lyrics-textarea"
+              placeholder="Escribe letra con acordes entre corchetes, ej:&#10;[Do]Cuando sale el [Sol]sol sobre la [La m]ciudad&#10;[Fa]suena esta [Re m]melodía..."></textarea>
             <div class="lyrics-metrics" id="lyricsMetricsBox"></div>
           </div>
           <div class="lyrics-preview-box">
@@ -1795,7 +2077,8 @@
               <h3>Teclado MIDI USB (Web MIDI API)</h3>
               <button type="button" class="chip-btn primary" id="btnConnectMidi">Conectar MIDI</button>
             </div>
-            <div style="font-size:0.8rem; color:var(--muted);" id="midiStatusText">Desconectado · Pulsa "Conectar MIDI" con tu teclado USB conectado.</div>
+            <div style="font-size:0.8rem; color:var(--muted);" id="midiStatusText">Desconectado · Pulsa "Conectar MIDI"
+              con tu teclado USB conectado.</div>
             <div class="midi-readout">
               <div>
                 <small style="color:var(--muted); display:block; font-size:0.72rem;">Acorde detectado</small>
@@ -1803,7 +2086,8 @@
               </div>
               <button type="button" class="chip-btn" id="btnInsertMidiChord">+ Insertar acorde</button>
             </div>
-            <div style="font-size:0.78rem; color:var(--muted);" id="midiActiveNotes">Toca notas en tu teclado MIDI...</div>
+            <div style="font-size:0.78rem; color:var(--muted);" id="midiActiveNotes">Toca notas en tu teclado MIDI...
+            </div>
             <label style="font-size:0.82rem; display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
               <input type="checkbox" id="chkMidiRecord" /> Grabar acordes MIDI automáticamente en sección activa
             </label>
@@ -1821,7 +2105,8 @@
               </div>
             </div>
             <div class="project-save-row">
-              <input type="text" id="projectNameInput" class="project-name-input" placeholder="Nombre de tu canción (ej. Balada en Do)" maxlength="60" />
+              <input type="text" id="projectNameInput" class="project-name-input"
+                placeholder="Nombre de tu canción (ej. Balada en Do)" maxlength="60" />
               <button type="button" class="primary" id="btnSaveProjectNamed">Guardar proyecto</button>
             </div>
             <div class="project-list" id="projectsList"></div>
@@ -1834,15 +2119,18 @@
             <h3>🎛️ Conexión DAW & Exportar Pistas MIDI Separadas (VST3 / loopMIDI)</h3>
             <button type="button" class="chip-btn primary" id="btnScanMidiOut">🔄 Detectar puertos MIDI Out</button>
           </div>
-          <p class="lab-desc" id="dawBridgeStatus">Envía las 4 pistas en tiempo real a tu DAW (Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería GM) vía loopMIDI / IAC o plugin VST3.</p>
+          <p class="lab-desc" id="dawBridgeStatus">Envía las 4 pistas en tiempo real a tu DAW (Ch1 Acordes · Ch2 Melodía
+            · Ch3 Bajo · Ch10 Batería GM) vía loopMIDI / IAC o plugin VST3.</p>
           <div class="lab-mod-controls" style="margin-bottom:10px;">
             <select id="midiOutSelect" class="slash-select" aria-label="Puerto de salida MIDI hacia DAW">
               <option value="">Sin salidas MIDI (pulsa Detectar)</option>
             </select>
-            <label style="font-size:0.78rem; color:var(--text); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <label
+              style="font-size:0.78rem; color:var(--text); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="checkbox" id="chkMidiOutEnabled" /> Enviar MIDI Out (4 canales)
             </label>
-            <label style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <label
+              style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="checkbox" id="chkMidiOutMuteInternal" /> Silenciar audio interno (solo sonar en DAW)
             </label>
           </div>
@@ -1864,242 +2152,275 @@
       <details class="lab-collapsible" id="labCollapsible">
         <summary class="lab-collapsible-summary">
           <span class="lab-summary-title">🧪 Laboratorio Experimental y Performance</span>
-          <span class="lab-summary-tags">Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído</span>
-          <span class="lab-summary-toggle"><span class="lbl-open">Mostrar ▾</span><span class="lbl-close">Ocultar ▴</span></span>
+          <span class="lab-summary-tags">Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario
+            & Oído</span>
+          <span class="lab-summary-toggle"><span class="lbl-open">Mostrar ▾</span><span class="lbl-close">Ocultar
+              ▴</span></span>
         </summary>
         <div class="lab-collapsible-body">
-      <div class="studio-tabs" role="tablist" aria-label="Laboratorio Creativo Experimental">
-        <button type="button" class="studio-tab active" data-tab="paneLabHarmony" role="tab">🧪 Armonía Experimental</button>
-        <button type="button" class="studio-tab" data-tab="paneLabGroove" role="tab">🥁 Euclidiano & Bajo</button>
-        <button type="button" class="studio-tab" data-tab="paneLabSound" role="tab">🎛️ Kaoss XY, FX & Overdub</button>
-        <button type="button" class="studio-tab" data-tab="paneLabPractice" role="tab">🎸 Jam Vivo, Escenario & Oído</button>
-      </div>
-
-      <!-- TAB LAB 1: Armonía Experimental (Negativa, Mood Morph, Modulación, Curva de Tensión) -->
-      <div class="studio-pane active" id="paneLabHarmony">
-        <div class="lab-grid-2">
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>🪞 Armonía Negativa & Mood Morph</h3>
-              <span style="font-size:0.75rem; color:var(--muted);" id="labSectionTag">Sección 1</span>
-            </div>
-            <p class="lab-desc" id="negHarmAxisInfo">Invierte la sección por el eje Tónica–Quinta (estilo Jacob Collier) o re-armoniza según emoción.</p>
-            <div class="lab-btn-row">
-              <button type="button" class="chip-btn primary" id="btnNegativeHarmony">🪞 Aplicar Armonía Negativa</button>
-            </div>
-            <div class="lab-subhead">Mood Morph (re-armonización instantánea):</div>
-            <div class="lab-btn-row">
-              <button type="button" class="chip-btn" data-mood="neosoul">✨ Neo-Soul / Lo-Fi</button>
-              <button type="button" class="chip-btn" data-mood="cinematic">🎬 Cinemático</button>
-              <button type="button" class="chip-btn" data-mood="jazz">🎷 Jazz Tritonal</button>
-              <button type="button" class="chip-btn" data-mood="gospel">⛪ Gospel (Pasos °)</button>
-            </div>
+          <div class="studio-tabs" role="tablist" aria-label="Laboratorio Creativo Experimental">
+            <button type="button" class="studio-tab active" data-tab="paneLabHarmony" role="tab">🧪 Armonía
+              Experimental</button>
+            <button type="button" class="studio-tab" data-tab="paneLabGroove" role="tab">🥁 Euclidiano & Bajo</button>
+            <button type="button" class="studio-tab" data-tab="paneLabSound" role="tab">🎛️ Kaoss XY, FX &
+              Overdub</button>
+            <button type="button" class="studio-tab" data-tab="paneLabPractice" role="tab">🎸 Jam Vivo, Escenario &
+              Oído</button>
           </div>
 
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>🌉 Puente de Modulación Inteligente</h3>
-            </div>
-            <p class="lab-desc">Genera una transición armónica (acorde pivote o ii–V7 secundario) hacia otra tonalidad.</p>
-            <div class="lab-mod-controls">
-              <select id="modTargetKey" class="slash-select" aria-label="Tonalidad destino"></select>
-              <select id="modStrategy" class="slash-select" aria-label="Estrategia de modulación">
-                <option value="iiV">Cadencia ii–V7 hacia destino</option>
-                <option value="tritone">Sustitución tritonal (♭II7)</option>
-                <option value="pivot">Acorde pivote + Dominante</option>
-                <option value="direct">Subida épica (+1 semitono / +1 tono)</option>
-              </select>
-            </div>
-            <div class="lab-btn-row" style="margin-top:8px;">
-              <label style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" id="chkModCreateChorus" checked /> Crear nueva sección ya modulada
-              </label>
-              <button type="button" class="chip-btn success" id="btnApplyModulation">🌉 Insertar Modulación</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="inst-box" style="margin-top:12px;">
-          <div class="inst-box-head">
-            <h3>📈 Curva de Tensión Armónica</h3>
-            <span style="font-size:0.75rem; color:var(--muted);" id="tensionSummary">Reposo ↔ Tensión por compás</span>
-          </div>
-          <div class="tension-wrap" id="labTensionCurveHost"></div>
-        </div>
-      </div>
-
-      <!-- TAB LAB 2: Secuenciador Euclidiano + Walking Bass Inteligente -->
-      <div class="studio-pane" id="paneLabGroove">
-        <div class="lab-grid-2">
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>⭕ Ritmos Euclidianos E(k, n)</h3>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="chip-btn" id="btnEucPreview">▶ Probar</button>
-                <button type="button" class="chip-btn primary" id="btnEucApply">✓ Aplicar a Batería</button>
+          <!-- TAB LAB 1: Armonía Experimental (Negativa, Mood Morph, Modulación, Curva de Tensión) -->
+          <div class="studio-pane active" id="paneLabHarmony">
+            <div class="lab-grid-2">
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>🪞 Armonía Negativa & Mood Morph</h3>
+                  <span style="font-size:0.75rem; color:var(--muted);" id="labSectionTag">Sección 1</span>
+                </div>
+                <p class="lab-desc" id="negHarmAxisInfo">Invierte la sección por el eje Tónica–Quinta (estilo Jacob
+                  Collier) o re-armoniza según emoción.</p>
+                <div class="lab-btn-row">
+                  <button type="button" class="chip-btn primary" id="btnNegativeHarmony">🪞 Aplicar Armonía
+                    Negativa</button>
+                </div>
+                <div class="lab-subhead">Mood Morph (re-armonización instantánea):</div>
+                <div class="lab-btn-row">
+                  <button type="button" class="chip-btn" data-mood="neosoul">✨ Neo-Soul / Lo-Fi</button>
+                  <button type="button" class="chip-btn" data-mood="cinematic">🎬 Cinemático</button>
+                  <button type="button" class="chip-btn" data-mood="jazz">🎷 Jazz Tritonal</button>
+                  <button type="button" class="chip-btn" data-mood="gospel">⛪ Gospel (Pasos °)</button>
+                </div>
               </div>
-            </div>
-            <div class="euc-layout">
-              <div id="eucWheelHost" class="euc-wheel-host"></div>
-              <div class="euc-controls">
-                <div class="euc-row">
-                  <span class="euc-tag kick">Bombo</span>
-                  <label>k: <input type="range" id="eucKickK" min="0" max="16" value="5" /><b id="eucKickKVal">5</b></label>
-                  <label>rot: <input type="range" id="eucKickR" min="0" max="15" value="0" /><b id="eucKickRVal">0</b></label>
+
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>🌉 Puente de Modulación Inteligente</h3>
                 </div>
-                <div class="euc-row">
-                  <span class="euc-tag snare">Caja</span>
-                  <label>k: <input type="range" id="eucSnareK" min="0" max="16" value="2" /><b id="eucSnareKVal">2</b></label>
-                  <label>rot: <input type="range" id="eucSnareR" min="0" max="15" value="4" /><b id="eucSnareRVal">4</b></label>
+                <p class="lab-desc">Genera una transición armónica (acorde pivote o ii–V7 secundario) hacia otra
+                  tonalidad.</p>
+                <div class="lab-mod-controls">
+                  <select id="modTargetKey" class="slash-select" aria-label="Tonalidad destino"></select>
+                  <select id="modStrategy" class="slash-select" aria-label="Estrategia de modulación">
+                    <option value="iiV">Cadencia ii–V7 hacia destino</option>
+                    <option value="tritone">Sustitución tritonal (♭II7)</option>
+                    <option value="pivot">Acorde pivote + Dominante</option>
+                    <option value="direct">Subida épica (+1 semitono / +1 tono)</option>
+                  </select>
                 </div>
-                <div class="euc-row">
-                  <span class="euc-tag hat">Hi-Hat</span>
-                  <label>k: <input type="range" id="eucHatK" min="0" max="16" value="7" /><b id="eucHatKVal">7</b></label>
-                  <label>rot: <input type="range" id="eucHatR" min="0" max="15" value="0" /><b id="eucHatRVal">0</b></label>
-                </div>
-                <div class="lab-btn-row" style="margin-top:6px;">
-                  <button type="button" class="chip-btn" data-euc-preset="tresillo">Tresillo</button>
-                  <button type="button" class="chip-btn" data-euc-preset="bossa">Bossa</button>
-                  <button type="button" class="chip-btn" data-euc-preset="afro">Afrobeat</button>
-                  <button type="button" class="chip-btn" data-euc-preset="cinquillo">Cinquillo</button>
-                  <button type="button" class="chip-btn" data-euc-preset="math">Math-Rock</button>
+                <div class="lab-btn-row" style="margin-top:8px;">
+                  <label
+                    style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                    <input type="checkbox" id="chkModCreateChorus" checked /> Crear nueva sección ya modulada
+                  </label>
+                  <button type="button" class="chip-btn success" id="btnApplyModulation">🌉 Insertar Modulación</button>
                 </div>
               </div>
             </div>
+
+            <div class="inst-box" style="margin-top:12px;">
+              <div class="inst-box-head">
+                <h3>📈 Curva de Tensión Armónica</h3>
+                <span style="font-size:0.75rem; color:var(--muted);" id="tensionSummary">Reposo ↔ Tensión por
+                  compás</span>
+              </div>
+              <div class="tension-wrap" id="labTensionCurveHost"></div>
+            </div>
           </div>
 
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>🎸 Líneas de Bajo Inteligentes</h3>
-              <span style="font-size:0.75rem; color:var(--muted);" id="bassStyleSectionLbl">Sección 1</span>
-            </div>
-            <p class="lab-desc">Genera bajos musicales con notas de paso cromáticas hacia el siguiente acorde (suena en vivo y se escribe en la partitura de Clave de Fa).</p>
-            <div class="lab-mod-controls">
-              <select id="sectionBassStyleSelect" class="slash-select" aria-label="Estilo de línea de bajo">
-                <option value="style">Según estilo rítmico</option>
-                <option value="walking">Walking Bass (Jazz cromático)</option>
-                <option value="arpeggio">Arpegio en corcheas (1-3-5-8)</option>
-                <option value="slap">Slap / Funk Octavas</option>
-                <option value="reggae">Reggae / Dub Sincopado</option>
-              </select>
-              <button type="button" class="chip-btn" id="btnPreviewBassLine">▶ Escuchar bajo</button>
-            </div>
-            <div class="lab-bass-preview" id="bassLinePreviewText"></div>
-          </div>
-        </div>
-      </div>
+          <!-- TAB LAB 2: Secuenciador Euclidiano + Walking Bass Inteligente -->
+          <div class="studio-pane" id="paneLabGroove">
+            <div class="lab-grid-2">
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>⭕ Ritmos Euclidianos E(k, n)</h3>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="chip-btn" id="btnEucPreview">▶ Probar</button>
+                    <button type="button" class="chip-btn primary" id="btnEucApply">✓ Aplicar a Batería</button>
+                  </div>
+                </div>
+                <div class="euc-layout">
+                  <div id="eucWheelHost" class="euc-wheel-host"></div>
+                  <div class="euc-controls">
+                    <div class="euc-row">
+                      <span class="euc-tag kick">Bombo</span>
+                      <label>k: <input type="range" id="eucKickK" min="0" max="16" value="5" /><b
+                          id="eucKickKVal">5</b></label>
+                      <label>rot: <input type="range" id="eucKickR" min="0" max="15" value="0" /><b
+                          id="eucKickRVal">0</b></label>
+                    </div>
+                    <div class="euc-row">
+                      <span class="euc-tag snare">Caja</span>
+                      <label>k: <input type="range" id="eucSnareK" min="0" max="16" value="2" /><b
+                          id="eucSnareKVal">2</b></label>
+                      <label>rot: <input type="range" id="eucSnareR" min="0" max="15" value="4" /><b
+                          id="eucSnareRVal">4</b></label>
+                    </div>
+                    <div class="euc-row">
+                      <span class="euc-tag hat">Hi-Hat</span>
+                      <label>k: <input type="range" id="eucHatK" min="0" max="16" value="7" /><b
+                          id="eucHatKVal">7</b></label>
+                      <label>rot: <input type="range" id="eucHatR" min="0" max="15" value="0" /><b
+                          id="eucHatRVal">0</b></label>
+                    </div>
+                    <div class="lab-btn-row" style="margin-top:6px;">
+                      <button type="button" class="chip-btn" data-euc-preset="tresillo">Tresillo</button>
+                      <button type="button" class="chip-btn" data-euc-preset="bossa">Bossa</button>
+                      <button type="button" class="chip-btn" data-euc-preset="afro">Afrobeat</button>
+                      <button type="button" class="chip-btn" data-euc-preset="cinquillo">Cinquillo</button>
+                      <button type="button" class="chip-btn" data-euc-preset="math">Math-Rock</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-      <!-- TAB LAB 3: Kaoss Pad XY, Estética Master FX y Grabación Overdub -->
-      <div class="studio-pane" id="paneLabSound">
-        <div class="lab-grid-3">
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>🎚️ Kaoss Pad XY en Vivo</h3>
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <select id="kaossModeSelect" class="slash-select" title="Modo del Kaoss Pad" aria-label="Modo Kaoss Pad">
-                  <option value="synth" selected>🎹 Sintetizador (Escala)</option>
-                  <option value="fx">🎛️ Filtro Master FX</option>
-                </select>
-                <label style="font-size:0.74rem; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-                  <input type="checkbox" id="chkKaossHold" /> Hold
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>🎸 Líneas de Bajo Inteligentes</h3>
+                  <span style="font-size:0.75rem; color:var(--muted);" id="bassStyleSectionLbl">Sección 1</span>
+                </div>
+                <p class="lab-desc">Genera bajos musicales con notas de paso cromáticas hacia el siguiente acorde (suena
+                  en vivo y se escribe en la partitura de Clave de Fa).</p>
+                <div class="lab-mod-controls">
+                  <select id="sectionBassStyleSelect" class="slash-select" aria-label="Estilo de línea de bajo">
+                    <option value="style">Según estilo rítmico</option>
+                    <option value="walking">Walking Bass (Jazz cromático)</option>
+                    <option value="arpeggio">Arpegio en corcheas (1-3-5-8)</option>
+                    <option value="slap">Slap / Funk Octavas</option>
+                    <option value="reggae">Reggae / Dub Sincopado</option>
+                  </select>
+                  <button type="button" class="chip-btn" id="btnPreviewBassLine">▶ Escuchar bajo</button>
+                </div>
+                <div class="lab-bass-preview" id="bassLinePreviewText"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB LAB 3: Kaoss Pad XY, Estética Master FX y Grabación Overdub -->
+          <div class="studio-pane" id="paneLabSound">
+            <div class="lab-grid-3">
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>🎚️ Kaoss Pad XY en Vivo</h3>
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <select id="kaossModeSelect" class="slash-select" title="Modo del Kaoss Pad"
+                      aria-label="Modo Kaoss Pad">
+                      <option value="synth" selected>🎹 Sintetizador (Escala)</option>
+                      <option value="fx">🎛️ Filtro Master FX</option>
+                    </select>
+                    <label
+                      style="font-size:0.74rem; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                      <input type="checkbox" id="chkKaossHold" /> Hold
+                    </label>
+                    <button type="button" class="chip-btn" id="btnKaossReset">Reset</button>
+                  </div>
+                </div>
+                <div class="kaoss-pad" id="kaossPad"
+                  title="Toca y arrastra para tocar el Sintetizador en escala o modular FX">
+                  <div class="kaoss-axis-x" id="kaossAxisX">◀ Nota en Escala ▶</div>
+                  <div class="kaoss-axis-y" id="kaossAxisY">Brillo / Filtro ▲</div>
+                  <div class="kaoss-cross-v"></div>
+                  <div class="kaoss-cross-h"></div>
+                  <div class="kaoss-puck" id="kaossPuck"></div>
+                </div>
+                <div class="kaoss-readout" id="kaossReadout">Toca o arrastra sobre el pad para tocar en la escala activa
+                </div>
+              </div>
+
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>✨ Estética Sonora (Master FX)</h3>
+                </div>
+                <p class="lab-desc">Cambia el carácter maestro de toda la mezcla en tiempo real (EQ, saturación, sala y
+                  vinilo).</p>
+                <div class="aesthetic-list" id="aestheticPresetList">
+                  <button type="button" class="aesthetic-btn active" data-aes="studio"><strong>Estudio
+                      HD</strong><small>Limpio y balanceado</small></button>
+                  <button type="button" class="aesthetic-btn" data-aes="lofi"><strong>Lo-Fi Vinilo</strong><small>Cinta
+                      cálida + crépito</small></button>
+                  <button type="button" class="aesthetic-btn" data-aes="ambient"><strong>Ambient
+                      Catedral</strong><small>Reverb amplio + aire</small></button>
+                  <button type="button" class="aesthetic-btn" data-aes="synthwave"><strong>Synthwave
+                      80s</strong><small>Chorus ancho + pegada</small></button>
+                  <button type="button" class="aesthetic-btn" data-aes="chiptune"><strong>Chiptune
+                      8-bit</strong><small>Crujiente retro</small></button>
+                </div>
+              </div>
+
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>🎙️ Grabación Overdub (Voz / Guitarra)</h3>
+                </div>
+                <p class="lab-desc">Graba tu micrófono sincronizado sobre la progresión. Se reproduce en bucle y se
+                  incluye al exportar WAV/MP3.</p>
+                <div class="lab-btn-row">
+                  <button type="button" class="chip-btn danger" id="btnOverdubRec">⏺ Grabar sobre pista</button>
+                  <button type="button" class="chip-btn" id="btnOverdubMute" disabled>🔊 Activa</button>
+                  <button type="button" class="chip-btn" id="btnOverdubClear" disabled>🗑 Borrar</button>
+                </div>
+                <canvas id="overdubWaveCanvas" class="overdub-wave" width="320" height="58"></canvas>
+                <div class="overdub-vol-row">
+                  <span style="font-size:0.76rem; color:var(--muted);">Volumen toma:</span>
+                  <input type="range" id="overdubVolSlider" min="0" max="150" value="85" />
+                  <span id="overdubStatusText" style="font-size:0.75rem; color:var(--muted);">Sin grabación</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB LAB 4: Modo Improvisación en Vivo, Escenario y Entrenador de Oído -->
+          <div class="studio-pane" id="paneLabPractice">
+            <div class="lab-grid-2">
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>🎸 Modo Improvisación & Escenario</h3>
+                </div>
+                <label class="jam-toggle-row">
+                  <input type="checkbox" id="chkLiveJamGuide" checked />
+                  <span><strong>Guía de Notas en Vivo</strong>: resalta en Piano y Mástil de Guitarra las notas guía del
+                    acorde actual al reproducir.</span>
                 </label>
-                <button type="button" class="chip-btn" id="btnKaossReset">Reset</button>
+                <div class="jam-legend">
+                  <span><i class="dot" style="background:#f59e0b;"></i> 1ª Tónica</span>
+                  <span><i class="dot" style="background:#10b981;"></i> 3ª Guía</span>
+                  <span><i class="dot" style="background:#38bdf8;"></i> 5ª Estable</span>
+                  <span><i class="dot" style="background:#a78bfa;"></i> 7ª / Color</span>
+                </div>
+                <div class="jam-live-banner" id="jamLiveBanner">Pulsa ▶ Play para seguir las notas guía compás a compás.
+                </div>
+                <div
+                  style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span style="font-size:0.8rem; color:var(--muted);">Vista limpia gigante con letra, acordes y
+                    auto-scroll al BPM:</span>
+                  <button type="button" class="chip-btn primary" id="btnOpenStageMode">🎤 Abrir Modo Escenario</button>
+                </div>
+              </div>
+
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>👂 Entrenador de Oído (Ear Training)</h3>
+                  <span class="ear-score-pill" id="earScorePill">Racha: 0 · 0/0</span>
+                </div>
+                <div class="lab-mod-controls">
+                  <select id="earModeSelect" class="slash-select" aria-label="Modo de entrenamiento auditivo">
+                    <option value="degrees">Grados diatónicos (en tonalidad del Círculo)</option>
+                    <option value="qualities">Calidad de acorde (Mayor, m, 7, maj7, dim, aug)</option>
+                    <option value="intervals">Intervalos melódicos (2ªm a 8ªJ)</option>
+                  </select>
+                  <button type="button" class="chip-btn primary" id="btnEarNew">▶ Nuevo reto</button>
+                  <button type="button" class="chip-btn" id="btnEarReplay" disabled>↻ Repetir</button>
+                </div>
+                <div class="ear-feedback" id="earFeedback">Pulsa "▶ Nuevo reto" para empezar a entrenar tu oído.</div>
+                <div class="ear-options" id="earOptionsHost"></div>
               </div>
             </div>
-            <div class="kaoss-pad" id="kaossPad" title="Toca y arrastra para tocar el Sintetizador en escala o modular FX">
-              <div class="kaoss-axis-x" id="kaossAxisX">◀ Nota en Escala ▶</div>
-              <div class="kaoss-axis-y" id="kaossAxisY">Brillo / Filtro ▲</div>
-              <div class="kaoss-cross-v"></div>
-              <div class="kaoss-cross-h"></div>
-              <div class="kaoss-puck" id="kaossPuck"></div>
-            </div>
-            <div class="kaoss-readout" id="kaossReadout">Toca o arrastra sobre el pad para tocar en la escala activa</div>
           </div>
-
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>✨ Estética Sonora (Master FX)</h3>
-            </div>
-            <p class="lab-desc">Cambia el carácter maestro de toda la mezcla en tiempo real (EQ, saturación, sala y vinilo).</p>
-            <div class="aesthetic-list" id="aestheticPresetList">
-              <button type="button" class="aesthetic-btn active" data-aes="studio"><strong>Estudio HD</strong><small>Limpio y balanceado</small></button>
-              <button type="button" class="aesthetic-btn" data-aes="lofi"><strong>Lo-Fi Vinilo</strong><small>Cinta cálida + crépito</small></button>
-              <button type="button" class="aesthetic-btn" data-aes="ambient"><strong>Ambient Catedral</strong><small>Reverb amplio + aire</small></button>
-              <button type="button" class="aesthetic-btn" data-aes="synthwave"><strong>Synthwave 80s</strong><small>Chorus ancho + pegada</small></button>
-              <button type="button" class="aesthetic-btn" data-aes="chiptune"><strong>Chiptune 8-bit</strong><small>Crujiente retro</small></button>
-            </div>
-          </div>
-
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>🎙️ Grabación Overdub (Voz / Guitarra)</h3>
-            </div>
-            <p class="lab-desc">Graba tu micrófono sincronizado sobre la progresión. Se reproduce en bucle y se incluye al exportar WAV/MP3.</p>
-            <div class="lab-btn-row">
-              <button type="button" class="chip-btn danger" id="btnOverdubRec">⏺ Grabar sobre pista</button>
-              <button type="button" class="chip-btn" id="btnOverdubMute" disabled>🔊 Activa</button>
-              <button type="button" class="chip-btn" id="btnOverdubClear" disabled>🗑 Borrar</button>
-            </div>
-            <canvas id="overdubWaveCanvas" class="overdub-wave" width="320" height="58"></canvas>
-            <div class="overdub-vol-row">
-              <span style="font-size:0.76rem; color:var(--muted);">Volumen toma:</span>
-              <input type="range" id="overdubVolSlider" min="0" max="150" value="85" />
-              <span id="overdubStatusText" style="font-size:0.75rem; color:var(--muted);">Sin grabación</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB LAB 4: Modo Improvisación en Vivo, Escenario y Entrenador de Oído -->
-      <div class="studio-pane" id="paneLabPractice">
-        <div class="lab-grid-2">
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>🎸 Modo Improvisación & Escenario</h3>
-            </div>
-            <label class="jam-toggle-row">
-              <input type="checkbox" id="chkLiveJamGuide" checked />
-              <span><strong>Guía de Notas en Vivo</strong>: resalta en Piano y Mástil de Guitarra las notas guía del acorde actual al reproducir.</span>
-            </label>
-            <div class="jam-legend">
-              <span><i class="dot" style="background:#f59e0b;"></i> 1ª Tónica</span>
-              <span><i class="dot" style="background:#10b981;"></i> 3ª Guía</span>
-              <span><i class="dot" style="background:#38bdf8;"></i> 5ª Estable</span>
-              <span><i class="dot" style="background:#a78bfa;"></i> 7ª / Color</span>
-            </div>
-            <div class="jam-live-banner" id="jamLiveBanner">Pulsa ▶ Play para seguir las notas guía compás a compás.</div>
-            <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-              <span style="font-size:0.8rem; color:var(--muted);">Vista limpia gigante con letra, acordes y auto-scroll al BPM:</span>
-              <button type="button" class="chip-btn primary" id="btnOpenStageMode">🎤 Abrir Modo Escenario</button>
-            </div>
-          </div>
-
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>👂 Entrenador de Oído (Ear Training)</h3>
-              <span class="ear-score-pill" id="earScorePill">Racha: 0 · 0/0</span>
-            </div>
-            <div class="lab-mod-controls">
-              <select id="earModeSelect" class="slash-select" aria-label="Modo de entrenamiento auditivo">
-                <option value="degrees">Grados diatónicos (en tonalidad del Círculo)</option>
-                <option value="qualities">Calidad de acorde (Mayor, m, 7, maj7, dim, aug)</option>
-                <option value="intervals">Intervalos melódicos (2ªm a 8ªJ)</option>
-              </select>
-              <button type="button" class="chip-btn primary" id="btnEarNew">▶ Nuevo reto</button>
-              <button type="button" class="chip-btn" id="btnEarReplay" disabled>↻ Repetir</button>
-            </div>
-            <div class="ear-feedback" id="earFeedback">Pulsa "▶ Nuevo reto" para empezar a entrenar tu oído.</div>
-            <div class="ear-options" id="earOptionsHost"></div>
-          </div>
-        </div>
-      </div>
         </div>
       </details>
     </div>
   </section>
 
   <!-- Modal: Modo Escenario / Teleprompter (Pantalla Completa) -->
-  <div class="pro-modal-backdrop stage-backdrop" id="stageModal" role="dialog" aria-modal="true" aria-label="Modo Escenario Teleprompter">
+  <div class="pro-modal-backdrop stage-backdrop" id="stageModal" role="dialog" aria-modal="true"
+    aria-label="Modo Escenario Teleprompter">
     <div class="stage-shell">
       <div class="stage-topbar">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -2108,7 +2429,8 @@
         </div>
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <button type="button" class="chip-btn primary" id="btnStagePlay">▶ Play / Stop</button>
-          <label style="font-size:0.78rem; color:#cbd5e1; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+          <label
+            style="font-size:0.78rem; color:#cbd5e1; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
             <input type="checkbox" id="chkStageAutoScroll" checked /> Auto-scroll
           </label>
           <button type="button" class="chip-btn" id="btnStageFontDown">A-</button>
@@ -2123,14 +2445,18 @@
   <!-- TRANSPORTADOR FLOTANTE SIEMPRE VISIBLE (ESTILO SUNO / UDIO) -->
   <aside class="floating-transport" id="floatingTransport" aria-label="Transportador flotante">
     <div class="floating-transport-inner">
-      <button type="button" class="play--button" id="btnSeqPlay" aria-label="Reproducir o detener progresión" title="Reproducir / Detener (Espacio)">
+      <button type="button" class="play--button" id="btnSeqPlay" aria-label="Reproducir o detener progresión"
+        title="Reproducir / Detener (Espacio)">
         <svg id="seqPlayIcon" version="1.1" viewBox="0 0 20 27" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18.5946 15.842C20.5604 14.5609 20.5533 13.1355 18.5946 12.0024L3.22252 0.67121C1.6291 -0.339215 -0.0431039 0.256214 -0.000135138 2.36367L0.064318 24.6219C0.200386 26.9098 1.49661 27.5341 3.40514 26.4767L18.5946 15.842Z"></path>
+          <path
+            d="M18.5946 15.842C20.5604 14.5609 20.5533 13.1355 18.5946 12.0024L3.22252 0.67121C1.6291 -0.339215 -0.0431039 0.256214 -0.000135138 2.36367L0.064318 24.6219C0.200386 26.9098 1.49661 27.5341 3.40514 26.4767L18.5946 15.842Z">
+          </path>
         </svg>
       </button>
 
       <div class="tempo-group" title="Tempo en BPM (40 - 220)">
-        <input type="text" name="tempo" id="seqTempoInput" maxlength="3" class="tempo" value="100" inputmode="numeric" aria-label="Tempo en BPM" />
+        <input type="text" name="tempo" id="seqTempoInput" maxlength="3" class="tempo" value="100" inputmode="numeric"
+          aria-label="Tempo en BPM" />
         <span>BPM</span>
       </div>
 
@@ -2156,7 +2482,8 @@
 
       <button type="button" class="add-section seq-toolbar-action" id="btnAddSection">+ Añadir sección</button>
       <button type="button" class="chip-btn ft-action-btn" id="btnDupChord" title="Duplicar acorde">Duplicar</button>
-      <button type="button" class="chip-btn danger ft-action-btn" id="btnDelChord" title="Eliminar acorde">Eliminar</button>
+      <button type="button" class="chip-btn danger ft-action-btn" id="btnDelChord"
+        title="Eliminar acorde">Eliminar</button>
 
       <div class="ft-divider" aria-hidden="true"></div>
 
@@ -2172,7 +2499,8 @@
           <li role="menuitem" data-file-action="musicxml">Exportar MusicXML</li>
           <li role="menuitem" data-file-action="stems">Exportar Stems (WAV)</li>
           <li role="menuitem" data-file-action="wav">Descargar WAV (sin pérdida)</li>
-          <li aria-disabled="false" class="mp3-export-download" role="menuitem" data-file-action="mp3"><span>Descargar MP3</span></li>
+          <li aria-disabled="false" class="mp3-export-download" role="menuitem" data-file-action="mp3"><span>Descargar
+              MP3</span></li>
         </ul>
       </nav>
     </div>
@@ -2212,14 +2540,17 @@
   </div>
 
   <!-- Modal: Importar Acordes por Texto -->
-  <div class="pro-modal-backdrop" id="textImportModal" role="dialog" aria-modal="true" aria-label="Importar acordes por texto">
+  <div class="pro-modal-backdrop" id="textImportModal" role="dialog" aria-modal="true"
+    aria-label="Importar acordes por texto">
     <div class="pro-modal">
       <div class="inst-box-head">
         <h3>Importar Progresión por Texto</h3>
         <button type="button" class="chip-btn" data-close-modal="textImportModal">✕</button>
       </div>
       <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
-        Pega acordes en inglés o español con etiquetas de estructura (<code>[Intro]</code>, <code>[Verso]</code>, <code>[Pre-coro]</code>, <code>[Coro]</code>, <code>[Puente]</code>, <code>[Solo]</code>, <code>[Cierre]</code>). Si no incluyes etiquetas, la app organiza la estructura automáticamente.
+        Pega acordes en inglés o español con etiquetas de estructura (<code>[Intro]</code>, <code>[Verso]</code>,
+        <code>[Pre-coro]</code>, <code>[Coro]</code>, <code>[Puente]</code>, <code>[Solo]</code>,
+        <code>[Cierre]</code>). Si no incluyes etiquetas, la app organiza la estructura automáticamente.
       </p>
       <div class="struct-tag-bar" id="structTagBar" aria-label="Insertar etiqueta de estructura">
         <button type="button" class="chip-btn" data-insert-tag="[Intro]">+[Intro]</button>
@@ -2237,9 +2568,12 @@
         <button type="button" class="chip-btn" data-insert-tag="[Cierre]">+[Cierre]</button>
         <button type="button" class="chip-btn" data-insert-tag="[Outro]">+[Outro]</button>
       </div>
-      <textarea id="textImportArea" class="lyrics-textarea" style="min-height:145px;" placeholder="[Intro]&#10;| C | G | Am | F |&#10;&#10;[Verso]&#10;Do  Sol  La m  Fa&#10;Cuando sale el sol sobre la ciudad&#10;&#10;[Pre-coro]&#10;Re m  Fa  Sol&#10;&#10;[Coro x2]&#10;F  G  Em  Am  Dm7  G7  C&#10;&#10;[Puente]&#10;Am  F  C  G&#10;&#10;[Cierre]&#10;F  G  C"></textarea>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">
-        <label style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+      <textarea id="textImportArea" class="lyrics-textarea" style="min-height:145px;"
+        placeholder="[Intro]&#10;| C | G | Am | F |&#10;&#10;[Verso]&#10;Do  Sol  La m  Fa&#10;Cuando sale el sol sobre la ciudad&#10;&#10;[Pre-coro]&#10;Re m  Fa  Sol&#10;&#10;[Coro x2]&#10;F  G  Em  Am  Dm7  G7  C&#10;&#10;[Puente]&#10;Am  F  C  G&#10;&#10;[Cierre]&#10;F  G  C"></textarea>
+      <div
+        style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <label
+          style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
           <input type="checkbox" id="chkAutoStructureImport" checked /> Auto-estructurar si faltan etiquetas
         </label>
         <div style="display:flex; gap:8px;">
@@ -2268,7 +2602,8 @@
         <div><kbd>?</kbd> Abrir / cerrar esta ayuda</div>
       </div>
       <p style="font-size:0.78rem; color:var(--muted); margin-top:12px;">
-        Consejo: haz clic en cualquier compás de la <strong>Partitura</strong> o usa el botón <strong>▶</strong> de cada sección para iniciar desde ese punto exacto. Tus cambios se auto-guardan automáticamente en el navegador.
+        Consejo: haz clic en cualquier compás de la <strong>Partitura</strong> o usa el botón <strong>▶</strong> de cada
+        sección para iniciar desde ese punto exacto. Tus cambios se auto-guardan automáticamente en el navegador.
       </p>
     </div>
   </div>
@@ -2282,115 +2617,115 @@
         majAng: "C", majLat: "Do", minAng: "Am", minLat: "La m",
         root: 0, minRoot: 9, accType: "none", accCount: 0, sigText: "0 alteraciones",
         scaleLat: ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"],
-        scaleAng: ["C",  "D",  "E",  "F",  "G",   "A",  "B"]
+        scaleAng: ["C", "D", "E", "F", "G", "A", "B"]
       },
       {
         majAng: "G", majLat: "Sol", minAng: "Em", minLat: "Mi m",
         root: 7, minRoot: 4, accType: "#", accCount: 1, sigText: "1♯ (Fa♯)",
         scaleLat: ["Sol", "La", "Si", "Do", "Re", "Mi", "Fa♯"],
-        scaleAng: ["G",   "A",  "B",  "C",  "D",  "E",  "F#"]
+        scaleAng: ["G", "A", "B", "C", "D", "E", "F#"]
       },
       {
         majAng: "D", majLat: "Re", minAng: "Bm", minLat: "Si m",
         root: 2, minRoot: 11, accType: "#", accCount: 2, sigText: "2♯ (Fa♯, Do♯)",
         scaleLat: ["Re", "Mi", "Fa♯", "Sol", "La", "Si", "Do♯"],
-        scaleAng: ["D",  "E",  "F#",  "G",   "A",  "B",  "C#"]
+        scaleAng: ["D", "E", "F#", "G", "A", "B", "C#"]
       },
       {
         majAng: "A", majLat: "La", minAng: "F#m", minLat: "Fa♯ m",
         root: 9, minRoot: 6, accType: "#", accCount: 3, sigText: "3♯ (Fa♯, Do♯, Sol♯)",
         scaleLat: ["La", "Si", "Do♯", "Re", "Mi", "Fa♯", "Sol♯"],
-        scaleAng: ["A",  "B",  "C#",  "D",  "E",  "F#",  "G#"]
+        scaleAng: ["A", "B", "C#", "D", "E", "F#", "G#"]
       },
       {
         majAng: "E", majLat: "Mi", minAng: "C#m", minLat: "Do♯ m",
         root: 4, minRoot: 1, accType: "#", accCount: 4, sigText: "4♯ (Fa♯, Do♯, Sol♯, Re♯)",
         scaleLat: ["Mi", "Fa♯", "Sol♯", "La", "Si", "Do♯", "Re♯"],
-        scaleAng: ["E",  "F#",  "G#",   "A",  "B",  "C#",  "D#"]
+        scaleAng: ["E", "F#", "G#", "A", "B", "C#", "D#"]
       },
       {
         majAng: "B", majLat: "Si", minAng: "G#m", minLat: "Sol♯ m",
         root: 11, minRoot: 8, accType: "#", accCount: 5, sigText: "5♯ (Fa♯, Do♯, Sol♯, Re♯, La♯)",
         scaleLat: ["Si", "Do♯", "Re♯", "Mi", "Fa♯", "Sol♯", "La♯"],
-        scaleAng: ["B",  "C#",  "D#",  "E",  "F#",  "G#",   "A#"]
+        scaleAng: ["B", "C#", "D#", "E", "F#", "G#", "A#"]
       },
       {
         // Índice 6: Tritono con soporte dual exacto (Fa# 6# / Solb 6b)
         majAng: "F#/Gb", majLat: "Fa♯/Sol♭", minAng: "D#m/Ebm", minLat: "Re♯m/Mi♭m",
         root: 6, minRoot: 3, accType: "#", accCount: 6, sigText: "6♯ / 6♭",
         scaleLat: ["Fa♯", "Sol♯", "La♯", "Si", "Do♯", "Re♯", "Mi♯"],
-        scaleAng: ["F#",  "G#",   "A#",  "B",  "C#",  "D#",  "E#"],
+        scaleAng: ["F#", "G#", "A#", "B", "C#", "D#", "E#"],
         altAccType: "b",
         altScaleLat: ["Sol♭", "La♭", "Si♭", "Do♭", "Re♭", "Mi♭", "Fa"],
-        altScaleAng: ["Gb",   "Ab",  "Bb",  "Cb",  "Db",  "Eb",  "F"]
+        altScaleAng: ["Gb", "Ab", "Bb", "Cb", "Db", "Eb", "F"]
       },
       {
         majAng: "Db", majLat: "Re♭", minAng: "Bbm", minLat: "Si♭ m",
         root: 1, minRoot: 10, accType: "b", accCount: 5, sigText: "5♭ (Si♭, Mi♭, La♭, Re♭, Sol♭)",
         scaleLat: ["Re♭", "Mi♭", "Fa", "Sol♭", "La♭", "Si♭", "Do"],
-        scaleAng: ["Db",  "Eb",  "F",  "Gb",   "Ab",  "Bb",  "C"]
+        scaleAng: ["Db", "Eb", "F", "Gb", "Ab", "Bb", "C"]
       },
       {
         majAng: "Ab", majLat: "La♭", minAng: "Fm", minLat: "Fa m",
         root: 8, minRoot: 5, accType: "b", accCount: 4, sigText: "4♭ (Si♭, Mi♭, La♭, Re♭)",
         scaleLat: ["La♭", "Si♭", "Do", "Re♭", "Mi♭", "Fa", "Sol"],
-        scaleAng: ["Ab",  "Bb",  "C",  "Db",  "Eb",  "F",  "G"]
+        scaleAng: ["Ab", "Bb", "C", "Db", "Eb", "F", "G"]
       },
       {
         majAng: "Eb", majLat: "Mi♭", minAng: "Cm", minLat: "Do m",
         root: 3, minRoot: 0, accType: "b", accCount: 3, sigText: "3♭ (Si♭, Mi♭, La♭)",
         scaleLat: ["Mi♭", "Fa", "Sol", "La♭", "Si♭", "Do", "Re"],
-        scaleAng: ["Eb",  "F",  "G",   "Ab",  "Bb",  "C",  "D"]
+        scaleAng: ["Eb", "F", "G", "Ab", "Bb", "C", "D"]
       },
       {
         majAng: "Bb", majLat: "Si♭", minAng: "Gm", minLat: "Sol m",
         root: 10, minRoot: 7, accType: "b", accCount: 2, sigText: "2♭ (Si♭, Mi♭)",
         scaleLat: ["Si♭", "Do", "Re", "Mi♭", "Fa", "Sol", "La"],
-        scaleAng: ["Bb",  "C",  "D",  "Eb",  "F",  "G",   "A"]
+        scaleAng: ["Bb", "C", "D", "Eb", "F", "G", "A"]
       },
       {
         majAng: "F", majLat: "Fa", minAng: "Dm", minLat: "Re m",
         root: 5, minRoot: 2, accType: "b", accCount: 1, sigText: "1♭ (Si♭)",
         scaleLat: ["Fa", "Sol", "La", "Si♭", "Do", "Re", "Mi"],
-        scaleAng: ["F",  "G",   "A",  "Bb",  "C",  "D",  "E"]
+        scaleAng: ["F", "G", "A", "Bb", "C", "D", "E"]
       }
     ];
 
     const KEY_SIG_STEPS = {
       treble: { "#": [0, 3, -1, 2, 5, 1, 4], "b": [4, 1, 5, 2, 6, 3, 7] },
-      bass:   { "#": [2, 5, 1, 4, 7, 3, 6],  "b": [6, 3, 7, 4, 8, 5, 9] },
-      alto:   { "#": [1, 4, 0, 3, 6, 2, 5],  "b": [5, 2, 6, 3, 7, 4, 8] },
-      tenor:  { "#": [6, 2, 5, 1, 4, 0, 3],  "b": [3, 0, 4, 1, 5, 2, 6] }
+      bass: { "#": [2, 5, 1, 4, 7, 3, 6], "b": [6, 3, 7, 4, 8, 5, 9] },
+      alto: { "#": [1, 4, 0, 3, 6, 2, 5], "b": [5, 2, 6, 3, 7, 4, 8] },
+      tenor: { "#": [6, 2, 5, 1, 4, 0, 3], "b": [3, 0, 4, 1, 5, 2, 6] }
     };
 
     const CHORD_QUALITIES = [
-      { id: "maj",  label: "Mayor", suffixLat: "",     suffixAng: "",     intervals: [0, 4, 7] },
-      { id: "min",  label: "m",     suffixLat: " m",   suffixAng: "m",    intervals: [0, 3, 7] },
-      { id: "7",    label: "7",     suffixLat: "7",    suffixAng: "7",    intervals: [0, 4, 7, 10] },
-      { id: "maj7", label: "maj7",  suffixLat: "maj7", suffixAng: "maj7", intervals: [0, 4, 7, 11] },
-      { id: "m7",   label: "m7",    suffixLat: "m7",   suffixAng: "m7",   intervals: [0, 3, 7, 10] },
-      { id: "dim",  label: "dim",   suffixLat: "°",    suffixAng: "°",    intervals: [0, 3, 6] },
-      { id: "aug",  label: "aug",   suffixLat: "+",    suffixAng: "+",    intervals: [0, 4, 8] },
-      { id: "sus2", label: "sus2",  suffixLat: "sus2", suffixAng: "sus2", intervals: [0, 2, 7] },
-      { id: "sus4", label: "sus4",  suffixLat: "sus4", suffixAng: "sus4", intervals: [0, 5, 7] },
-      { id: "add9", label: "add9",  suffixLat: "add9", suffixAng: "add9", intervals: [0, 4, 7, 14] },
-      { id: "6",    label: "6",     suffixLat: "6",    suffixAng: "6",    intervals: [0, 4, 7, 9] },
-      { id: "m6",   label: "m6",    suffixLat: "m6",   suffixAng: "m6",   intervals: [0, 3, 7, 9] },
-      { id: "maj9", label: "maj9",  suffixLat: "maj9", suffixAng: "maj9", intervals: [0, 4, 7, 11, 14] },
-      { id: "m9",   label: "m9",    suffixLat: "m9",   suffixAng: "m9",   intervals: [0, 3, 7, 10, 14] },
-      { id: "9",    label: "9",     suffixLat: "9",    suffixAng: "9",    intervals: [0, 4, 7, 10, 14] },
-      { id: "11",   label: "11",    suffixLat: "11",   suffixAng: "11",   intervals: [0, 4, 7, 10, 14, 17] },
-      { id: "13",   label: "13",    suffixLat: "13",   suffixAng: "13",   intervals: [0, 4, 7, 10, 14, 21] },
-      { id: "m7b5", label: "m7♭5",  suffixLat: "ø7",   suffixAng: "m7♭5", intervals: [0, 3, 6, 10] },
-      { id: "7b9",  label: "7♭9",   suffixLat: "7♭9",  suffixAng: "7♭9",  intervals: [0, 4, 7, 10, 13] }
+      { id: "maj", label: "Mayor", suffixLat: "", suffixAng: "", intervals: [0, 4, 7] },
+      { id: "min", label: "m", suffixLat: " m", suffixAng: "m", intervals: [0, 3, 7] },
+      { id: "7", label: "7", suffixLat: "7", suffixAng: "7", intervals: [0, 4, 7, 10] },
+      { id: "maj7", label: "maj7", suffixLat: "maj7", suffixAng: "maj7", intervals: [0, 4, 7, 11] },
+      { id: "m7", label: "m7", suffixLat: "m7", suffixAng: "m7", intervals: [0, 3, 7, 10] },
+      { id: "dim", label: "dim", suffixLat: "°", suffixAng: "°", intervals: [0, 3, 6] },
+      { id: "aug", label: "aug", suffixLat: "+", suffixAng: "+", intervals: [0, 4, 8] },
+      { id: "sus2", label: "sus2", suffixLat: "sus2", suffixAng: "sus2", intervals: [0, 2, 7] },
+      { id: "sus4", label: "sus4", suffixLat: "sus4", suffixAng: "sus4", intervals: [0, 5, 7] },
+      { id: "add9", label: "add9", suffixLat: "add9", suffixAng: "add9", intervals: [0, 4, 7, 14] },
+      { id: "6", label: "6", suffixLat: "6", suffixAng: "6", intervals: [0, 4, 7, 9] },
+      { id: "m6", label: "m6", suffixLat: "m6", suffixAng: "m6", intervals: [0, 3, 7, 9] },
+      { id: "maj9", label: "maj9", suffixLat: "maj9", suffixAng: "maj9", intervals: [0, 4, 7, 11, 14] },
+      { id: "m9", label: "m9", suffixLat: "m9", suffixAng: "m9", intervals: [0, 3, 7, 10, 14] },
+      { id: "9", label: "9", suffixLat: "9", suffixAng: "9", intervals: [0, 4, 7, 10, 14] },
+      { id: "11", label: "11", suffixLat: "11", suffixAng: "11", intervals: [0, 4, 7, 10, 14, 17] },
+      { id: "13", label: "13", suffixLat: "13", suffixAng: "13", intervals: [0, 4, 7, 10, 14, 21] },
+      { id: "m7b5", label: "m7♭5", suffixLat: "ø7", suffixAng: "m7♭5", intervals: [0, 3, 6, 10] },
+      { id: "7b9", label: "7♭9", suffixLat: "7♭9", suffixAng: "7♭9", intervals: [0, 4, 7, 10, 13] }
     ];
 
     const SECTION_TITLE_PRESETS = ["Intro", "Introducción", "Verso", "Pre-coro", "Pre-estribillo", "Coro", "Estribillo", "Post-coro", "Puente", "Solo", "Interludio", "Instrumental", "Cierre", "Outro"];
 
     const NOTES_SHARP_LAT = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
-    const NOTES_FLAT_LAT  = ["Do", "Re♭", "Re", "Mi♭", "Mi", "Fa", "Sol♭", "Sol", "La♭", "La", "Si♭", "Si"];
-    const NOTES_SHARP_ANG = ["C",  "C#",  "D",  "D#",  "E",  "F",  "F#",  "G",   "G#",   "A",  "A#",  "B"];
-    const NOTES_FLAT_ANG  = ["C",  "Db",  "D",  "Eb",  "E",  "F",  "Gb",  "G",   "Ab",   "A",  "Bb",  "B"];
+    const NOTES_FLAT_LAT = ["Do", "Re♭", "Re", "Mi♭", "Mi", "Fa", "Sol♭", "Sol", "La♭", "La", "Si♭", "Si"];
+    const NOTES_SHARP_ANG = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const NOTES_FLAT_ANG = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
     let nextSectionUid = 2;
     function createDefaultSections() {
@@ -2842,13 +3177,13 @@
       if (!state.isMinorCenter) {
         const offsets = [0, 2, 4, 5, 7, 9, 11];
         const defs = [
-          { deg: "I",    degName: "Tónica",         scaleIdx: 0, quality: "maj", circleIdx: i,          ring: "outer" },
-          { deg: "ii",   degName: "Supertónica",    scaleIdx: 1, quality: "min", circleIdx: mod12(i-1), ring: "inner" },
-          { deg: "iii",  degName: "Mediante",       scaleIdx: 2, quality: "min", circleIdx: mod12(i+1), ring: "inner" },
-          { deg: "IV",   degName: "Subdominante",   scaleIdx: 3, quality: "maj", circleIdx: mod12(i-1), ring: "outer" },
-          { deg: "V",    degName: "Dominante",      scaleIdx: 4, quality: "maj", circleIdx: mod12(i+1), ring: "outer" },
-          { deg: "vi",   degName: "Superdominante", scaleIdx: 5, quality: "min", circleIdx: i,          ring: "inner" },
-          { deg: "vii°", degName: "Sensible",       scaleIdx: 6, quality: "dim", circleIdx: mod12(i+5), ring: "dim"   }
+          { deg: "I", degName: "Tónica", scaleIdx: 0, quality: "maj", circleIdx: i, ring: "outer" },
+          { deg: "ii", degName: "Supertónica", scaleIdx: 1, quality: "min", circleIdx: mod12(i - 1), ring: "inner" },
+          { deg: "iii", degName: "Mediante", scaleIdx: 2, quality: "min", circleIdx: mod12(i + 1), ring: "inner" },
+          { deg: "IV", degName: "Subdominante", scaleIdx: 3, quality: "maj", circleIdx: mod12(i - 1), ring: "outer" },
+          { deg: "V", degName: "Dominante", scaleIdx: 4, quality: "maj", circleIdx: mod12(i + 1), ring: "outer" },
+          { deg: "vi", degName: "Superdominante", scaleIdx: 5, quality: "min", circleIdx: i, ring: "inner" },
+          { deg: "vii°", degName: "Sensible", scaleIdx: 6, quality: "dim", circleIdx: mod12(i + 5), ring: "dim" }
         ];
         return defs.map(d => ({
           ...d,
@@ -2859,13 +3194,13 @@
         // Relativa menor empieza en el grado 6 (índice 5) de la escala mayor
         const offsets = [0, 2, 3, 5, 7, 8, 10];
         const defs = [
-          { deg: "i",    degName: "Tónica",           scaleIdx: 5, offIdx: 0, quality: "min", circleIdx: i,          ring: "inner" },
-          { deg: "ii°",  degName: "Supertónica",      scaleIdx: 6, offIdx: 1, quality: "dim", circleIdx: mod12(i+5), ring: "dim"   },
-          { deg: "III",  degName: "Mediante (bIII)",  scaleIdx: 0, offIdx: 2, quality: "maj", circleIdx: i,          ring: "outer" },
-          { deg: "iv",   degName: "Subdominante",     scaleIdx: 1, offIdx: 3, quality: "min", circleIdx: mod12(i-1), ring: "inner" },
-          { deg: "v",    degName: "Dominante menor",  scaleIdx: 2, offIdx: 4, quality: "min", circleIdx: mod12(i+1), ring: "inner" },
-          { deg: "VI",   degName: "Superdominante",   scaleIdx: 3, offIdx: 5, quality: "maj", circleIdx: mod12(i-1), ring: "outer" },
-          { deg: "VII",  degName: "Subtónica (bVII)", scaleIdx: 4, offIdx: 6, quality: "maj", circleIdx: mod12(i+1), ring: "outer" }
+          { deg: "i", degName: "Tónica", scaleIdx: 5, offIdx: 0, quality: "min", circleIdx: i, ring: "inner" },
+          { deg: "ii°", degName: "Supertónica", scaleIdx: 6, offIdx: 1, quality: "dim", circleIdx: mod12(i + 5), ring: "dim" },
+          { deg: "III", degName: "Mediante (bIII)", scaleIdx: 0, offIdx: 2, quality: "maj", circleIdx: i, ring: "outer" },
+          { deg: "iv", degName: "Subdominante", scaleIdx: 1, offIdx: 3, quality: "min", circleIdx: mod12(i - 1), ring: "inner" },
+          { deg: "v", degName: "Dominante menor", scaleIdx: 2, offIdx: 4, quality: "min", circleIdx: mod12(i + 1), ring: "inner" },
+          { deg: "VI", degName: "Superdominante", scaleIdx: 3, offIdx: 5, quality: "maj", circleIdx: mod12(i - 1), ring: "outer" },
+          { deg: "VII", degName: "Subtónica (bVII)", scaleIdx: 4, offIdx: 6, quality: "maj", circleIdx: mod12(i + 1), ring: "outer" }
         ];
         return defs.map(d => ({
           ...d,
@@ -3016,13 +3351,24 @@
       svg.innerHTML = "";
 
       // Si se ocultan armaduras, ampliamos el zoom del viewBox para que el círculo ocupe TODO el espacio
-      svg.setAttribute("viewBox", state.showStaffs ? "0 0 720 720" : "88 88 544 544");
+      svg.setAttribute("viewBox", state.showStaffs ? "0 0 720 720" : "97 97 526 526");
 
       const cx = 360, cy = 360;
       const rCenter = 74;
       const rInnerEnd = 162;
       const rOuterEnd = 256;
       const rStaff = 308;
+
+      // Borde exterior oscuro exacto de 5px alrededor del círculo de quintas
+      const outerRim = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      outerRim.setAttribute("cx", cx);
+      outerRim.setAttribute("cy", cy);
+      outerRim.setAttribute("r", String(rOuterEnd + 5));
+      outerRim.setAttribute("fill", "#0b0d13");
+      outerRim.setAttribute("stroke", "rgba(255, 255, 255, 0.12)");
+      outerRim.setAttribute("stroke-width", "1.2");
+      svg.appendChild(outerRim);
+
       const diatonic = getDiatonicChords();
 
       CIRCLE_DATA.forEach((item, idx) => {
@@ -3033,7 +3379,7 @@
         const isSelected = idx === state.selectedIndex;
         const outerMatch = diatonic.find(c => c.ring === "outer" && c.circleIdx === idx);
         const innerMatch = diatonic.find(c => c.ring === "inner" && c.circleIdx === idx);
-        const dimMatch   = diatonic.find(c => c.ring === "dim"   && c.circleIdx === idx);
+        const dimMatch = diatonic.find(c => c.ring === "dim" && c.circleIdx === idx);
 
         // --- SECTOR EXTERIOR (MAYOR) ---
         let outerFill = "#1e293b";
@@ -3229,7 +3575,7 @@
       const majTonic = majScale[0];
       const minTonic = majScale[5];
 
-      const currentName  = state.isMinorCenter ? `${minTonic} menor` : `${majTonic} mayor`;
+      const currentName = state.isMinorCenter ? `${minTonic} menor` : `${majTonic} mayor`;
       const relativeName = state.isMinorCenter ? `${majTonic} mayor` : `${minTonic} menor`;
       const parallelName = state.isMinorCenter ? `${minTonic} mayor` : `${majTonic} menor`;
 
@@ -3279,6 +3625,10 @@
         });
         tbody.appendChild(tr);
       });
+      if (window.StudioPoly3D) {
+        const keyTxt = document.getElementById("relCurrent")?.textContent || "";
+        window.StudioPoly3D.syncChords(tableChords, keyTxt);
+      }
     }
 
     // ========================================================
@@ -3365,7 +3715,7 @@
       cellEl.classList.add("resizing");
       cellEl.setAttribute("draggable", "false");
       if (e.currentTarget && e.currentTarget.setPointerCapture) {
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { }
       }
 
       const onMove = (ev) => {
@@ -3562,8 +3912,8 @@
         muteGroup.className = "section-mute-group";
         [
           ["chords", "🎹", "Silenciar/activar Acordes"],
-          ["bass",   "🎸", "Silenciar/activar Bajo"],
-          ["drums",  "🥁", "Silenciar/activar Batería"],
+          ["bass", "🎸", "Silenciar/activar Bajo"],
+          ["drums", "🥁", "Silenciar/activar Batería"],
           ["melody", "🎼", "Silenciar/activar Melodía"]
         ].forEach(([mKey, icon, tip]) => {
           const mb = document.createElement("button");
@@ -3761,7 +4111,7 @@
             dragState = { secIdx, chordIdx };
             li.classList.add("dragging");
             ev.dataTransfer.effectAllowed = "move";
-            try { ev.dataTransfer.setData("text/plain", `${secIdx}:${chordIdx}`); } catch (_) {}
+            try { ev.dataTransfer.setData("text/plain", `${secIdx}:${chordIdx}`); } catch (_) { }
           });
           li.addEventListener("dragend", () => {
             li.classList.remove("dragging");
@@ -4507,7 +4857,7 @@
         }
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) applySerializedSong(JSON.parse(saved));
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function toVLQ(num) {
@@ -5001,6 +5351,7 @@
       try { if (window.StudioLab) window.StudioLab.initLab(); } catch (e) { console.error("StudioLab init:", e); }
       try { if (window.StudioDawBridge) window.StudioDawBridge.initDawBridge(); } catch (e) { console.error("StudioDawBridge init:", e); }
       try { if (window.StudioAI) window.StudioAI.initAi(); } catch (e) { console.error("StudioAI init:", e); }
+      try { if (window.StudioPoly3D) window.StudioPoly3D.initPoly3d(); } catch (e) { console.error("StudioPoly3D init:", e); }
       try { if (window.StudioI18n) window.StudioI18n.initI18n(); } catch (e) { console.error("StudioI18n init:", e); }
     });
   </script>
@@ -5012,6 +5363,8 @@
   <script src="./studio-lab.js?v=12"></script>
   <script src="./studio-daw-bridge.js?v=12"></script>
   <script src="./studio-ai.js?v=12"></script>
+  <script src="./studio-poly3d.js?v=26"></script>
   <script src="./studio-i18n.js?v=12"></script>
 </body>
+
 </html>

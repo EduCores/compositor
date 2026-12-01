@@ -1,0 +1,690 @@
+/* ============================================================
+   STUDIO-POLY3D.JS — OCTAEDRO 3D INTERACTIVO DE ACORDES DIATÓNICOS
+   - Geometría: Octaedro regular (8 caras triangulares equiláteras)
+   - Estilo Liquid Glass: caras obsidiana + doble borde luminoso +
+     rayos de difracción en aristas + partículas ambientales
+   - Interacción: arrastrar 3D con inercia, clic para escuchar,
+     doble clic para añadir al secuenciador, giro automático suave
+     hacia cualquier grado pulsado, pausa rAF cuando está oculto.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const VIEW_STORAGE_KEY = "compositor_chord_view_v1";
+
+  // 6 vértices del octaedro regular
+  const BASE_VERTS = [
+    [0, 1, 0],   // 0: arriba
+    [1, 0, 0],   // 1: derecha
+    [0, 0, 1],   // 2: frente
+    [-1, 0, 0],  // 3: izquierda
+    [0, 0, -1],  // 4: atrás
+    [0, -1, 0]   // 5: abajo
+  ];
+
+  // 8 caras triangulares con devanado consistente hacia afuera (CCW visto desde fuera)
+  const FACES = [
+    [0, 2, 1], // 0: frente-der arriba  -> I
+    [0, 1, 4], // 1: atrás-der arriba   -> ii
+    [0, 4, 3], // 2: atrás-izq arriba   -> iii
+    [0, 3, 2], // 3: frente-izq arriba  -> IV
+    [5, 1, 2], // 4: frente-der abajo   -> V
+    [5, 4, 1], // 5: atrás-der abajo    -> vi
+    [5, 3, 4], // 6: atrás-izq abajo    -> vii°
+    [5, 2, 3]  // 7: frente-izq abajo   -> Cresta tónica
+  ];
+
+  // Ángulos (rotX, rotY) ideales para orientar cada cara al frente del espectador
+  const FACE_TARGETS = [
+    { rx: 0.42,  ry: -0.78 }, // 0
+    { rx: 0.42,  ry: -2.35 }, // 1
+    { rx: 0.42,  ry:  2.35 }, // 2
+    { rx: 0.42,  ry:  0.78 }, // 3
+    { rx: -0.42, ry: -0.78 }, // 4
+    { rx: -0.42, ry: -2.35 }, // 5
+    { rx: -0.42, ry:  2.35 }, // 6
+    { rx: -0.42, ry:  0.78 }  // 7
+  ];
+
+  // Paleta armónica alineada al Círculo de Quintas y Liquid Glass
+  const QUALITY_STYLE = {
+    maj:   { stroke: "#38e8ff", glow: "rgba(56, 232, 255, 0.55)",  ray: "rgba(56, 232, 255, 0.22)",  tint: "rgba(56, 232, 255, 0.14)",  badge: "deg-maj" },
+    min:   { stroke: "#a855f7", glow: "rgba(168, 85, 247, 0.55)",  ray: "rgba(168, 85, 247, 0.22)",  tint: "rgba(168, 85, 247, 0.15)",  badge: "deg-min" },
+    dim:   { stroke: "#e879f9", glow: "rgba(232, 121, 249, 0.55)", ray: "rgba(232, 121, 249, 0.22)", tint: "rgba(232, 121, 249, 0.15)", badge: "deg-dim" },
+    aug:   { stroke: "#f59e0b", glow: "rgba(245, 158, 11, 0.55)",  ray: "rgba(245, 158, 11, 0.20)",  tint: "rgba(245, 158, 11, 0.14)",  badge: "deg-maj" },
+    crest: { stroke: "#67e8f9", glow: "rgba(103, 232, 249, 0.48)", ray: "rgba(168, 85, 247, 0.18)",  tint: "rgba(56, 232, 255, 0.10)",  badge: "deg-maj" }
+  };
+
+  let canvas = null;
+  let ctx = null;
+  let rafId = null;
+  let isPolyVisible = true;
+  let chords = [];
+  let keyTitle = "Do mayor";
+
+  // Estado de rotación 3D
+  let rotX = 0.38;
+  let rotY = -0.68;
+  let velX = 0;
+  let velY = 0;
+  let targetRotX = null;
+  let targetRotY = null;
+  let isDragging = false;
+  let pointerMoved = false;
+  let downX = 0;
+  let downY = 0;
+  let lastX = 0;
+  let lastY = 0;
+  let hoverFace = -1;
+  let selectedFace = 0;
+  let pulseFace = -1;
+  let pulseAmt = 0;
+  let autoSpin = true;
+  let lastClickTime = 0;
+  let lastClickFace = -1;
+
+  // Geometría proyectada del último frame (para hit-testing exacto)
+  let projectedFaces = [];
+
+  // Partículas discretas de fondo (como las motas superiores de la referencia)
+  const stars = Array.from({ length: 34 }, (_, i) => ({
+    x: ((i * 73.13) % 100) / 100,
+    y: ((i * 41.79) % 100) / 100,
+    r: 0.7 + (i % 3) * 0.45,
+    a: 0.14 + (i % 5) * 0.08,
+    phase: i * 0.9
+  }));
+
+  function getFaceData(faceIdx) {
+    if (faceIdx < chords.length) {
+      const c = chords[faceIdx];
+      const qKey = QUALITY_STYLE[c.quality] ? c.quality : (c.quality && c.quality.startsWith("m") ? "min" : "maj");
+      return {
+        isCrest: false,
+        chord: c,
+        deg: c.deg || String(faceIdx + 1),
+        label: c.label || "",
+        degName: c.degName || "",
+        style: QUALITY_STYLE[qKey]
+      };
+    }
+    const tonic = chords[0] || { root: 0, quality: "maj", label: "Do", deg: "I", degName: "Tónica" };
+    return {
+      isCrest: true,
+      chord: tonic,
+      deg: "★",
+      label: tonic.label,
+      degName: keyTitle,
+      style: QUALITY_STYLE.crest
+    };
+  }
+
+  function rotatePoint(v, rx, ry) {
+    const cosY = Math.cos(ry), sinY = Math.sin(ry);
+    const x1 = v[0] * cosY + v[2] * sinY;
+    const z1 = -v[0] * sinY + v[2] * cosY;
+    const cosX = Math.cos(rx), sinX = Math.sin(rx);
+    const y2 = v[1] * cosX - z1 * sinX;
+    const z2 = v[1] * sinX + z1 * cosX;
+    return [x1, y2, z2];
+  }
+
+  function pointInTri(px, py, a, b, c) {
+    const v0x = c.x - a.x, v0y = c.y - a.y;
+    const v1x = b.x - a.x, v1y = b.y - a.y;
+    const v2x = px - a.x,  v2y = py - a.y;
+    const dot00 = v0x * v0x + v0y * v0y;
+    const dot01 = v0x * v1x + v0y * v1y;
+    const dot02 = v0x * v2x + v0y * v2y;
+    const dot11 = v1x * v1x + v1y * v1y;
+    const dot12 = v1x * v2x + v1y * v2y;
+    const denom = dot00 * dot11 - dot01 * dot01;
+    if (Math.abs(denom) < 1e-6) return false;
+    const inv = 1 / denom;
+    const u = (dot11 * dot02 - dot01 * dot12) * inv;
+    const v = (dot00 * dot12 - dot01 * dot02) * inv;
+    return u >= 0 && v >= 0 && u + v <= 1;
+  }
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    const h = Math.max(260, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawEdgeDiffraction(p1, p2, centroid, colorStr, intensity) {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) return;
+
+    // Vector normal apuntando hacia afuera del triángulo
+    let nx = -dy / len;
+    let ny = dx / len;
+    const midX = (p1.x + p2.x) * 0.5;
+    const midY = (p1.y + p2.y) * 0.5;
+    if ((midX - centroid.x) * nx + (midY - centroid.y) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+
+    const rayCount = 14;
+    const maxRay = 16 + intensity * 14;
+    ctx.save();
+    ctx.lineWidth = 0.85;
+    for (let i = 1; i < rayCount; i++) {
+      const t = i / rayCount;
+      const sx = p1.x + dx * t;
+      const sy = p1.y + dy * t;
+      // Envolvente en campana: más largo al centro de la arista
+      const bell = Math.sin(t * Math.PI);
+      const rLen = maxRay * (0.35 + 0.65 * bell);
+      const ex = sx + nx * rLen;
+      const ey = sy + ny * rLen;
+      const g = ctx.createLinearGradient(sx, sy, ex, ey);
+      g.addColorStop(0, colorStr);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.strokeStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderFrame(now) {
+    if (!isPolyVisible || !canvas || !ctx) {
+      rafId = null;
+      return;
+    }
+
+    resizeCanvas();
+    const w = canvas.clientWidth || 380;
+    const h = canvas.clientHeight || 300;
+    const isLight = document.body.classList.contains("theme-light");
+
+    // Actualizar física de rotación
+    if (targetRotX !== null && targetRotY !== null) {
+      const dX = targetRotX - rotX;
+      // Camino angular más corto en Y
+      let dY = ((targetRotY - rotY + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (dY < -Math.PI) dY += Math.PI * 2;
+      rotX += dX * 0.14;
+      rotY += dY * 0.14;
+      if (Math.abs(dX) < 0.004 && Math.abs(dY) < 0.004) {
+        rotX = targetRotX;
+        rotY = targetRotY;
+        targetRotX = null;
+        targetRotY = null;
+      }
+    } else if (!isDragging) {
+      rotX += velX;
+      rotY += velY;
+      velX *= 0.93;
+      velY *= 0.93;
+      if (autoSpin && hoverFace === -1 && Math.abs(velY) < 0.0012 && Math.abs(velX) < 0.0012) {
+        rotY += 0.0024;
+      }
+    }
+    rotX = Math.max(-1.38, Math.min(1.38, rotX));
+    if (pulseAmt > 0.005) pulseAmt *= 0.91; else pulseAmt = 0;
+
+    // Fondo limpio con atmósfera sutil
+    ctx.clearRect(0, 0, w, h);
+    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 16, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+    if (isLight) {
+      bgGrad.addColorStop(0, "rgba(224, 242, 254, 0.55)");
+      bgGrad.addColorStop(0.6, "rgba(241, 245, 252, 0.90)");
+      bgGrad.addColorStop(1, "rgba(226, 232, 240, 0.96)");
+    } else {
+      bgGrad.addColorStop(0, "rgba(38, 44, 60, 0.38)");
+      bgGrad.addColorStop(0.55, "rgba(13, 15, 21, 0.92)");
+      bgGrad.addColorStop(1, "rgba(8, 10, 14, 0.98)");
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Partículas discretas flotantes
+    const tSec = (now || 0) * 0.001;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const alpha = s.a * (0.6 + 0.4 * Math.sin(tSec * 1.4 + s.phase));
+      ctx.fillStyle = isLight ? `rgba(14, 116, 144, ${alpha * 0.55})` : `rgba(215, 232, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Proyección 3D perspectiva
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const scale = Math.min(w, h) * 0.39;
+    const camDist = 3.55;
+
+    const rVerts = BASE_VERTS.map(v => rotatePoint(v, rotX, rotY));
+    const pVerts = rVerts.map(v => {
+      const f = camDist / (camDist - v[2]);
+      return { x: cx + v[0] * scale * f, y: cy - v[1] * scale * f, z: v[2] };
+    });
+
+    // Construir lista de caras con normales 3D y orden Z
+    const drawList = [];
+    for (let fi = 0; fi < FACES.length; fi++) {
+      const [i0, i1, i2] = FACES[fi];
+      const v0 = rVerts[i0], v1 = rVerts[i1], v2 = rVerts[i2];
+      // Normal en espacio cámara
+      const ux = v1[0] - v0[0], uy = v1[1] - v0[1], uz = v1[2] - v0[2];
+      const wx = v2[0] - v0[0], wy = v2[1] - v0[1], wz = v2[2] - v0[2];
+      let nx = uy * wz - uz * wy;
+      let ny = uz * wx - ux * wz;
+      let nz = ux * wy - uy * wx;
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      nx /= nLen; ny /= nLen; nz /= nLen;
+
+      // Vector hacia la cámara desde centro de cara
+      const fcx = (v0[0] + v1[0] + v2[0]) / 3;
+      const fcy = (v0[1] + v1[1] + v2[1]) / 3;
+      const fcz = (v0[2] + v1[2] + v2[2]) / 3;
+      const toCamX = -fcx, toCamY = -fcy, toCamZ = camDist - fcz;
+      const tcLen = Math.hypot(toCamX, toCamY, toCamZ) || 1;
+      const facing = (nx * toCamX + ny * toCamY + nz * toCamZ) / tcLen;
+
+      const p0 = pVerts[i0], p1 = pVerts[i1], p2 = pVerts[i2];
+      drawList.push({
+        fi,
+        pts: [p0, p1, p2],
+        centroid: { x: (p0.x + p1.x + p2.x) / 3, y: (p0.y + p1.y + p2.y) / 3 },
+        avgZ: fcz,
+        facing,
+        light: Math.max(0, nx * -0.35 + ny * 0.55 + nz * 0.75)
+      });
+    }
+
+    drawList.sort((a, b) => a.avgZ - b.avgZ);
+
+    // 1) Dibujar sutil estructura trasera (aristas ocultas muy tenues para sensación cristalina)
+    ctx.save();
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.09)";
+    for (const f of drawList) {
+      if (f.facing > 0) continue;
+      ctx.beginPath();
+      ctx.moveTo(f.pts[0].x, f.pts[0].y);
+      ctx.lineTo(f.pts[1].x, f.pts[1].y);
+      ctx.lineTo(f.pts[2].x, f.pts[2].y);
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2) Dibujar rayos de difracción en aristas frontales (estética referencia)
+    const frontFaces = drawList.filter(f => f.facing > 0.02);
+    for (const f of frontFaces) {
+      const data = getFaceData(f.fi);
+      const isHot = (f.fi === hoverFace || f.fi === selectedFace);
+      const rayColor = isLight ? "rgba(6, 182, 212, 0.16)" : data.style.ray;
+      drawEdgeDiffraction(f.pts[0], f.pts[1], f.centroid, rayColor, isHot ? 1 : 0.45);
+      drawEdgeDiffraction(f.pts[1], f.pts[2], f.centroid, rayColor, isHot ? 1 : 0.45);
+      drawEdgeDiffraction(f.pts[2], f.pts[0], f.centroid, rayColor, isHot ? 1 : 0.45);
+    }
+
+    // 3) Dibujar caras frontales con doble marco luminoso estilo poliedro de referencia
+    projectedFaces = [];
+    for (const f of frontFaces) {
+      const data = getFaceData(f.fi);
+      const isHover = f.fi === hoverFace;
+      const isSel = f.fi === selectedFace;
+      const isPulsing = f.fi === pulseFace && pulseAmt > 0.01;
+      const [p0, p1, p2] = f.pts;
+
+      // Relleno cristal obsidiana (o vidrio helado en modo claro)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.closePath();
+
+      const shade = 0.55 + f.light * 0.45;
+      if (isLight) {
+        const lum = Math.round(236 + f.light * 18);
+        ctx.fillStyle = `rgba(${lum - 8}, ${lum}, ${Math.min(255, lum + 8)}, 0.90)`;
+      } else {
+        const base = Math.round(11 + shade * 14);
+        ctx.fillStyle = `rgba(${base}, ${base + 2}, ${base + 7}, 0.91)`;
+      }
+      ctx.fill();
+
+      // Tinte sutil en cara hover / seleccionada / pulso clic
+      if (isHover || isSel || isPulsing) {
+        ctx.fillStyle = data.style.tint;
+        ctx.fill();
+      }
+      if (isPulsing) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${pulseAmt * 0.24})`;
+        ctx.fill();
+      }
+
+      // Arista exterior fina
+      ctx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.16)" : "rgba(255, 255, 255, 0.10)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Triángulo interior luminoso (efecto bisel dorado/iridiscente de la imagen de referencia)
+      const shrink = 0.095;
+      const insetPts = f.pts.map(pt => ({
+        x: pt.x + (f.centroid.x - pt.x) * shrink,
+        y: pt.y + (f.centroid.y - pt.y) * shrink
+      }));
+
+      ctx.beginPath();
+      ctx.moveTo(insetPts[0].x, insetPts[0].y);
+      ctx.lineTo(insetPts[1].x, insetPts[1].y);
+      ctx.lineTo(insetPts[2].x, insetPts[2].y);
+      ctx.closePath();
+
+      ctx.strokeStyle = data.style.stroke;
+      ctx.lineWidth = isSel ? 2.1 : (isHover ? 1.85 : 1.25);
+      ctx.globalAlpha = Math.min(1, 0.42 + f.facing * 0.62 + (isSel || isHover ? 0.25 : 0));
+      ctx.shadowColor = data.style.glow;
+      ctx.shadowBlur = isSel ? 16 : (isHover ? 12 : 6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Etiquetas centradas sobre la cara cuando tiene ángulo legible
+      const visAlpha = Math.max(0, Math.min(1, (f.facing - 0.18) * 1.45));
+      if (visAlpha > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = visAlpha;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // Grado romano arriba
+        ctx.font = `700 ${Math.round(scale * 0.105)}px "Inter", system-ui, sans-serif`;
+        ctx.fillStyle = data.style.stroke;
+        ctx.shadowColor = data.style.glow;
+        ctx.shadowBlur = 8;
+        ctx.fillText(data.deg, f.centroid.x, f.centroid.y - scale * 0.105);
+
+        // Nombre del acorde en el centro
+        ctx.shadowBlur = 0;
+        ctx.font = `700 ${Math.round(scale * 0.145)}px "Inter", system-ui, sans-serif`;
+        ctx.fillStyle = isLight ? "#0f172a" : "#f8fafc";
+        ctx.fillText(data.label, f.centroid.x, f.centroid.y + scale * 0.035);
+
+        // Función armónica sutil abajo si está bien de frente
+        if (f.facing > 0.46 && data.degName) {
+          ctx.font = `500 ${Math.round(scale * 0.072)}px "Inter", system-ui, sans-serif`;
+          ctx.fillStyle = isLight ? "#475569" : "#94a3b8";
+          const shortFn = data.degName.length > 14 ? data.degName.slice(0, 13) + "…" : data.degName;
+          ctx.fillText(shortFn, f.centroid.x, f.centroid.y + scale * 0.165);
+        }
+        ctx.restore();
+      }
+
+      projectedFaces.push(f);
+    }
+
+    rafId = requestAnimationFrame(renderFrame);
+  }
+
+  function startLoop() {
+    if (!rafId && isPolyVisible && canvas) {
+      rafId = requestAnimationFrame(renderFrame);
+    }
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function hitTestFace(clientX, clientY) {
+    if (!canvas) return -1;
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    // Revisar desde la cara más cercana a la cámara hacia atrás
+    for (let i = projectedFaces.length - 1; i >= 0; i--) {
+      const f = projectedFaces[i];
+      if (pointInTri(px, py, f.pts[0], f.pts[1], f.pts[2])) {
+        return f.fi;
+      }
+    }
+    return -1;
+  }
+
+  function triggerPlayFace(faceIdx) {
+    const data = getFaceData(faceIdx);
+    pulseFace = faceIdx;
+    pulseAmt = 1;
+    if (data.chord && typeof window.playChordSound === "function") {
+      window.playChordSound(data.chord.root, data.chord.quality);
+    }
+  }
+
+  function triggerAddFace(faceIdx) {
+    const data = getFaceData(faceIdx);
+    if (!data.chord) return;
+    pulseFace = faceIdx;
+    pulseAmt = 1;
+    if (window.StudioUI && typeof window.StudioUI.pushUndoSnapshot === "function") {
+      window.StudioUI.pushUndoSnapshot();
+    }
+    if (typeof window.playChordSound === "function") {
+      window.playChordSound(data.chord.root, data.chord.quality);
+    }
+    if (typeof window.addChordToActiveSection === "function") {
+      window.addChordToActiveSection({ root: data.chord.root, quality: data.chord.quality, duration: 4 });
+    }
+  }
+
+  function focusFace(faceIdx, shouldPlay) {
+    selectedFace = faceIdx;
+    const tgt = FACE_TARGETS[faceIdx] || FACE_TARGETS[0];
+    targetRotX = tgt.rx;
+    targetRotY = tgt.ry;
+    velX = 0;
+    velY = 0;
+    updateHudAndChips();
+    if (shouldPlay) triggerPlayFace(faceIdx);
+  }
+
+  function updateHudAndChips() {
+    const data = getFaceData(selectedFace);
+    const badgeEl = document.getElementById("polyHudDeg");
+    const nameEl = document.getElementById("polyHudChord");
+    const fnEl = document.getElementById("polyHudFn");
+    if (badgeEl) {
+      badgeEl.textContent = data.deg;
+      badgeEl.className = `deg-badge ${data.style.badge}`;
+    }
+    if (nameEl) nameEl.textContent = data.label;
+    if (fnEl) fnEl.textContent = data.degName;
+
+    const chipsHost = document.getElementById("polyDegreeChips");
+    if (chipsHost) {
+      chipsHost.querySelectorAll("[data-poly-face]").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.polyFace) === selectedFace);
+      });
+    }
+  }
+
+  function rebuildDegreeChips() {
+    const chipsHost = document.getElementById("polyDegreeChips");
+    if (!chipsHost) return;
+    chipsHost.innerHTML = "";
+    chords.forEach((c, idx) => {
+      if (idx > 6) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn poly-deg-chip" + (idx === selectedFace ? " active" : "");
+      btn.dataset.polyFace = String(idx);
+      btn.title = `${c.degName}: ${c.label}`;
+      btn.textContent = `${c.deg} · ${c.label}`;
+      btn.addEventListener("click", () => focusFace(idx, true));
+      btn.addEventListener("dblclick", () => triggerAddFace(idx));
+      chipsHost.appendChild(btn);
+    });
+  }
+
+  function setViewMode(mode, persist) {
+    const is3d = mode !== "table";
+    isPolyVisible = is3d;
+
+    const polyStage = document.getElementById("poly3dStage");
+    const tableWrap = document.getElementById("chordTableWrap");
+    const btn3d = document.getElementById("btnViewPoly3d");
+    const btnTbl = document.getElementById("btnViewChordTable");
+
+    if (polyStage) polyStage.style.display = is3d ? "" : "none";
+    if (tableWrap) tableWrap.style.display = is3d ? "none" : "";
+    if (btn3d) {
+      btn3d.classList.toggle("active", is3d);
+      btn3d.setAttribute("aria-pressed", is3d ? "true" : "false");
+    }
+    if (btnTbl) {
+      btnTbl.classList.toggle("active", !is3d);
+      btnTbl.setAttribute("aria-pressed", !is3d ? "true" : "false");
+    }
+
+    if (persist) {
+      try { localStorage.setItem(VIEW_STORAGE_KEY, is3d ? "3d" : "table"); } catch (_) {}
+    }
+
+    if (is3d) startLoop(); else stopLoop();
+  }
+
+  function syncChords(tableChords, activeKeyTitle) {
+    chords = Array.isArray(tableChords) ? tableChords.slice(0, 7) : [];
+    if (activeKeyTitle) keyTitle = activeKeyTitle;
+    if (selectedFace >= chords.length && chords.length > 0) selectedFace = 0;
+    rebuildDegreeChips();
+    updateHudAndChips();
+  }
+
+  function bindCanvasEvents() {
+    if (!canvas) return;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      pointerMoved = false;
+      targetRotX = null;
+      targetRotY = null;
+      downX = lastX = e.clientX;
+      downY = lastY = e.clientY;
+      velX = 0;
+      velY = 0;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add("is-dragging");
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (isDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) {
+          pointerMoved = true;
+        }
+        rotY += dx * 0.0085;
+        rotX += dy * 0.0085;
+        velY = dx * 0.0055;
+        velX = dy * 0.0055;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      } else {
+        hoverFace = hitTestFace(e.clientX, e.clientY);
+        canvas.style.cursor = hoverFace >= 0 ? "pointer" : "grab";
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      canvas.classList.remove("is-dragging");
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      if (!pointerMoved) {
+        const hit = hitTestFace(e.clientX, e.clientY);
+        if (hit >= 0) {
+          const now = performance.now();
+          const isDbl = (hit === lastClickFace && now - lastClickTime < 360);
+          lastClickFace = hit;
+          lastClickTime = now;
+          selectedFace = hit;
+          updateHudAndChips();
+          if (isDbl) {
+            triggerAddFace(hit);
+          } else {
+            triggerPlayFace(hit);
+          }
+        }
+      }
+    };
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerleave", () => {
+      if (!isDragging) hoverFace = -1;
+    });
+  }
+
+  function initPoly3d() {
+    canvas = document.getElementById("chordPolyCanvas");
+    if (!canvas) return;
+    ctx = canvas.getContext("2d");
+
+    bindCanvasEvents();
+
+    document.getElementById("btnViewPoly3d")?.addEventListener("click", () => setViewMode("3d", true));
+    document.getElementById("btnViewChordTable")?.addEventListener("click", () => setViewMode("table", true));
+
+    document.getElementById("btnPolyPlay")?.addEventListener("click", () => triggerPlayFace(selectedFace));
+    document.getElementById("btnPolyAdd")?.addEventListener("click", () => triggerAddFace(selectedFace));
+
+    const btnSpin = document.getElementById("btnPolyAutoSpin");
+    if (btnSpin) {
+      btnSpin.addEventListener("click", () => {
+        autoSpin = !autoSpin;
+        btnSpin.classList.toggle("active", autoSpin);
+      });
+    }
+
+    document.getElementById("btnPolyReset")?.addEventListener("click", () => {
+      focusFace(0, false);
+    });
+
+    // Cargar modo guardado (por defecto: Poliedro 3D)
+    let savedView = "3d";
+    try {
+      const stored = localStorage.getItem(VIEW_STORAGE_KEY);
+      if (stored === "table" || stored === "3d") savedView = stored;
+    } catch (_) {}
+
+    // Sincronizar datos iniciales si ya existen
+    if (window.StudioTheory && typeof window.StudioTheory.getModeDiatonicChords === "function") {
+      const titleEl = document.getElementById("selectedKeyTitle");
+      syncChords(window.StudioTheory.getModeDiatonicChords(), titleEl ? titleEl.textContent.replace(/^Tonalidad:\s*/i, "") : "Do mayor");
+    }
+
+    setViewMode(savedView, false);
+  }
+
+  window.StudioPoly3D = {
+    initPoly3d,
+    syncChords,
+    setViewMode,
+    focusFace
+  };
+})();
+
