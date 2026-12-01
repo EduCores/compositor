@@ -26,6 +26,7 @@
       bpm: state.bpm,
       style: state.style,
       timeSignature: state.timeSignature,
+      masterCharacter: state.masterCharacter || "studio",
       sections: state.sections,
       selectedSectionIdx: state.selectedSectionIdx,
       selectedChordIdx: state.selectedChordIdx
@@ -40,11 +41,21 @@
     state.bpm = snap.bpm;
     state.style = snap.style;
     state.timeSignature = snap.timeSignature || "4/4";
+    state.masterCharacter = snap.masterCharacter || "studio";
     state.sections = snap.sections;
     state.selectedSectionIdx = snap.selectedSectionIdx;
     state.selectedChordIdx = snap.selectedChordIdx;
+    const tsEl = document.getElementById("timeSigSelect");
+    if (tsEl) tsEl.value = state.timeSignature;
+    if (window.StudioAudio && window.StudioAudio.applyMasterCharacter) {
+      window.StudioAudio.applyMasterCharacter(typeof audioCtx !== "undefined" ? audioCtx : null, state.masterCharacter);
+    }
+    document.querySelectorAll("#aestheticPresetList .aesthetic-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.aes === state.masterCharacter);
+    });
     updateUI();
     renderAllStudio();
+    if (window.StudioLab) window.StudioLab.renderLabAll();
   }
 
   function pushUndoSnapshot() {

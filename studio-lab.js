@@ -710,42 +710,107 @@
   function stopAllLabPreviews() {
     stopEuclideanPreview();
     stopBassPreview();
+    if (window.StudioAudio && StudioAudio.stopKaossSynth) StudioAudio.stopKaossSynth();
   }
 
   // ============================================================
-  // 8. KAOSS PAD XY EN VIVO
+  // 8. KAOSS PAD XY EN VIVO (SINTETIZADOR ESCALA + FILTRO MASTER FX)
   // ============================================================
+  function getKaossScaleMidis() {
+    const pcs = window.StudioTheory ? StudioTheory.getActiveScalePitchClasses() : [0, 2, 4, 5, 7, 9, 11];
+    const tonic = window.StudioTheory ? StudioTheory.getActiveTonicRoot() : 0;
+    const base = 60 + tonic; // C4..B4
+    const ordered = [];
+    for (let oct = 0; oct < 2; oct++) {
+      pcs.forEach(pc => {
+        const diff = mod12(pc - tonic);
+        ordered.push(base + oct * 12 + diff);
+      });
+    }
+    ordered.push(base + 24);
+    return ordered.sort((a, b) => a - b);
+  }
+
   function initKaossPad() {
     const pad = document.getElementById("kaossPad");
     const puck = document.getElementById("kaossPuck");
     const readout = document.getElementById("kaossReadout");
     const holdChk = document.getElementById("chkKaossHold");
     const resetBtn = document.getElementById("btnKaossReset");
+    const modeSel = document.getElementById("kaossModeSelect");
+    const axisX = document.getElementById("kaossAxisX");
+    const axisY = document.getElementById("kaossAxisY");
     if (!pad || !puck) return;
 
     let dragging = false;
+    let lastCapturedMidi = null;
+
+    const getMode = () => (modeSel && modeSel.value) || "synth";
+
+    const syncModeLabels = () => {
+      const m = getMode();
+      if (axisX) axisX.textContent = m === "synth" ? "◀ Nota en Escala ▶" : "LP ◀ Filtro ▶ HP";
+      if (axisY) axisY.textContent = m === "synth" ? "Brillo / Filtro ▲" : "Espacio / FX ▲";
+      if (readout && !dragging && (!holdChk || !holdChk.checked)) {
+        readout.textContent = m === "synth"
+          ? "Toca o arrastra sobre el pad para tocar en la escala activa"
+          : "Neutro · Arrastra mientras suena la pista (▶ Play)";
+      }
+    };
 
     const updateXY = (x, y, active) => {
       const cx = Math.max(0, Math.min(1, x));
       const cy = Math.max(0, Math.min(1, y));
+      const mode = getMode();
       puck.style.left = `${(cx * 100).toFixed(1)}%`;
       puck.style.top = `${((1 - cy) * 100).toFixed(1)}%`;
       pad.classList.toggle("active", active);
-      if (window.StudioAudio) StudioAudio.setKaossXY(getAudioCtx(), cx, cy, active);
 
-      if (readout) {
+      const ctx = getAudioCtx();
+      if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+
+      if (mode === "synth") {
+        if (window.StudioAudio) StudioAudio.setKaossXY(ctx, 0.5, 0, false);
         if (!active) {
-          readout.textContent = "Neutro · Arrastra mientras suena la pista";
+          lastCapturedMidi = null;
+          if (window.StudioAudio) StudioAudio.stopKaossSynth();
+          if (readout) readout.textContent = "Toca o arrastra sobre el pad para tocar en la escala activa";
         } else {
-          let filtTxt = "Filtro: Neutro";
-          if (cx < 0.46) {
-            const hz = Math.round(180 * Math.pow(14000 / 180, cx / 0.46));
-            filtTxt = `Low-Pass ${hz} Hz`;
-          } else if (cx > 0.54) {
-            const hz = Math.round(75 * Math.pow(4400 / 75, (cx - 0.54) / 0.46));
-            filtTxt = `High-Pass ${hz} Hz`;
+          const notes = getKaossScaleMidis();
+          const idx = Math.min(notes.length - 1, Math.floor(cx * notes.length));
+          const midi = notes[idx];
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          if (window.StudioAudio) StudioAudio.updateKaossSynth(ctx, freq, cy);
+          const isRec = !!(window.StudioCompose && StudioCompose.isLiveRecording && StudioCompose.isLiveRecording());
+          if (isRec && midi !== lastCapturedMidi) {
+            lastCapturedMidi = midi;
+            StudioCompose.captureLiveNote(midi);
           }
-          readout.textContent = `${filtTxt} · Espacio +${Math.round(cy * 100)}%`;
+          if (readout) {
+            const noteName = `${getNoteLabel(mod12(midi))}${Math.floor(midi / 12) - 1}`;
+            readout.textContent = `${isRec ? "⏺ " : "🎹 "}${noteName} · Brillo ${Math.round(cy * 100)}%`;
+          }
+        }
+      } else {
+        if (window.StudioAudio) {
+          StudioAudio.stopKaossSynth();
+          StudioAudio.setKaossXY(ctx, cx, cy, active);
+        }
+        if (readout) {
+          if (!active) {
+            readout.textContent = "Neutro · Arrastra mientras suena la pista (▶ Play)";
+          } else {
+            let filtTxt = "Filtro: Neutro";
+            if (cx < 0.46) {
+              const hz = Math.round(180 * Math.pow(14000 / 180, cx / 0.46));
+              filtTxt = `Low-Pass ${hz} Hz`;
+            } else if (cx > 0.54) {
+              const hz = Math.round(75 * Math.pow(4400 / 75, (cx - 0.54) / 0.46));
+              filtTxt = `High-Pass ${hz} Hz`;
+            }
+            const playHint = state.isPlaying ? "" : " (pulsa ▶ Play)";
+            readout.textContent = `${filtTxt} · Espacio +${Math.round(cy * 100)}%${playHint}`;
+          }
         }
       }
     };
@@ -758,6 +823,7 @@
     };
 
     pad.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
       dragging = true;
       if (pad.setPointerCapture) { try { pad.setPointerCapture(ev.pointerId); } catch (_) {} }
       fromEvent(ev);
@@ -776,19 +842,112 @@
     pad.addEventListener("pointerup", endDrag);
     pad.addEventListener("pointercancel", endDrag);
 
+    modeSel?.addEventListener("change", () => {
+      dragging = false;
+      if (holdChk) holdChk.checked = false;
+      updateXY(0.5, 0, false);
+      syncModeLabels();
+      showToast(getMode() === "synth"
+        ? "🎹 Kaoss Pad: Sintetizador en escala (toca y arrastra)"
+        : "🎛️ Kaoss Pad: Filtro Master FX (arrastra mientras suena la pista)");
+    });
+
+    holdChk?.addEventListener("change", () => {
+      if (!holdChk.checked && !dragging) updateXY(0.5, 0, false);
+    });
+
     resetBtn?.addEventListener("click", () => {
+      dragging = false;
       if (holdChk) holdChk.checked = false;
       updateXY(0.5, 0, false);
     });
+
+    syncModeLabels();
   }
 
   // ============================================================
-  // 9. GRABACIÓN AUDIO OVERDUB (VOZ / GUITARRA SINCRONIZADA)
+  // 9. GRABACIÓN AUDIO OVERDUB (VOZ / GUITARRA + PERSISTENCIA INDEXEDDB)
   // ============================================================
+  const OVERDUB_DB_NAME = "compositor_overdub_v1";
+  const OVERDUB_STORE = "takes";
   let overdubRecorder = null;
   let overdubStream = null;
   let overdubChunks = [];
   let overdubIsRecording = false;
+
+  function openOverdubDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") return reject(new Error("no-idb"));
+      const req = indexedDB.open(OVERDUB_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(OVERDUB_STORE)) {
+          req.result.createObjectStore(OVERDUB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveOverdubToDb(audioBuffer) {
+    try {
+      const db = await openOverdubDb();
+      const channels = [];
+      for (let c = 0; c < audioBuffer.numberOfChannels; c++) {
+        channels.push(new Float32Array(audioBuffer.getChannelData(c)));
+      }
+      const payload = {
+        sampleRate: audioBuffer.sampleRate,
+        length: audioBuffer.length,
+        numberOfChannels: audioBuffer.numberOfChannels,
+        channels
+      };
+      await new Promise((res, rej) => {
+        const tx = db.transaction(OVERDUB_STORE, "readwrite");
+        tx.objectStore(OVERDUB_STORE).put(payload, "current");
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+      db.close();
+    } catch (_) {}
+  }
+
+  async function clearOverdubDb() {
+    try {
+      const db = await openOverdubDb();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(OVERDUB_STORE, "readwrite");
+        tx.objectStore(OVERDUB_STORE).delete("current");
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+      db.close();
+    } catch (_) {}
+  }
+
+  async function restoreOverdubFromDb() {
+    try {
+      const db = await openOverdubDb();
+      const data = await new Promise((res, rej) => {
+        const tx = db.transaction(OVERDUB_STORE, "readonly");
+        const r = tx.objectStore(OVERDUB_STORE).get("current");
+        r.onsuccess = () => res(r.result || null);
+        r.onerror = () => rej(r.error);
+      });
+      db.close();
+      if (!data || !data.channels || !data.channels.length) return;
+      const OffCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OffCtx) return;
+      const tmp = new OffCtx(data.numberOfChannels, Math.max(1, data.length), data.sampleRate);
+      const buf = tmp.createBuffer(data.numberOfChannels, data.length, data.sampleRate);
+      for (let c = 0; c < data.numberOfChannels; c++) {
+        buf.copyToChannel(data.channels[c], c);
+      }
+      StudioAudio.setOverdubBuffer(buf);
+      drawOverdubWaveform(buf);
+      updateOverdubUI();
+    } catch (_) {}
+  }
 
   function drawOverdubWaveform(audioBuffer) {
     const canvas = document.getElementById("overdubWaveCanvas");
@@ -871,9 +1030,10 @@
           const ctx = getAudioCtx();
           const decoded = await ctx.decodeAudioData(ab.slice(0));
           StudioAudio.setOverdubBuffer(decoded);
+          saveOverdubToDb(decoded);
           drawOverdubWaveform(decoded);
           updateOverdubUI();
-          showToast(`🎙️ Toma grabada (${decoded.duration.toFixed(1)} s) — se mezclará al reproducir y exportar`);
+          showToast(`🎙️ Toma grabada y guardada (${decoded.duration.toFixed(1)} s)`);
         } catch (err) {
           showToast("No se pudo decodificar la grabación de audio");
         }
@@ -1184,6 +1344,10 @@
   }
 
   function renderLabAll() {
+    renderCircleTrajectory();
+    const labDet = document.getElementById("labCollapsible");
+    if (labDet && !labDet.open) return;
+
     const sec = state.sections[state.selectedSectionIdx];
     const secTag = document.getElementById("labSectionTag");
     if (secTag && sec) secTag.textContent = sec.title || `Sección ${state.selectedSectionIdx + 1}`;
@@ -1196,7 +1360,6 @@
     renderTensionCurve();
     renderEuclideanWheel();
     renderBassStylePanel();
-    renderCircleTrajectory();
   }
 
   function onLivePlaybackChord(activeItem, eighthInSec) {
@@ -1318,6 +1481,7 @@
     });
     document.getElementById("btnOverdubClear")?.addEventListener("click", () => {
       StudioAudio.setOverdubBuffer(null);
+      clearOverdubDb();
       drawOverdubWaveform(null);
       updateOverdubUI();
       showToast("Toma Overdub eliminada");
@@ -1327,6 +1491,7 @@
     });
     drawOverdubWaveform(null);
     updateOverdubUI();
+    restoreOverdubFromDb();
 
     // Jam Vivo & Modo Escenario
     document.getElementById("chkLiveJamGuide")?.addEventListener("change", (e) => {

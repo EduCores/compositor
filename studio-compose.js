@@ -678,26 +678,80 @@
 
   // ============================================================
   // 9. PARTITURA MULTI-INSTRUMENTO SVG (MELODÍA, ACORDES, TAB, BAJO, BATERÍA)
-  //    + EXPORTAR MUSICXML 3.1 MULTI-PARTE
+  //    + EXPORTAR MUSICXML 3.1 MULTI-PARTE (CON ENARMONÍA Y ARMADURA EXACTAS)
   // ============================================================
-  const DIATONIC_STEP_FROM_C = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
-  const IS_ACCIDENTAL_PC = [false, true, false, true, false, false, true, false, true, false, true, false];
+  const LETTER_TO_STEP = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+  const NATURAL_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const SHARP_SPELLINGS = [
+    ["C", 0], ["C", 1], ["D", 0], ["D", 1], ["E", 0], ["F", 0],
+    ["F", 1], ["G", 0], ["G", 1], ["A", 0], ["A", 1], ["B", 0]
+  ];
+  const FLAT_SPELLINGS = [
+    ["C", 0], ["D", -1], ["D", 0], ["E", -1], ["E", 0], ["F", 0],
+    ["G", -1], ["G", 0], ["A", -1], ["A", 0], ["B", -1], ["B", 0]
+  ];
+  const KEY_SHARP_LETTERS = ["F", "C", "G", "D", "A", "E", "B"];
+  const KEY_FLAT_LETTERS  = ["B", "E", "A", "D", "G", "C", "F"];
+
+  let cachedKeyCtxKey = "";
+  let cachedKeyCtxVal = null;
+
+  function getActiveKeyContext() {
+    const cacheKey = `${state.selectedIndex}:${state.useFlatTritone ? 1 : 0}`;
+    if (cachedKeyCtxKey === cacheKey && cachedKeyCtxVal) return cachedKeyCtxVal;
+    const item = CIRCLE_DATA[state.selectedIndex] || CIRCLE_DATA[0];
+    const isFlatTritone = state.selectedIndex === 6 && !!state.useFlatTritone;
+    const accType = isFlatTritone ? "b" : item.accType;
+    const accCount = item.accCount || 0;
+    const useFlats = accType === "b";
+    const keyAlter = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
+    if (accType === "#") {
+      for (let i = 0; i < accCount; i++) keyAlter[KEY_SHARP_LETTERS[i]] = 1;
+    } else if (accType === "b") {
+      for (let i = 0; i < accCount; i++) keyAlter[KEY_FLAT_LETTERS[i]] = -1;
+    }
+    const scaleAng = isFlatTritone && item.altScaleAng ? item.altScaleAng : item.scaleAng;
+    const scaleByPc = new Map();
+    if (Array.isArray(scaleAng)) {
+      scaleAng.forEach(tok => {
+        const letter = tok[0];
+        const alter = tok.includes("#") || tok.includes("♯") ? 1 : (tok.includes("b") || tok.includes("♭") ? -1 : 0);
+        const pc = mod12((NATURAL_PC[letter] || 0) + alter);
+        scaleByPc.set(pc, [letter, alter]);
+      });
+    }
+    cachedKeyCtxKey = cacheKey;
+    cachedKeyCtxVal = { useFlats, keyAlter, scaleByPc };
+    return cachedKeyCtxVal;
+  }
+
+  function spellMidiForActiveKey(midi) {
+    const pc = mod12(midi);
+    const kctx = getActiveKeyContext();
+    const pair = kctx.scaleByPc.get(pc) || (kctx.useFlats ? FLAT_SPELLINGS[pc] : SHARP_SPELLINGS[pc]);
+    const [letter, alter] = pair;
+    const oct = Math.round((midi - NATURAL_PC[letter] - alter) / 12) - 1;
+    const sigAlt = kctx.keyAlter[letter] || 0;
+    let accSym = "";
+    if (alter !== sigAlt) {
+      accSym = alter === 1 ? "♯" : (alter === -1 ? "♭" : "♮");
+    }
+    return { letter, alter, oct, accSym };
+  }
 
   function midiToTreblePos(midi) {
-    const oct = Math.floor(midi / 12) - 1;
-    const pc = mod12(midi);
+    const sp = spellMidiForActiveKey(midi);
     // E4 (MIDI 64) = paso 0 (línea inferior clave de Sol)
-    return { step: (oct - 4) * 7 + DIATONIC_STEP_FROM_C[pc] - 2, acc: IS_ACCIDENTAL_PC[pc] };
+    return { step: (sp.oct - 4) * 7 + LETTER_TO_STEP[sp.letter] - 2, accSym: sp.accSym };
   }
 
   function midiToBassPos(midi) {
     let m = midi;
     while (m > 57) m -= 12;
     while (m < 36) m += 12;
-    const oct = Math.floor(m / 12) - 1;
-    const pc = mod12(m);
+    const sp = spellMidiForActiveKey(m);
     // G2 (MIDI 43) = paso 0 (línea inferior clave de Fa)
-    return { step: (oct - 2) * 7 + DIATONIC_STEP_FROM_C[pc] - 4, acc: IS_ACCIDENTAL_PC[pc] };
+    return { step: (sp.oct - 2) * 7 + LETTER_TO_STEP[sp.letter] - 4, accSym: sp.accSym };
   }
 
   function buildScoreMeasures() {
@@ -942,7 +996,7 @@
                 const pos = midiToTreblePos(n.midi);
                 const ny = yBottom - pos.step * (gap / 2);
                 svg += drawLedgerLines(nx, pos.step, yBottom, gap);
-                if (pos.acc) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="#0f172a">♯</text>`;
+                if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="#0f172a">${pos.accSym}</text>`;
                 const isHollow = (n.len || 1) >= 4;
                 svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#fff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.4"/>`;
                 const stemDown = pos.step >= 4;
@@ -980,7 +1034,7 @@
                   minY = Math.min(minY, ny);
                   maxY = Math.max(maxY, ny);
                   svg += drawLedgerLines(nx, pos.step, yBottom, gap);
-                  if (pos.acc) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">♯</text>`;
+                  if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">${pos.accSym}</text>`;
                   svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.6" ry="3.3" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>`;
                 });
                 const sx = nx + 4.3;
@@ -1019,7 +1073,7 @@
                 const pos = midiToBassPos(bn.midi);
                 const ny = yBottom - pos.step * (gap / 2);
                 svg += drawLedgerLines(nx, pos.step, yBottom, gap);
-                if (pos.acc) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">♯</text>`;
+                if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">${pos.accSym}</text>`;
                 const isHollow = bn.len16 >= 8;
                 svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#fff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.4"/>`;
                 const stemDown = pos.step >= 4;
@@ -1094,8 +1148,6 @@
   }
 
   // Exportar MusicXML 3.1 Multi-Parte (P1 Melodía, P2 Acordes/Piano, P3 Bajo Clave de Fa, P4 Batería)
-  const XML_STEP = ["C", "C", "D", "D", "E", "F", "F", "G", "G", "A", "A", "B"];
-  const XML_ALT  = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
   const XML_KIND = {
     maj: "major", min: "minor", "7": "dominant", maj7: "major-seventh", m7: "minor-seventh",
     dim: "diminished", aug: "augmented", sus2: "suspended-second", sus4: "suspended-fourth",
@@ -1149,9 +1201,8 @@
       + `</part-list>`;
 
     const pitchXml = (midi) => {
-      const pc = mod12(midi);
-      const oct = Math.floor(midi / 12) - 1;
-      return `<pitch><step>${XML_STEP[pc]}</step>${XML_ALT[pc] ? `<alter>${XML_ALT[pc]}</alter>` : ""}<octave>${oct}</octave></pitch>`;
+      const sp = spellMidiForActiveKey(midi);
+      return `<pitch><step>${sp.letter}</step>${sp.alter ? `<alter>${sp.alter}</alter>` : ""}<octave>${sp.oct}</octave></pitch>`;
     };
 
     // P1: Melodía + Cifrado (divisions = 4 semicorcheas por negra)
@@ -1163,8 +1214,8 @@
         xml += `<direction placement="above"><sound tempo="${state.bpm}"/></direction>`;
       }
       if (m.chord) {
-        const r = mod12(m.chord.root);
-        xml += `<harmony><root><root-step>${XML_STEP[r]}</root-step>${XML_ALT[r] ? `<root-alter>${XML_ALT[r]}</root-alter>` : ""}</root><kind>${XML_KIND[m.chord.quality] || "major"}</kind></harmony>`;
+        const spR = spellMidiForActiveKey(60 + mod12(m.chord.root));
+        xml += `<harmony><root><root-step>${spR.letter}</root-step>${spR.alter ? `<root-alter>${spR.alter}</root-alter>` : ""}</root><kind>${XML_KIND[m.chord.quality] || "major"}</kind></harmony>`;
       }
       let cursor = 0;
       const barDivs = m.barSteps;
@@ -1279,7 +1330,9 @@
       { id: "drums",  label: "bateria" },
       { id: "melody", label: "melodia" }
     ];
-    showToast("Renderizando 4 stems separados en WAV...");
+    const overdubInfo = window.StudioAudio && StudioAudio.getOverdubState ? StudioAudio.getOverdubState() : { hasBuffer: false };
+    const totalStemCount = stems.length + (overdubInfo.hasBuffer ? 1 : 0);
+    showToast(`Renderizando ${totalStemCount} stems separados en WAV...`);
 
     try {
       const sampleRate = 44100;
@@ -1310,7 +1363,11 @@
         const wavBlob = encodeWavFromAudioBuffer(rendered);
         triggerDownload(wavBlob, `${baseName}-${st.label}.wav`);
       }
-      showToast("4 Stems WAV descargados (Acordes, Bajo, Batería, Melodía)");
+      if (overdubInfo.hasBuffer && overdubInfo.buffer) {
+        const wavOverdub = encodeWavFromAudioBuffer(overdubInfo.buffer);
+        triggerDownload(wavOverdub, `${baseName}-overdub.wav`);
+      }
+      showToast(`${totalStemCount} Stems WAV descargados`);
     } catch (err) {
       console.error(err);
       showToast("Error al renderizar stems");
@@ -1425,7 +1482,9 @@
     renderTensionCurve,
     toggleLiveMelodyRec,
     stopLiveMelodyRec,
+    isLiveRecording: () => liveRecActive,
     captureLiveNote,
+    spellMidiForActiveKey,
     toggleMicPitchCapture,
     renderReharmonizerOptions,
     renderDrumEditor,

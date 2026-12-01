@@ -117,7 +117,99 @@
     };
   }
 
-  const SECTION_HEADER_KW = /^(?:intro(?:ducci[oó]n)?|verso|verse|estrofa|pre[-\s]?estribillo|pre[-\s]?coro|pre[-\s]?chorus|estribillo|coro|chorus|puente|bridge|solo|interludio|interlude|outro|cierre|final|secci[oó]n|section|parte|part|refr[aá]n|coda|tag|hook|break)(?:\s*[0-9A-Za-z+#-]{0,12})?$/i;
+  const SECTION_HEADER_KW = /^(?:intro(?:ducci[oó]n)?|verso|verse|estrofa|pre[-\s]?estribillo|pre[-\s]?coro|pre[-\s]?chorus|prechorus|post[-\s]?coro|post[-\s]?estribillo|post[-\s]?chorus|estribillo|coro|chorus|puente|bridge|solo|interludio|interlude|instrumental|outro|cierre|final|ending|secci[oó]n|section|parte|part|refr[aá]n|coda|tag|hook|break(?:down)?|drop|riff)(?:\s*[0-9A-Za-z+#-]{0,12})?$/i;
+
+  function normalizeSectionTitle(raw) {
+    const t = String(raw || "").trim();
+    if (!t) return "";
+    const low = t.toLowerCase();
+    const map = [
+      [/^introducci[oó]n(.*)$/i, "Introducción$1"],
+      [/^intro(.*)$/i, "Intro$1"],
+      [/^pre[-\s]?estribillo(.*)$/i, "Pre-estribillo$1"],
+      [/^pre[-\s]?coro(.*)$/i, "Pre-coro$1"],
+      [/^pre[-\s]?chorus(.*)$/i, "Pre-coro$1"],
+      [/^prechorus(.*)$/i, "Pre-coro$1"],
+      [/^post[-\s]?coro(.*)$/i, "Post-coro$1"],
+      [/^post[-\s]?estribillo(.*)$/i, "Post-estribillo$1"],
+      [/^post[-\s]?chorus(.*)$/i, "Post-coro$1"],
+      [/^estribillo(.*)$/i, "Estribillo$1"],
+      [/^coro(.*)$/i, "Coro$1"],
+      [/^chorus(.*)$/i, "Coro$1"],
+      [/^verso(.*)$/i, "Verso$1"],
+      [/^verse(.*)$/i, "Verso$1"],
+      [/^estrofa(.*)$/i, "Verso$1"],
+      [/^puente(.*)$/i, "Puente$1"],
+      [/^bridge(.*)$/i, "Puente$1"],
+      [/^interludio(.*)$/i, "Interludio$1"],
+      [/^interlude(.*)$/i, "Interludio$1"],
+      [/^instrumental(.*)$/i, "Instrumental$1"],
+      [/^solo(.*)$/i, "Solo$1"],
+      [/^cierre(.*)$/i, "Cierre$1"],
+      [/^final(.*)$/i, "Cierre$1"],
+      [/^outro(.*)$/i, "Outro$1"],
+      [/^ending(.*)$/i, "Cierre$1"],
+      [/^coda(.*)$/i, "Coda$1"]
+    ];
+    for (const [re, rep] of map) {
+      if (re.test(low)) return t.replace(re, rep).replace(/\s+/g, " ").trim();
+    }
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  function ensureSongStructure(sections, hasExplicitHeaders, autoStruct = true) {
+    if (!sections.length) return sections;
+    sections.forEach(s => { if (s.title) s.title = normalizeSectionTitle(s.title); });
+    if (hasExplicitHeaders || !autoStruct) {
+      // Garantizar que toda sección tenga un título estructural claro
+      const fallbackNames = ["Intro", "Verso", "Pre-coro", "Coro", "Puente", "Solo", "Cierre"];
+      sections.forEach((s, i) => {
+        if (!s.title || /^Secci[oó]n\s+\d+$/i.test(s.title)) {
+          s.title = fallbackNames[i % fallbackNames.length];
+        }
+      });
+      return sections;
+    }
+
+    // Sin encabezados explícitos: auto-estructurar de forma musical
+    if (sections.length === 1) {
+      const only = sections[0];
+      const ch = only.chords;
+      if (ch.length >= 12) {
+        const sIntro = makeEmptyImportedSection("Intro", 1);
+        sIntro.chords = ch.slice(0, 4);
+        const sVerso = makeEmptyImportedSection("Verso", 1);
+        sVerso.chords = ch.slice(4, 8);
+        sVerso.lyrics = only.lyrics || "";
+        const sCoro = makeEmptyImportedSection("Coro", 1);
+        sCoro.chords = ch.slice(8);
+        return [sIntro, sVerso, sCoro];
+      }
+      if (ch.length >= 8) {
+        const sVerso = makeEmptyImportedSection("Verso", 1);
+        sVerso.chords = ch.slice(0, 4);
+        sVerso.lyrics = only.lyrics || "";
+        const sCoro = makeEmptyImportedSection("Coro", 1);
+        sCoro.chords = ch.slice(4);
+        return [sVerso, sCoro];
+      }
+      only.title = ch.length <= 3 ? "Intro" : "Verso";
+      return [only];
+    }
+
+    const presetsByCount = {
+      2: ["Verso", "Coro"],
+      3: ["Intro", "Verso", "Coro"],
+      4: ["Intro", "Verso", "Pre-coro", "Coro"],
+      5: ["Intro", "Verso", "Coro", "Puente", "Cierre"]
+    };
+    const defaultChain = ["Intro", "Verso", "Pre-coro", "Coro", "Puente", "Solo", "Coro", "Cierre"];
+    const labels = presetsByCount[sections.length] || defaultChain;
+    sections.forEach((s, i) => {
+      s.title = labels[i] || (i === sections.length - 1 ? "Cierre" : `Verso ${i + 1}`);
+    });
+    return sections;
+  }
 
   function stripRepeatSuffix(str) {
     let repeat = 1;
@@ -295,11 +387,9 @@
     }
 
     const filtered = sectionsOut.filter(s => s.chords.length > 0);
-    // Si solo quedó 1 sección sin título, dejar título vacío ("Sección 1" placeholder)
-    if (filtered.length === 1 && filtered[0].title === "Sección 1") {
-      filtered[0].title = "";
-    }
-    return filtered;
+    const autoChk = typeof document !== "undefined" && document.getElementById ? document.getElementById("chkAutoStructureImport") : null;
+    const autoStruct = autoChk ? !!autoChk.checked : true;
+    return ensureSongStructure(filtered, hasExplicitHeaders, autoStruct);
   }
 
   function importChordText(rawText) {
@@ -701,15 +791,11 @@
     const canvas = document.getElementById("vuMeterCanvas");
     if (!canvas) return;
     const g = canvas.getContext("2d");
+    let wasIdle = false;
     const draw = () => {
-      const w = canvas.width, h = canvas.height;
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = "rgba(15, 23, 42, 0.9)";
-      g.fillRect(0, 0, w, h);
-
       let lvL = 0, lvR = 0;
-      if (typeof audioCtx !== "undefined" && audioCtx && window.StudioAudio) {
-        const mixer = StudioAudio.getMixer(audioCtx, state.fx);
+      if (typeof audioCtx !== "undefined" && audioCtx && window.StudioAudio && StudioAudio.getExistingMixer) {
+        const mixer = StudioAudio.getExistingMixer(audioCtx);
         if (mixer && mixer.analyserL && mixer.analyserR) {
           if (!vuBufL) {
             vuBufL = new Float32Array(mixer.analyserL.fftSize);
@@ -723,6 +809,18 @@
           lvR = Math.min(1, Math.sqrt(sR / vuBufR.length) * 3.2);
         }
       }
+
+      const isIdle = lvL < 0.002 && lvR < 0.002;
+      if (isIdle && wasIdle) {
+        requestAnimationFrame(draw);
+        return;
+      }
+      wasIdle = isIdle;
+
+      const w = canvas.width, h = canvas.height;
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = "rgba(15, 23, 42, 0.9)";
+      g.fillRect(0, 0, w, h);
 
       const drawBar = (lv, y, bh) => {
         const segs = 12;
@@ -775,6 +873,7 @@
   function closeModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove("open");
+    if (id === "tunerModal") stopTuner();
   }
 
   function onStudioUpdated() {
@@ -794,17 +893,33 @@
       applyTheme(next);
     });
 
-    // Modal Ayuda / Atajos
+    // Modal Ayuda / Atajos y Modal Afinador
     document.getElementById("btnHelpModal")?.addEventListener("click", () => openModal("helpModal"));
+    document.getElementById("btnOpenTunerModal")?.addEventListener("click", () => openModal("tunerModal"));
     document.querySelectorAll("[data-close-modal]").forEach(btn => {
       btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
     });
     document.querySelectorAll(".pro-modal-backdrop").forEach(bd => {
-      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
+      bd.addEventListener("click", (e) => { if (e.target === bd) closeModal(bd.id); });
     });
 
-    // Modal Importar Acordes por Texto
+    // Modal Importar Acordes por Texto + chips de estructura rápida
     document.getElementById("btnOpenTextImport")?.addEventListener("click", () => openModal("textImportModal"));
+    document.querySelectorAll("#structTagBar [data-insert-tag]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const ta = document.getElementById("textImportArea");
+        if (!ta) return;
+        const tag = btn.dataset.insertTag;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const prefix = start > 0 && ta.value[start - 1] !== "\n" ? "\n\n" : "";
+        const insert = `${prefix}${tag}\n`;
+        ta.value = ta.value.slice(0, start) + insert + ta.value.slice(end);
+        const pos = start + insert.length;
+        ta.focus();
+        ta.setSelectionRange(pos, pos);
+      });
+    });
     document.getElementById("btnApplyTextImport")?.addEventListener("click", () => {
       const ta = document.getElementById("textImportArea");
       if (ta && importChordText(ta.value)) closeModal("textImportModal");

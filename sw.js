@@ -1,15 +1,17 @@
-const CACHE_NAME = "compositor-studio-v6";
+const CACHE_NAME = "compositor-studio-v10";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./studio.css",
-  "./studio-theory.js",
-  "./studio-audio.js",
-  "./studio-ui.js",
-  "./studio-compose.js",
-  "./studio-pro.js",
-  "./studio-lab.js",
+  "./studio.css?v=10",
+  "./studio-theory.js?v=10",
+  "./studio-audio.js?v=10",
+  "./studio-ui.js?v=10",
+  "./studio-compose.js?v=10",
+  "./studio-pro.js?v=10",
+  "./studio-lab.js?v=10",
+  "./studio-daw-bridge.js?v=10",
+  "./studio-i18n.js?v=10",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
@@ -50,16 +52,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin !== location.origin) return;
+  // Network-First para HTML/CSS/JS locales (siempre carga la versión nueva al recargar; usa caché offline)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request).then((res) => {
+      if (res && res.ok) {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+      }
+      return res;
+    }).catch(() => caches.match(event.request))
   );
 });
