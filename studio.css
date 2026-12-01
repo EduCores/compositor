@@ -1636,3 +1636,168 @@ body.theme-light .floating-transport {
   .floating-transport { display: none !important; }
   body { padding-bottom: 0 !important; }
 }
+
+/* ============================================================
+   ESTUDIO DE COMPOSICIÓN IA (STUDIO-AI)
+   ============================================================ */
+.ai-launch-btn {
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.34), rgba(2, 132, 199, 0.34));
+  border-color: rgba(167, 139, 250, 0.6) !important;
+  color: #f8fafc !important;
+  font-weight: 700;
+}
+.ai-launch-btn:hover {
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.52), rgba(2, 132, 199, 0.52));
+}
+body.theme-light .ai-launch-btn {
+  color: #312e81 !important;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.25), rgba(56, 189, 248, 0.25));
+}
+
+.ai-public-card {
+  grid-column: 1 / -1;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+  border: 1px solid rgba(139, 92, 246, 0.42);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(167, 139, 250, 0.14);
+  padding: 16px 18px;
+}
+body.theme-light .ai-public-card {
+  background: linear-gradient(145deg, #ffffff, #f5f3ff);
+  border-color: rgba(109, 40, 217, 0.3);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+.ai-public-card.ai-focus-pulse {
+  animation: aiFocusPulse 0.9s ease;
+}
+@keyframes aiFocusPulse {
+  0% { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.65); }
+  70% { box-shadow: 0 0 0 10px rgba(167, 139, 250, 0); }
+  100% { box-shadow: 0 12px 32px rgba(15, 23, 42, 0.42); }
+}
+
+.ai-public-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ai-public-title-group {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.ai-public-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.22);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  color: #c4b5fd;
+}
+body.theme-light .ai-public-badge {
+  background: rgba(109, 40, 217, 0.12);
+  color: #5b21b6;
+}
+.ai-action-wrap {
+  flex: 0 1 360px;
+  max-width: 100%;
+}
+.ai-action-wrap .slash-select {
+  width: 100%;
+}
+
+.ai-prompt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 10px;
+  align-items: start;
+  margin-top: 8px;
+}
+.ai-prompt-input {
+  min-height: 120px !important;
+  height: 120px;
+  overflow-y: hidden;
+  resize: vertical;
+}
+.ai-actions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 120px;
+  justify-content: stretch;
+}
+.ai-actions-col .ai-gen-btn {
+  flex: 1 1 auto;
+  font-weight: 700;
+}
+.ai-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+.ai-status-banner {
+  margin: 10px 0 8px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.79rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.ai-status-banner.ok   { border-color: #10b981; color: #34d399; }
+.ai-status-banner.warn { border-color: #f59e0b; color: #fbbf24; }
+.ai-status-banner.err  { border-color: #ef4444; color: #f87171; }
+
+.ai-details-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.ai-config-details {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: var(--bg);
+}
+.ai-config-details summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  user-select: none;
+}
+.ai-cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 10px;
+}
+@media (max-width: 860px) {
+  .ai-prompt-row,
+  .ai-details-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-actions-col {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  .ai-cfg-grid { grid-template-columns: 1fr; }
+}
+@media print {
+  .ai-public-card { display: none !important; }
+}
+.ai-cfg-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}

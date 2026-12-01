@@ -28,3 +28,4 @@ Copy-Item -Recurse "build\CompositorV1_artefacts\Release\VST3\Compositor v1.vst3
 ```
 
 Luego escanea plugins en tu DAW y carga **Compositor v1** en una pista MIDI/Instrumento.
+

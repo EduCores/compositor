@@ -20,6 +20,7 @@ juce_add_binary_data(CompositorWebAssets
     SOURCES
         "${WEB_ROOT}/index.html"
         "${WEB_ROOT}/studio.css"
+        "${WEB_ROOT}/liquid-glass.css"
         "${WEB_ROOT}/studio-theory.js"
         "${WEB_ROOT}/studio-audio.js"
         "${WEB_ROOT}/studio-ui.js"
@@ -27,6 +28,7 @@ juce_add_binary_data(CompositorWebAssets
         "${WEB_ROOT}/studio-pro.js"
         "${WEB_ROOT}/studio-lab.js"
         "${WEB_ROOT}/studio-daw-bridge.js"
+        "${WEB_ROOT}/studio-ai.js"
         "${WEB_ROOT}/studio-i18n.js"
         "${WEB_ROOT}/icon.svg"
         "${WEB_ROOT}/manifest.webmanifest"
@@ -72,3 +74,4 @@ target_link_libraries(CompositorV1
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+

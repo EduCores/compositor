@@ -1,0 +1,1327 @@
+/* ============================================================
+   LIQUID GLASS × AUDIOPHILE MINIMALIST UI KIT — COMPOSITOR v1
+   Síntesis refinada:
+   - Liquid Glass UI Kit (Smoked Graphite + Iridescent Cyan→Violet Rim)
+   - Boutique VST Hardware (Brainworx bx_pulsar / Bassmaker OLED Wells)
+   - Precision Minimalism (ClyHealth / Kosma Ruler Sliders / Boris Wick Ring)
+   - Tactile Frosted Glass Switch (HUMANO ↔ IA)
+   ============================================================ */
+
+:root {
+  /* Paleta base minimalista: grafito satinado equilibrado (Bassmaker / Liquid Glass) */
+  --bg: #232734;
+  --panel: rgba(26, 29, 37, 0.72);
+  --panel-light: rgba(42, 46, 58, 0.82);
+  --border: rgba(255, 255, 255, 0.085);
+  --text: #f3f4f8;
+  --muted: #8c95a6;
+  --primary: #38e8ff;
+  --primary-dark: #2563eb;
+  --minor: #a855f7;
+  --minor-dark: #7c3aed;
+  --accent: #38e8ff;
+  --amber: #ff7a29;
+  --success: #2dd4bf;
+  --danger: #f43f5e;
+
+  /* Superficies Liquid Glass & Anodized Matte Chassis */
+  --lg-surface-1: linear-gradient(160deg, rgba(36, 40, 50, 0.68) 0%, rgba(19, 21, 28, 0.84) 100%);
+  --lg-surface-2: linear-gradient(180deg, rgba(28, 31, 40, 0.78) 0%, rgba(18, 20, 27, 0.88) 100%);
+  --lg-oled-well: linear-gradient(180deg, #090b10 0%, #0d1017 100%);
+  --lg-surface-btn: linear-gradient(180deg, rgba(58, 63, 76, 0.44) 0%, rgba(34, 37, 46, 0.56) 100%);
+  --lg-surface-btn-hover: linear-gradient(180deg, rgba(74, 80, 96, 0.56) 0%, rgba(44, 48, 60, 0.66) 100%);
+  --lg-input-bg: linear-gradient(180deg, rgba(22, 25, 32, 0.90) 0%, rgba(16, 18, 24, 0.94) 100%);
+  --lg-modal-bg: linear-gradient(165deg, rgba(32, 35, 45, 0.90) 0%, rgba(17, 19, 25, 0.96) 100%);
+
+  /* Gradientes firma (aplicados quirúrgicamente: 90% calma, 10% luz) */
+  --lg-irid: linear-gradient(112deg, rgba(56, 232, 255, 0.88) 0%, rgba(96, 165, 250, 0.62) 48%, rgba(168, 85, 247, 0.88) 100%);
+  --lg-irid-soft: linear-gradient(118deg, rgba(56, 232, 255, 0.42) 0%, rgba(129, 140, 248, 0.24) 50%, rgba(168, 85, 247, 0.44) 100%);
+  --lg-primary-fill: linear-gradient(96deg, #2ee6ff 0%, #38bdf8 34%, #7c6bff 72%, #a855f7 100%);
+  --lg-primary-fill-hover: linear-gradient(96deg, #54eeff 0%, #56cbff 36%, #8f7eff 72%, #b96bff 100%);
+
+  /* Sombras & Halos */
+  --lg-aura: -6px 0 20px rgba(56, 232, 255, 0.14), 6px 0 20px rgba(168, 85, 247, 0.14), 0 14px 36px rgba(0, 0, 0, 0.52);
+  --lg-aura-strong: -8px 0 22px rgba(56, 232, 255, 0.30), 8px 0 22px rgba(168, 85, 247, 0.30), 0 10px 26px rgba(0, 0, 0, 0.54);
+  --lg-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.42);
+  --lg-oled-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 0 rgba(255, 255, 255, 0.06);
+  --lg-glass-cushion: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 5px 14px rgba(0, 0, 0, 0.28);
+  --lg-blur: blur(20px) saturate(140%);
+}
+
+/* ============================================================
+   1. LIENZO BASE (Graphite Matte Minimalista)
+   ============================================================ */
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: #232734;
+  background-image:
+    radial-gradient(960px 640px at 14% 6%, rgba(114, 128, 162, 0.28) 0%, transparent 62%),
+    radial-gradient(800px 560px at 88% 12%, rgba(118, 88, 178, 0.14) 0%, transparent 60%),
+    radial-gradient(760px 540px at 18% 84%, rgba(56, 174, 204, 0.11) 0%, transparent 62%),
+    linear-gradient(155deg, #323746 0%, #242835 50%, #1c202b 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding-bottom: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.header-utilities {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+header h1 {
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+header h1 span.badge {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.app-logo {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: -3px 0 12px rgba(56, 232, 255, 0.22), 3px 0 12px rgba(168, 85, 247, 0.22);
+}
+
+/* Micro-tipografía hardware (Bassmaker / bx_pulsar / ClyHealth) */
+.rel-box small,
+.inspector-label,
+.euc-tag,
+.mini-lbl,
+.presets-label,
+.chord-table thead th,
+.mode-bar label {
+  font-size: 0.69rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Números tabulares limpios estilo consola de audio */
+#bpmInput,
+#tunerHzDisplay,
+#tunerNoteDisplay,
+.sequencer--cell--dur,
+.tempo,
+.ear-score-pill,
+.lyrics-metrics,
+.kaoss-readout {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   2. TARJETAS LIQUID GLASS & CHASIS VST MINIMALISTA
+   ============================================================ */
+.card,
+.studio-shell,
+.sequencer-card,
+.lab-collapsible {
+  background: var(--lg-surface-1);
+  backdrop-filter: var(--lg-blur);
+  -webkit-backdrop-filter: var(--lg-blur);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 20px;
+  box-shadow: var(--lg-card-shadow);
+}
+
+.card-title {
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  color: #f3f4f8;
+}
+
+/* Panel Público IA: Borde Liquid Glass refinado + modo compacto HUMANO */
+.ai-public-card {
+  border: 1px solid transparent !important;
+  background:
+    var(--lg-surface-1) padding-box,
+    var(--lg-irid-soft) border-box !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), var(--lg-aura) !important;
+  border-radius: 20px;
+  transition: padding 0.24s ease, box-shadow 0.25s ease;
+}
+
+.ai-public-card.mode-human {
+  display: none;
+}
+
+/* Dock Flotante estilo consola hardware flotante */
+.floating-transport {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(160deg, rgba(28, 31, 40, 0.88), rgba(14, 16, 22, 0.94)) padding-box,
+    var(--lg-irid) border-box !important;
+  backdrop-filter: blur(26px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(160%) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--lg-aura) !important;
+}
+
+/* Sub-paneles internos (doble marco limpio) */
+.inst-box,
+.rel-box,
+.scale-bar,
+.mode-bar,
+.section-card,
+.chord-inspector,
+.reharmonizer-panel,
+.seq-settings-drawer,
+.lyrics-editor-box,
+.lyrics-preview-box,
+.midi-status-box,
+.lab-panel,
+.ai-config-details,
+.ai-status-banner {
+  background: var(--lg-surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.rel-box:hover,
+.ai-config-details[open],
+.chord-inspector {
+  border: 1px solid transparent;
+  background:
+    var(--lg-surface-2) padding-box,
+    var(--lg-irid-soft) border-box;
+}
+
+.ai-status-banner {
+  background: rgba(11, 13, 19, 0.72);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.ai-status-banner.ok {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(16, 28, 34, 0.86), rgba(12, 18, 26, 0.92)) padding-box,
+    linear-gradient(95deg, rgba(56, 232, 255, 0.70), rgba(45, 212, 191, 0.70)) border-box;
+  color: #67e8f9;
+}
+
+.lab-collapsible-summary {
+  background: transparent;
+  border-radius: 18px;
+}
+.lab-collapsible[open] > .lab-collapsible-summary {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px 18px 0 0;
+}
+
+/* ============================================================
+   3. PANTALLAS OLED AUDIO & MARCO RADIAL DE PRECISIÓN
+   (Inspirado en Bassmaker + bx_pulsar + ClyHealth + Geometric)
+   ============================================================ */
+.circle-card {
+  position: relative;
+}
+
+#circleSvg {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(56, 232, 255, 0.045) 0%, rgba(11, 13, 19, 0.92) 66%, rgba(8, 10, 14, 0.98) 100%);
+  border-radius: 999px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 0 0 1px rgba(56, 232, 255, 0.08),
+    inset 0 4px 24px rgba(0, 0, 0, 0.78),
+    0 18px 44px rgba(0, 0, 0, 0.50);
+}
+
+.piano-scroll,
+.fretboard-wrap,
+.roll-scroll,
+.sheet-scroll,
+.tension-wrap,
+.kaoss-pad,
+.euc-wheel-host,
+.tuner-box,
+.vu-canvas,
+.overdub-wave {
+  background: var(--lg-oled-well) !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--lg-oled-shadow) !important;
+}
+
+.kaoss-pad {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(56, 232, 255, 0.09), rgba(168, 85, 247, 0.06) 45%, #090b10 85%) !important;
+}
+.kaoss-puck {
+  background: radial-gradient(circle at 32% 30%, #ffffff 0%, #7dd3fc 42%, #38e8ff 100%) !important;
+  box-shadow: 0 0 18px rgba(56, 232, 255, 0.85), 0 0 32px rgba(168, 85, 247, 0.45) !important;
+}
+
+/* Drum Pads estilo LED empotrado (bx_pulsar) */
+.drum-pad {
+  background: linear-gradient(180deg, rgba(24, 27, 36, 0.92), rgba(14, 16, 22, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+.drum-pad.on {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 12px rgba(56, 232, 255, 0.35);
+}
+
+/* ============================================================
+   4. INTERRUPTOR TÁCTIL DE CRISTAL ESMERILADO: HUMANO ↔ IA
+   (Grid simétrico 50/50 — texto siempre centrado en ES y EN)
+   ============================================================ */
+.human-ai-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 152px;
+  height: 34px;
+  padding: 3px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: linear-gradient(180deg, #0b0d12 0%, #151822 100%) !important;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  flex-shrink: 0;
+  transform: none !important;
+}
+
+.human-ai-switch:hover {
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+.human-ai-switch .has-lbl {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 0.24s ease, text-shadow 0.24s ease;
+}
+
+.human-ai-switch .has-lbl-human {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.human-ai-switch .has-lbl-ai {
+  color: #7c8596;
+}
+
+.human-ai-switch.is-ai .has-lbl-human {
+  color: #7c8596;
+  text-shadow: none;
+}
+.human-ai-switch.is-ai .has-lbl-ai {
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.50);
+}
+
+/* Núcleo luminoso interno centrado tras el vidrio */
+.human-ai-switch .has-glow {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 232, 255, 0.72), rgba(56, 232, 255, 0.0) 76%);
+  filter: blur(5px);
+  opacity: 0.80;
+  z-index: 1;
+  pointer-events: none;
+  transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1), background 0.30s ease;
+}
+.human-ai-switch.is-ai .has-glow {
+  transform: translateX(100%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 114, 38, 0.90), rgba(255, 114, 38, 0.15) 68%, transparent 85%);
+  opacity: 0.95;
+}
+
+/* Cápsula acrílica esmerilada 50/50 alineada exacto con cada etiqueta */
+.human-ai-switch .has-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  z-index: 2;
+  background: linear-gradient(135deg, rgba(56, 232, 255, 0.34) 0%, rgba(168, 85, 247, 0.24) 100%);
+  border: 1px solid rgba(165, 243, 252, 0.48);
+  backdrop-filter: blur(8px) saturate(150%);
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42), 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1), background 0.30s ease, border-color 0.30s ease;
+}
+
+.human-ai-switch.is-ai .has-thumb {
+  transform: translateX(100%);
+  background: linear-gradient(125deg, rgba(255, 118, 42, 0.68) 0%, rgba(235, 130, 82, 0.42) 100%);
+  border-color: rgba(255, 210, 185, 0.56);
+}
+
+.human-ai-switch .has-dots,
+.human-ai-switch .has-cap {
+  display: none;
+}
+
+/* ============================================================
+   5. BOTONES UNIFICADOS (Estilo .studio-tab.active en hover y active)
+   ============================================================ */
+
+/* Base común de botones (calma satinada en reposo, radio 5px) */
+button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch) {
+  background: linear-gradient(180deg, rgba(46, 51, 63, 0.56), rgba(28, 31, 40, 0.72));
+  color: #dfe3ec;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.16s ease;
+}
+
+/* Hover unificado sutil (estilo #btnToggleStaffs) para TODOS los botones */
+button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.handle):not(.human-ai-switch):hover:not(:disabled),
+.studio-tab:hover:not(:disabled),
+.seq-mini-group button:hover:not(:disabled) {
+  border: 1px solid transparent !important;
+  background:
+    var(--lg-surface-btn-hover) padding-box,
+    var(--lg-irid-soft) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    -4px 0 14px rgba(56, 232, 255, 0.14),
+    4px 0 14px rgba(168, 85, 247, 0.14) !important;
+  transform: translateY(-1px);
+}
+
+/* Estado presionado (:active) táctil */
+button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.handle):not(.human-ai-switch):active:not(:disabled),
+.studio-tab:active:not(:disabled) {
+  transform: translateY(0) scale(0.985) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    -6px 0 20px rgba(56, 232, 255, 0.34),
+    6px 0 20px rgba(168, 85, 247, 0.34) !important;
+}
+
+/* Estado .active y familia .primary (idéntico al .studio-tab.active) */
+button.active:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.human-ai-switch),
+button.primary,
+.chip-btn.active,
+.chip-btn.primary,
+.aesthetic-btn.active,
+.ai-gen-btn,
+.ai-launch-btn,
+.randomize-btn {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(56, 61, 75, 0.76), rgba(34, 38, 48, 0.86)) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  border-radius: 5px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    -4px 0 16px rgba(56, 232, 255, 0.22),
+    4px 0 16px rgba(168, 85, 247, 0.22) !important;
+}
+
+/* Variantes semánticas (Success / Danger) en la misma estética glass */
+button.success,
+.chip-btn.success {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(24, 62, 62, 0.78), rgba(16, 42, 46, 0.88)) padding-box,
+    linear-gradient(112deg, rgba(45, 212, 191, 0.88), rgba(56, 232, 255, 0.88)) border-box !important;
+  color: #d1fae5 !important;
+  border-radius: 5px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    -4px 0 14px rgba(45, 212, 191, 0.20),
+    4px 0 14px rgba(56, 232, 255, 0.20) !important;
+}
+button.success:hover:not(:disabled),
+.chip-btn.success:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(28, 76, 74, 0.86), rgba(18, 52, 56, 0.92)) padding-box,
+    linear-gradient(112deg, #2dd4bf, #38e8ff) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    -5px 0 18px rgba(45, 212, 191, 0.30),
+    5px 0 18px rgba(56, 232, 255, 0.30) !important;
+}
+
+button.danger,
+.chip-btn.danger {
+  border: 1px solid rgba(244, 63, 94, 0.42) !important;
+  background: linear-gradient(180deg, rgba(68, 28, 38, 0.72), rgba(44, 18, 26, 0.84)) !important;
+  color: #fda4af !important;
+  border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.26) !important;
+}
+button.danger:hover:not(:disabled),
+.chip-btn.danger:hover:not(:disabled) {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(88, 32, 46, 0.84), rgba(56, 20, 30, 0.92)) padding-box,
+    linear-gradient(112deg, rgba(251, 113, 133, 0.90), rgba(168, 85, 247, 0.80)) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    -4px 0 16px rgba(244, 63, 94, 0.30),
+    4px 0 16px rgba(168, 85, 247, 0.22) !important;
+}
+
+/* Botón Play en la misma familia glass con borde iridiscente */
+.play--button {
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(56, 61, 75, 0.78), rgba(30, 34, 44, 0.90)) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #e0f7ff !important;
+  border-radius: 5px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    -4px 0 16px rgba(56, 232, 255, 0.26),
+    4px 0 16px rgba(168, 85, 247, 0.26) !important;
+}
+.play--button.is-playing {
+  background:
+    linear-gradient(135deg, rgba(56, 232, 255, 0.28), rgba(168, 85, 247, 0.28)) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    -6px 0 22px rgba(56, 232, 255, 0.38),
+    6px 0 22px rgba(168, 85, 247, 0.38) !important;
+}
+
+#btnHelpModal,
+button[data-close-modal] {
+  border-radius: 5px !important;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seq-mini-group {
+  background: rgba(16, 18, 25, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 5px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.seq-mini-group button {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  border-radius: 5px !important;
+}
+
+/* ============================================================
+   6. SELECTS & CAMPOS DE TEXTO (Minimalistas en Reposo · Iridiscentes en Focus)
+   ============================================================ */
+select,
+.slash-select,
+.seq-mini-select,
+input[type="text"],
+input[type="password"],
+input[type="number"],
+textarea,
+.lyrics-textarea,
+.project-name-input {
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  background: var(--lg-input-bg) !important;
+  color: #f3f4f8 !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+select:hover,
+input[type="text"]:hover,
+input[type="password"]:hover,
+input[type="number"]:hover,
+textarea:hover {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(28, 31, 40, 0.94), rgba(20, 22, 29, 0.96)) padding-box,
+    var(--lg-irid-soft) border-box !important;
+}
+
+select:focus,
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+textarea:focus {
+  outline: none !important;
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(28, 31, 40, 0.96), rgba(18, 20, 27, 0.98)) padding-box,
+    var(--lg-irid) border-box !important;
+  box-shadow:
+    0 0 0 3px rgba(56, 232, 255, 0.09),
+    -5px 0 18px rgba(56, 232, 255, 0.20),
+    5px 0 18px rgba(168, 85, 247, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Textarea principal de IA: borde suave permanente para invitar a escribir */
+.ai-prompt-input {
+  border: 1px solid transparent !important;
+  background:
+    var(--lg-input-bg) padding-box,
+    var(--lg-irid-soft) border-box !important;
+}
+
+select option {
+  background-color: #151821;
+  color: #f3f4f8;
+}
+
+/* ============================================================
+   6B. DESPLIEGUES DE COMBO BOXES (LIQUID GLASS ::picker(select))
+   Aplica automáticamente a TODOS los <select> de la app
+   ============================================================ */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    max-width: 100%;
+  }
+
+  select::picker-icon {
+    content: "";
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    margin-left: auto;
+    background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    opacity: 0.85;
+  }
+
+  select:open::picker-icon {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+
+  select:open {
+    border: 1px solid transparent !important;
+    background:
+      linear-gradient(180deg, rgba(32, 36, 46, 0.96), rgba(20, 22, 30, 0.98)) padding-box,
+      var(--lg-irid) border-box !important;
+    box-shadow:
+      0 0 0 3px rgba(56, 232, 255, 0.10),
+      -5px 0 18px rgba(56, 232, 255, 0.22),
+      5px 0 18px rgba(168, 85, 247, 0.22) !important;
+  }
+
+  select::picker(select) {
+    border: 1.2px solid transparent;
+    background:
+      linear-gradient(160deg, rgba(34, 38, 48, 0.94) 0%, rgba(18, 20, 27, 0.97) 100%) padding-box,
+      var(--lg-irid) border-box;
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border-radius: 14px;
+    padding: 6px;
+    margin: 6px 0;
+    min-width: anchor-size(width);
+    max-height: 320px;
+    overflow-y: auto;
+    color: #f3f4f8;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      -8px 0 24px rgba(56, 232, 255, 0.22),
+      8px 0 24px rgba(168, 85, 247, 0.22),
+      0 18px 44px rgba(0, 0, 0, 0.62);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition: opacity 0.16s ease, transform 0.16s ease, overlay 0.16s allow-discrete, display 0.16s allow-discrete;
+  }
+
+  select::picker(select):popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    select::picker(select):popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  select optgroup {
+    font-size: 0.70rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #8c95a6;
+    padding: 6px 8px 3px;
+  }
+
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    margin: 2px 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #e2e8f0;
+    font-size: 0.84rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: linear-gradient(95deg, rgba(56, 232, 255, 0.16), rgba(168, 85, 247, 0.16));
+    border-color: rgba(56, 232, 255, 0.28);
+    color: #ffffff;
+    outline: none;
+  }
+
+  select option:checked {
+    background:
+      linear-gradient(95deg, rgba(56, 232, 255, 0.22), rgba(168, 85, 247, 0.22)) padding-box,
+      var(--lg-irid-soft) border-box;
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  select option::checkmark {
+    content: "✓";
+    margin-left: auto;
+    order: 2;
+    color: #38e8ff;
+    font-weight: 800;
+    font-size: 0.82rem;
+    text-shadow: 0 0 8px rgba(56, 232, 255, 0.75);
+  }
+
+  /* Modo Claro para despliegues de Combo Boxes */
+  body.theme-light select::picker-icon {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  }
+
+  body.theme-light select:open {
+    background:
+      linear-gradient(180deg, #ffffff, #f0f6ff) padding-box,
+      var(--lg-irid) border-box !important;
+  }
+
+  body.theme-light select::picker(select) {
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 246, 254, 0.98) 100%) padding-box,
+      var(--lg-irid) border-box;
+    color: #0f172a;
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      -6px 0 18px rgba(6, 182, 212, 0.16),
+      6px 0 18px rgba(147, 51, 234, 0.16),
+      0 14px 34px rgba(15, 23, 42, 0.14);
+  }
+
+  body.theme-light select option {
+    color: #1e293b;
+  }
+
+  body.theme-light select option:hover,
+  body.theme-light select option:focus-visible {
+    background: linear-gradient(95deg, rgba(6, 182, 212, 0.12), rgba(147, 51, 234, 0.12));
+    color: #0f172a;
+  }
+
+  body.theme-light select option:checked {
+    background:
+      linear-gradient(95deg, rgba(224, 242, 254, 0.90), rgba(243, 232, 255, 0.90)) padding-box,
+      var(--lg-irid-soft) border-box;
+    color: #0f172a;
+  }
+
+  body.theme-light select option::checkmark {
+    color: #0284c7;
+    text-shadow: none;
+  }
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: #71798b;
+}
+
+/* ============================================================
+   7. CHECKBOXES & KOSMA HARDWARE SLIDERS (Fader Empotrado con Regla)
+   ============================================================ */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #1a1d26, #11131a);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  position: relative;
+  vertical-align: middle;
+  transition: all 0.18s ease;
+}
+
+input[type="checkbox"]:hover {
+  border-color: rgba(56, 232, 255, 0.58);
+}
+
+input[type="checkbox"]:checked {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(56, 232, 255, 0.34), rgba(168, 85, 247, 0.30) 70%, rgba(22, 25, 34, 0.94)) padding-box,
+    var(--lg-irid) border-box;
+  box-shadow:
+    -3px 0 12px rgba(56, 232, 255, 0.32),
+    3px 0 12px rgba(168, 85, 247, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid #e0f7ff;
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(42deg);
+  filter: drop-shadow(0 0 4px rgba(56, 232, 255, 0.85));
+}
+
+/* Kosma Precision Fader Sliders: canal hundido + marcas de regla + cap satinado */
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, rgba(56, 232, 255, 0.42), rgba(168, 85, 247, 0.36)) center / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 8px) center / 100% 6px no-repeat,
+    #0b0d13;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 22px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 43%, #38e8ff 43%, #e0f7ff 57%, transparent 57%),
+    linear-gradient(180deg, #4b5263 0%, #2b303d 55%, #1e222c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 8px rgba(56, 232, 255, 0.28);
+  transition: transform 0.14s ease, box-shadow 0.18s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 12px rgba(56, 232, 255, 0.55);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 22px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 43%, #38e8ff 43%, #e0f7ff 57%, transparent 57%),
+    linear-gradient(180deg, #4b5263 0%, #2b303d 55%, #1e222c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* ============================================================
+   8. TABS (Overview | Activity | Settings)
+   ============================================================ */
+.studio-tabs {
+  background: rgba(15, 17, 23, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 15px;
+  padding: 5px;
+  gap: 6px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(16px);
+}
+
+.studio-tab {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #8c95a6 !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.studio-tab:hover:not(.active) {
+  border: 1px solid transparent !important;
+  background:
+    var(--lg-surface-btn-hover) padding-box,
+    var(--lg-irid-soft) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    -4px 0 14px rgba(56, 232, 255, 0.14),
+    4px 0 14px rgba(168, 85, 247, 0.14) !important;
+  transform: translateY(-1px);
+}
+
+.studio-tab.active {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(56, 61, 75, 0.72), rgba(34, 38, 48, 0.82)) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    -4px 0 16px rgba(56, 232, 255, 0.22),
+    4px 0 16px rgba(168, 85, 247, 0.22) !important;
+}
+
+/* ============================================================
+   9. TOAST, DROPDOWNS & MODALES
+   ============================================================ */
+.seq-toast {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(160deg, rgba(28, 31, 40, 0.92), rgba(16, 18, 24, 0.96)) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #f3f4f8 !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--lg-aura) !important;
+}
+
+.dropdown-content,
+.section-title--menu {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(165deg, rgba(28, 31, 40, 0.94), rgba(16, 18, 24, 0.98)) padding-box,
+    var(--lg-irid) border-box !important;
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), var(--lg-aura) !important;
+}
+.dropdown-content li,
+.section-title--menu li {
+  border-radius: 9px;
+  color: #dfe3ec;
+}
+.dropdown-content li:hover,
+.section-title--menu li:hover {
+  background: linear-gradient(90deg, rgba(56, 232, 255, 0.15), rgba(168, 85, 247, 0.15)) !important;
+  color: #ffffff;
+}
+
+.pro-modal-backdrop {
+  background: rgba(6, 8, 12, 0.74) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+.pro-modal {
+  border: 1px solid transparent !important;
+  background:
+    var(--lg-modal-bg) padding-box,
+    var(--lg-irid) border-box !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    -10px 0 32px rgba(56, 232, 255, 0.22),
+    10px 0 32px rgba(168, 85, 247, 0.22),
+    0 24px 60px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* ============================================================
+   10. SECUENCIADOR, TABLA DE ACORDES Y MEDIDORES
+   ============================================================ */
+.sequencer--cell-inner {
+  background: linear-gradient(165deg, rgba(36, 40, 50, 0.80), rgba(20, 22, 29, 0.90)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 13px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.sequencer--cell.selected .sequencer--cell-inner,
+.sequencer--cell.playing .sequencer--cell-inner {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(155deg, rgba(32, 46, 62, 0.88), rgba(34, 26, 56, 0.92)) padding-box,
+    var(--lg-irid) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    -5px 0 18px rgba(56, 232, 255, 0.26),
+    5px 0 18px rgba(168, 85, 247, 0.26) !important;
+}
+
+.sequencer--cell--progress {
+  background: linear-gradient(90deg, #38e8ff 0%, #7c6bff 55%, #a855f7 100%) !important;
+  box-shadow: 0 0 10px rgba(56, 232, 255, 0.65);
+}
+
+.sequencer--add-chord-slot {
+  background: rgba(22, 25, 33, 0.45) !important;
+  border: 1px dashed rgba(148, 163, 184, 0.26) !important;
+  border-radius: 13px !important;
+}
+.sequencer--add-chord-slot:hover {
+  border-style: solid !important;
+  border-color: transparent !important;
+  background:
+    linear-gradient(135deg, rgba(56, 232, 255, 0.12), rgba(168, 85, 247, 0.12)) padding-box,
+    var(--lg-irid) border-box !important;
+}
+
+.chord-table thead th {
+  background: rgba(14, 16, 22, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.chord-table tbody tr:hover {
+  background: linear-gradient(90deg, rgba(56, 232, 255, 0.07), rgba(168, 85, 247, 0.07));
+}
+.chord-table td {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.seq-status-pill,
+.autosave-pill,
+.audio-engine-badge,
+.ear-score-pill {
+  background: rgba(16, 18, 25, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+}
+
+.tuner-meter {
+  background: #090b10;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.tuner-needle {
+  background: var(--lg-primary-fill);
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.78);
+}
+
+/* ============================================================
+   11. MODO CLARO (Frosted Icy Minimalist Liquid Glass)
+   ============================================================ */
+body.theme-light {
+  --bg: #e8edf5;
+  --panel: rgba(255, 255, 255, 0.78);
+  --panel-light: rgba(241, 245, 252, 0.92);
+  --border: rgba(15, 23, 42, 0.09);
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #0284c7;
+  --primary-dark: #0369a1;
+
+  --lg-surface-1: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(241, 245, 253, 0.80) 100%);
+  --lg-surface-2: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(239, 244, 252, 0.88) 100%);
+  --lg-oled-well: linear-gradient(180deg, #f8fafc 0%, #eef2f8 100%);
+  --lg-surface-btn: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(236, 241, 249, 0.94) 100%);
+  --lg-surface-btn-hover: linear-gradient(180deg, #ffffff 0%, rgba(240, 247, 255, 0.98) 100%);
+  --lg-input-bg: linear-gradient(180deg, #ffffff 0%, #f5f8fe 100%);
+  --lg-modal-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 246, 254, 0.98) 100%);
+  --lg-irid: linear-gradient(112deg, rgba(6, 182, 212, 0.82) 0%, rgba(59, 130, 246, 0.62) 48%, rgba(147, 51, 234, 0.82) 100%);
+  --lg-irid-soft: linear-gradient(118deg, rgba(6, 182, 212, 0.38) 0%, rgba(99, 102, 241, 0.24) 50%, rgba(147, 51, 234, 0.40) 100%);
+  --lg-aura: -6px 0 18px rgba(6, 182, 212, 0.12), 6px 0 18px rgba(147, 51, 234, 0.12), 0 12px 28px rgba(15, 23, 42, 0.08);
+  --lg-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 30px rgba(15, 23, 42, 0.07);
+  --lg-oled-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 0 #ffffff;
+
+  background-color: #e6ecf5;
+  background-image:
+    radial-gradient(860px 580px at 14% 6%, rgba(56, 189, 248, 0.14) 0%, transparent 60%),
+    radial-gradient(760px 540px at 88% 12%, rgba(168, 85, 247, 0.12) 0%, transparent 58%),
+    linear-gradient(145deg, #f4f7fc 0%, #e8eef7 52%, #dfe7f4 100%);
+}
+
+body.theme-light header h1,
+body.theme-light .card-title {
+  color: #0f172a;
+}
+
+body.theme-light header h1 span.badge {
+  color: #334155;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+body.theme-light #circleSvg {
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #eef2f8 80%);
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: inset 0 2px 12px rgba(15, 23, 42, 0.07), 0 10px 26px rgba(15, 23, 42, 0.07);
+}
+
+body.theme-light .kaoss-pad {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.10) 45%, #f1f5f9 88%) !important;
+}
+
+body.theme-light .ai-status-banner {
+  background: rgba(241, 245, 252, 0.90);
+  color: #334155;
+}
+
+body.theme-light button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch) {
+  background: var(--lg-surface-btn);
+  color: #1e293b;
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 10px rgba(15, 23, 42, 0.06);
+}
+body.theme-light button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.handle):not(.human-ai-switch):hover:not(:disabled),
+body.theme-light button.active:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.human-ai-switch),
+body.theme-light button.primary,
+body.theme-light .chip-btn.primary,
+body.theme-light .chip-btn.active,
+body.theme-light .aesthetic-btn.active,
+body.theme-light .studio-tab:hover:not(:disabled),
+body.theme-light .studio-tab.active,
+body.theme-light .ai-gen-btn,
+body.theme-light .ai-launch-btn,
+body.theme-light .randomize-btn {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, #ffffff, #f0f7ff) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #0f172a !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    -4px 0 14px rgba(6, 182, 212, 0.18),
+    4px 0 14px rgba(147, 51, 234, 0.18) !important;
+}
+
+body.theme-light select,
+body.theme-light input[type="text"],
+body.theme-light input[type="password"],
+body.theme-light input[type="number"],
+body.theme-light textarea {
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 0 #ffffff;
+}
+body.theme-light select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+body.theme-light .studio-tabs {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: inset 0 1px 0 #ffffff, 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+body.theme-light .studio-tab {
+  color: #475569 !important;
+}
+body.theme-light .studio-tab.active {
+  background:
+    linear-gradient(180deg, #ffffff, #f0f7ff) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .floating-transport {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 253, 0.95)) padding-box,
+    var(--lg-irid) border-box !important;
+}
+
+body.theme-light .seq-toast,
+body.theme-light .dropdown-content,
+body.theme-light .section-title--menu {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(244, 247, 254, 0.98)) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #0f172a !important;
+}
+body.theme-light .dropdown-content li,
+body.theme-light .section-title--menu li {
+  color: #1e293b;
+}
+
+body.theme-light .sequencer--cell-inner {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 252, 0.95)) !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
+}
+body.theme-light .sequencer--cell.selected .sequencer--cell-inner,
+body.theme-light .sequencer--cell.playing .sequencer--cell-inner {
+  background:
+    linear-gradient(155deg, rgba(224, 242, 254, 0.94), rgba(243, 232, 255, 0.94)) padding-box,
+    var(--lg-irid) border-box !important;
+}
+
+body.theme-light .chord-table thead th {
+  background: rgba(241, 245, 252, 0.92);
+  color: #475569;
+}
+
+body.theme-light .seq-mini-group {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+body.theme-light .play--button {
+  background:
+    radial-gradient(circle at 38% 30%, #ffffff 0%, #e2e8f0 85%) padding-box,
+    var(--lg-irid) border-box !important;
+  color: #0f172a !important;
+}
+
+body.theme-light input[type="range"] {
+  background:
+    linear-gradient(90deg, rgba(6, 182, 212, 0.45), rgba(147, 51, 234, 0.40)) center / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgba(15, 23, 42, 0.16) 0 1px, transparent 1px 8px) center / 100% 6px no-repeat,
+    #dbe3ef;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.16);
+}
+
+/* ============================================================
+   11B. RADIO UNIFICADO DE BOTONES Y COMBO BOXES (5px)
+   ============================================================ */
+button,
+button.primary,
+button.success,
+button.danger,
+button.active,
+select,
+.slash-select,
+.seq-mini-select,
+select option,
+.chip-btn,
+.chip-btn.primary,
+.chip-btn.success,
+.chip-btn.danger,
+.chip-btn.active,
+.buttons .inspector-controls .chip-btn,
+.buttons .inspector-controls .chip-btn.danger,
+.struct-tag-bar .chip-btn,
+.project-save-row button,
+.studio-tab,
+.studio-tab.active,
+.play--button,
+.human-ai-switch,
+.human-ai-switch .has-thumb,
+.human-ai-switch .has-glow,
+.seq-mini-group button,
+.seq-toolbar-action,
+.seq-toolbar-btn,
+.ft-action-btn,
+.tap-btn,
+.add-btn,
+.play-chord-btn,
+.aesthetic-btn,
+.aesthetic-btn.active,
+.randomize-btn,
+.ai-gen-btn,
+.ai-launch-btn,
+#btnHelpModal,
+button[data-close-modal] {
+  border-radius: 5px !important;
+}
+
+@supports (appearance: base-select) {
+  select::picker(select) {
+    border-radius: 5px !important;
+  }
+}
+
+/* ============================================================
+   12. IMPRESIÓN / PDF LIMPIO
+   ============================================================ */
+@media print {
+  .header-utilities {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+  .card,
+  .studio-shell,
+  .inst-box,
+  .rel-box,
+  .scale-bar,
+  #circleSvg {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+}

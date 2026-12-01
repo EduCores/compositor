@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#232734" />
   <title>Compositor v1</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./studio.css?v=10" />
+  <link rel="stylesheet" href="./studio.css?v=12" />
   <style>
     :root {
       --bg: #0f172a;
@@ -1167,15 +1167,34 @@
       .rel-box strong, .scale-bar span.notes { color: #000; }
     }
   </style>
+  <link rel="stylesheet" href="./liquid-glass.css?v=18" />
 </head>
 <body>
 
   <header>
-    <h1>
-      <img src="./icon.svg" alt="Logo Compositor v1" class="app-logo" width="36" height="36" />
-      Compositor v1
-      <span class="badge">Estudio Interactivo</span>
-    </h1>
+    <div class="header-top-row">
+      <h1>
+        <img src="./icon.svg" alt="Logo Compositor v1" class="app-logo" width="36" height="36" />
+        Compositor v1
+        <span class="badge">Estudio Interactivo</span>
+      </h1>
+      <div class="header-utilities">
+        <button type="button" id="btnAiModeSwitch" class="human-ai-switch is-ai" aria-pressed="true" title="Alternar entre modo Humano (ocultar IA) e IA (mostrar panel IA)">
+          <span class="has-lbl has-lbl-human">HUMANO</span>
+          <span class="has-lbl has-lbl-ai">IA</span>
+          <span class="has-glow" aria-hidden="true"></span>
+          <span class="has-thumb" aria-hidden="true">
+            <span class="has-dots"></span>
+            <span class="has-cap"></span>
+          </span>
+        </button>
+        <button id="btnPdf">Guardar PDF</button>
+        <button id="btnThemeToggle" title="Cambiar entre tema oscuro y claro">☀ Claro</button>
+        <button id="btnLangToggle" title="Cambiar idioma Español / English" aria-label="Idioma Español o Inglés">🌐 ES</button>
+        <button id="btnHelpModal" title="Atajos de teclado y guía rápida (?)">?</button>
+        <button id="btnInstallPwa" class="primary" style="display:none;">📲 Instalar App</button>
+      </div>
+    </div>
     <div class="toolbar">
       <button id="btnToggleStaffs" class="active">Ocultar armaduras</button>
       <select id="clefSelect" title="Clave del pentagrama">
@@ -1194,15 +1213,88 @@
         <option value="pad">Sonido: Pad Cálido (HD)</option>
         <option value="pluck">Sonido: Cuerda / Pluck Pro</option>
       </select>
-      <button id="btnPdf">Guardar PDF</button>
-      <button id="btnThemeToggle" title="Cambiar entre tema oscuro y claro">☀ Claro</button>
-      <button id="btnLangToggle" title="Cambiar idioma Español / English" aria-label="Idioma Español o Inglés">🌐 ES</button>
-      <button id="btnHelpModal" title="Atajos de teclado y guía rápida (?)">?</button>
-      <button id="btnInstallPwa" class="primary" style="display:none;">📲 Instalar App</button>
     </div>
   </header>
 
   <main>
+    <!-- Panel Superior Público: Estudio de Composición con IA -->
+    <section class="card ai-public-card" id="aiStudioPanel" aria-label="Composición con IA">
+      <div class="ai-public-head">
+        <div class="ai-public-title-group">
+          <div class="card-title" style="margin-bottom:0;">
+            <span>🤖 Composición con IA</span>
+          </div>
+        </div>
+        <div class="ai-action-wrap">
+          <select id="aiActionSelect" class="slash-select" aria-label="Tipo de acción IA">
+            <option value="compose" selected>🎵 Componer canción completa (estructura + melodía + letra)</option>
+            <option value="refine">✨ Mejorar / Re-armonizar mi canción actual</option>
+            <option value="melody">🎼 Componer melodía para mis acordes actuales</option>
+            <option value="lyrics">📝 Escribir letra ChordPro para mis secciones actuales</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ai-public-body" id="aiStudioBody">
+      <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
+        <button type="button" class="chip-btn" data-ai-prompt="Compón una balada melancólica Neo-Soul en Re menor, 6/8, 76 BPM, con Intro suave sin batería, Verso, Pre-coro, Coro intenso con 2ª voz y Cierre. Incluye melodía cantable y letra en español.">✨ Neo-Soul 6/8</button>
+        <button type="button" class="chip-btn" data-ai-prompt="Compón un Rock épico cinematográfico en Mi menor, 4/4, 124 BPM, con Intro atmosférica, Verso, Coro explosivo con intercambio modal (bVI-bVII-i), Puente dramático y Cierre. Incluye melodía principal.">🎸 Rock Épico</button>
+        <button type="button" class="chip-btn" data-ai-prompt="Compón un tema Jazz moderno en Fa mayor, compás 5/4, 118 BPM, usando Walking Bass cromático, acordes maj9/m9/13, sustituciones tritonales y melodía sincopada con sonido Rhodes.">🎷 Jazz 5/4 Walking</button>
+        <button type="button" class="chip-btn" data-ai-prompt="Compón un beat Lo-Fi Chill nocturno en Sol mayor con estética Lo-Fi Vinilo, 82 BPM, acordes maj7/m9, melodía relajada de piano eléctrico y estructura Intro, Verso, Coro y Outro.">🌙 Lo-Fi Vinilo</button>
+        <button type="button" class="chip-btn" data-ai-prompt="Compón un Pop Latino bailable en La menor, 4/4, 108 BPM, con bajo reggae/sincopado, guitarra nylon, melodía pegadiza y letra alegre en español en formato ChordPro.">🌴 Pop Latino</button>
+        <button type="button" class="chip-btn" data-ai-prompt="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">🪄 Elevar mi canción</button>
+      </div>
+
+      <div class="ai-prompt-row">
+        <textarea id="aiPromptTextarea" class="lyrics-textarea ai-prompt-input" placeholder="Describe qué quieres componer, ej:&#10;Hazme una canción pop emotiva en Do mayor, 95 BPM, con Intro de piano solo, Verso suave, Pre-coro ascendente, Coro épico con melodía cantable y letra en español..."></textarea>
+        <div class="ai-actions-col">
+          <button type="button" class="primary ai-gen-btn" id="btnAiGenerate">✨ Generar con IA</button>
+          <button type="button" class="chip-btn" id="btnAiCopyPrompt" title="Copia el prompt maestro completo para usarlo en ChatGPT, Gemini o Claude web sin API Key">📋 Copiar Prompt (sin API)</button>
+        </div>
+      </div>
+
+      <div class="ai-status-banner" id="aiStatusBanner">Listo · Escribe tu idea musical, configura tu proveedor o usa "📋 Copiar Prompt" para pegar la respuesta JSON abajo.</div>
+
+      <div class="ai-details-row">
+        <details class="ai-config-details">
+          <summary>⚙ Configurar Modelo</summary>
+          <div class="ai-cfg-grid">
+            <label>
+              <span>Proveedor:</span>
+              <select id="aiProviderSelect" class="slash-select">
+                <option value="gemini">Google Gemini (capa gratis)</option>
+                <option value="openai">OpenAI (GPT-4o)</option>
+                <option value="openrouter">OpenRouter (Claude / DeepSeek / etc.)</option>
+                <option value="ollama">Ollama Local (sin internet / sin Key)</option>
+                <option value="proxy">Proxy Propio (Cloudflare Worker)</option>
+              </select>
+            </label>
+            <label>
+              <span>Modelo:</span>
+              <input type="text" id="aiModelInput" class="project-name-input" placeholder="gemini-2.5-flash" />
+            </label>
+            <label>
+              <span>Endpoint URL:</span>
+              <input type="text" id="aiEndpointInput" class="project-name-input" placeholder="https://..." />
+            </label>
+            <label>
+              <span>API Key (guardada solo en tu navegador):</span>
+              <input type="password" id="aiApiKeyInput" class="project-name-input" placeholder="Opcional si usas Ollama o Proxy" autocomplete="off" />
+            </label>
+          </div>
+        </details>
+
+        <details class="ai-config-details">
+          <summary>🧩 Inspeccionar o Pegar JSON IA manualmente (modo 0 API Key)</summary>
+          <textarea id="aiJsonPreview" class="lyrics-textarea" style="min-height:110px; font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:8px;" placeholder='Pega aquí el JSON devuelto por Gemini / ChatGPT / Claude y pulsa "Aplicar JSON"...'></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+            <button type="button" class="chip-btn primary" id="btnAiApplyJson">📥 Aplicar JSON a la canción</button>
+          </div>
+        </details>
+      </div>
+      </div>
+    </section>
+
     <!-- Panel Izquierdo: Círculo Grande -->
     <section class="card circle-card">
       <div class="card-title" style="width:100%;">
@@ -4908,16 +5000,18 @@
       try { if (window.StudioPro) window.StudioPro.initPro(); } catch (e) { console.error("StudioPro init:", e); }
       try { if (window.StudioLab) window.StudioLab.initLab(); } catch (e) { console.error("StudioLab init:", e); }
       try { if (window.StudioDawBridge) window.StudioDawBridge.initDawBridge(); } catch (e) { console.error("StudioDawBridge init:", e); }
+      try { if (window.StudioAI) window.StudioAI.initAi(); } catch (e) { console.error("StudioAI init:", e); }
       try { if (window.StudioI18n) window.StudioI18n.initI18n(); } catch (e) { console.error("StudioI18n init:", e); }
     });
   </script>
-  <script src="./studio-theory.js?v=10"></script>
-  <script src="./studio-audio.js?v=10"></script>
-  <script src="./studio-ui.js?v=10"></script>
-  <script src="./studio-compose.js?v=10"></script>
-  <script src="./studio-pro.js?v=10"></script>
-  <script src="./studio-lab.js?v=10"></script>
-  <script src="./studio-daw-bridge.js?v=10"></script>
-  <script src="./studio-i18n.js?v=10"></script>
+  <script src="./studio-theory.js?v=12"></script>
+  <script src="./studio-audio.js?v=12"></script>
+  <script src="./studio-ui.js?v=12"></script>
+  <script src="./studio-compose.js?v=12"></script>
+  <script src="./studio-pro.js?v=12"></script>
+  <script src="./studio-lab.js?v=12"></script>
+  <script src="./studio-daw-bridge.js?v=12"></script>
+  <script src="./studio-ai.js?v=12"></script>
+  <script src="./studio-i18n.js?v=12"></script>
 </body>
 </html>
