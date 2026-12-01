@@ -1333,22 +1333,6 @@
 
               <button type="button" class="seq-toolbar-btn" id="btnSeqSettings" aria-expanded="false">Ajustes</button>
 
-              <nav class="dropdown" id="fileDropdown">
-                <button type="button" id="fileDropdownBtn" aria-haspopup="menu" aria-expanded="false">Archivo</button>
-                <ul class="dropdown-content" id="fileDropdownMenu" style="min-width: 155px; overflow: auto;" role="menu">
-                  <li role="menuitem" data-file-action="new">Nuevo</li>
-                  <li role="menuitem" data-file-action="save">Guardar</li>
-                  <li role="menuitem" data-file-action="share">Compartir</li>
-                  <li role="menuitem" data-file-action="import-text">Pegar acordes (Texto)</li>
-                  <li role="menuitem" data-file-action="import-midi">Importar MIDI (.mid)</li>
-                  <li role="menuitem" data-file-action="midi">Exportar MIDI</li>
-                  <li role="menuitem" data-file-action="musicxml">Exportar MusicXML</li>
-                  <li role="menuitem" data-file-action="stems">Exportar Stems (WAV)</li>
-                  <li role="menuitem" data-file-action="wav">Descargar WAV (sin pérdida)</li>
-                  <li aria-disabled="false" class="mp3-export-download" role="menuitem" data-file-action="mp3"><span>Descargar MP3</span></li>
-                </ul>
-              </nav>
-
               <div class="seq-mini-group" title="Transponer toda la canción">
                 <span class="mini-lbl">Transp.</span>
                 <button type="button" id="btnTransDown" aria-label="Transponer -1 semitono">−1</button>
@@ -2081,6 +2065,24 @@
       <button type="button" class="add-section seq-toolbar-action" id="btnAddSection">+ Añadir sección</button>
       <button type="button" class="chip-btn ft-action-btn" id="btnDupChord" title="Duplicar acorde">Duplicar</button>
       <button type="button" class="chip-btn danger ft-action-btn" id="btnDelChord" title="Eliminar acorde">Eliminar</button>
+
+      <div class="ft-divider" aria-hidden="true"></div>
+
+      <nav class="dropdown" id="fileDropdown">
+        <button type="button" id="fileDropdownBtn" aria-haspopup="menu" aria-expanded="false">Archivo</button>
+        <ul class="dropdown-content" id="fileDropdownMenu" style="min-width: 195px; overflow: auto;" role="menu">
+          <li role="menuitem" data-file-action="new">Nuevo</li>
+          <li role="menuitem" data-file-action="save">Guardar</li>
+          <li role="menuitem" data-file-action="share">Compartir</li>
+          <li role="menuitem" data-file-action="import-text">Pegar acordes (Texto)</li>
+          <li role="menuitem" data-file-action="import-midi">Importar MIDI (.mid)</li>
+          <li role="menuitem" data-file-action="midi">Exportar MIDI</li>
+          <li role="menuitem" data-file-action="musicxml">Exportar MusicXML</li>
+          <li role="menuitem" data-file-action="stems">Exportar Stems (WAV)</li>
+          <li role="menuitem" data-file-action="wav">Descargar WAV (sin pérdida)</li>
+          <li aria-disabled="false" class="mp3-export-download" role="menuitem" data-file-action="mp3"><span>Descargar MP3</span></li>
+        </ul>
+      </nav>
     </div>
   </aside>
 
