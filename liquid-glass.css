@@ -24,14 +24,14 @@
   --success: #2dd4bf;
   --danger: #f43f5e;
 
-  /* Superficies Liquid Glass & Anodized Matte Chassis */
-  --lg-surface-1: linear-gradient(160deg, rgba(36, 40, 50, 0.68) 0%, rgba(19, 21, 28, 0.84) 100%);
-  --lg-surface-2: linear-gradient(180deg, rgba(28, 31, 40, 0.78) 0%, rgba(18, 20, 27, 0.88) 100%);
+  /* Superficies Liquid Glass optimizadas (sin costo de blur por tarjeta) */
+  --lg-surface-1: linear-gradient(160deg, rgba(34, 38, 48, 0.86) 0%, rgba(18, 20, 27, 0.94) 100%);
+  --lg-surface-2: linear-gradient(180deg, rgba(26, 29, 38, 0.88) 0%, rgba(17, 19, 26, 0.94) 100%);
   --lg-oled-well: linear-gradient(180deg, #090b10 0%, #0d1017 100%);
-  --lg-surface-btn: linear-gradient(180deg, rgba(58, 63, 76, 0.44) 0%, rgba(34, 37, 46, 0.56) 100%);
-  --lg-surface-btn-hover: linear-gradient(180deg, rgba(74, 80, 96, 0.56) 0%, rgba(44, 48, 60, 0.66) 100%);
-  --lg-input-bg: linear-gradient(180deg, rgba(22, 25, 32, 0.90) 0%, rgba(16, 18, 24, 0.94) 100%);
-  --lg-modal-bg: linear-gradient(165deg, rgba(32, 35, 45, 0.90) 0%, rgba(17, 19, 25, 0.96) 100%);
+  --lg-surface-btn: linear-gradient(180deg, rgba(58, 63, 76, 0.54) 0%, rgba(34, 37, 46, 0.68) 100%);
+  --lg-surface-btn-hover: linear-gradient(180deg, rgba(74, 80, 96, 0.66) 0%, rgba(44, 48, 60, 0.78) 100%);
+  --lg-input-bg: linear-gradient(180deg, rgba(22, 25, 32, 0.92) 0%, rgba(16, 18, 24, 0.96) 100%);
+  --lg-modal-bg: linear-gradient(165deg, rgba(32, 35, 45, 0.94) 0%, rgba(17, 19, 25, 0.97) 100%);
 
   /* Gradientes firma (aplicados quirúrgicamente: 90% calma, 10% luz) */
   --lg-irid: linear-gradient(112deg, rgba(56, 232, 255, 0.88) 0%, rgba(96, 165, 250, 0.62) 48%, rgba(168, 85, 247, 0.88) 100%);
@@ -59,7 +59,6 @@ body {
     radial-gradient(800px 560px at 88% 12%, rgba(118, 88, 178, 0.14) 0%, transparent 60%),
     radial-gradient(760px 540px at 18% 84%, rgba(56, 174, 204, 0.11) 0%, transparent 62%),
     linear-gradient(155deg, #323746 0%, #242835 50%, #1c202b 100%);
-  background-attachment: fixed;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -119,11 +118,10 @@ header h1 span.badge {
   font-size: 0.68rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
 }
 
 .app-logo {
@@ -166,8 +164,6 @@ header h1 span.badge {
 .sequencer-card,
 .lab-collapsible {
   background: var(--lg-surface-1);
-  backdrop-filter: var(--lg-blur);
-  -webkit-backdrop-filter: var(--lg-blur);
   border: 1px solid rgba(255, 255, 255, 0.085);
   border-radius: 20px;
   box-shadow: var(--lg-card-shadow);
@@ -198,10 +194,10 @@ header h1 span.badge {
 .floating-transport {
   border: 1px solid transparent !important;
   background:
-    linear-gradient(160deg, rgba(28, 31, 40, 0.88), rgba(14, 16, 22, 0.94)) padding-box,
+    linear-gradient(160deg, rgba(28, 31, 40, 0.90), rgba(14, 16, 22, 0.95)) padding-box,
     var(--lg-irid) border-box !important;
-  backdrop-filter: blur(26px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(160%) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
   border-radius: 18px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--lg-aura) !important;
 }
@@ -218,7 +214,6 @@ header h1 span.badge {
 .lyrics-editor-box,
 .lyrics-preview-box,
 .midi-status-box,
-.lab-panel,
 .ai-config-details,
 .ai-status-banner {
   background: var(--lg-surface-2);
@@ -244,6 +239,12 @@ header h1 span.badge {
 .ai-status-banner {
   background: rgba(11, 13, 19, 0.72);
   border-color: rgba(255, 255, 255, 0.07);
+}
+.ai-status-banner:empty {
+  display: none;
+}
+.ai-details-row {
+  margin-top: 10px;
 }
 .ai-status-banner.ok {
   border: 1px solid transparent;
@@ -276,7 +277,6 @@ header h1 span.badge {
   padding: 0;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.36));
 }
 
 .piano-scroll,
@@ -487,13 +487,11 @@ header h1 span.badge {
 /* Base común de botones y toggles tipo botón (calma satinada en reposo, radio 5px) */
 button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch),
 .lab-summary-toggle {
-  background: linear-gradient(180deg, rgba(46, 51, 63, 0.56), rgba(28, 31, 40, 0.72));
+  background: linear-gradient(180deg, rgba(48, 53, 66, 0.72), rgba(28, 31, 40, 0.84));
   color: #dfe3ec;
   border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 5px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.16s ease;
 }
 
@@ -540,7 +538,6 @@ button.primary,
 .aesthetic-btn.active,
 .lab-collapsible[open] .lab-summary-toggle,
 .ai-gen-btn,
-.ai-launch-btn,
 .randomize-btn {
   border: 1px solid transparent !important;
   background:
@@ -762,8 +759,8 @@ select option {
     background:
       linear-gradient(160deg, rgba(34, 38, 48, 0.94) 0%, rgba(18, 20, 27, 0.97) 100%) padding-box,
       var(--lg-irid) border-box;
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-radius: 14px;
     padding: 6px;
     margin: 6px 0;
@@ -993,13 +990,12 @@ input[type="range"]::-moz-range-thumb {
    8. TABS (Overview | Activity | Settings)
    ============================================================ */
 .studio-tabs {
-  background: rgba(15, 17, 23, 0.84);
+  background: rgba(15, 17, 23, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.085);
   border-radius: 15px;
   padding: 5px;
   gap: 6px;
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(16px);
 }
 
 .studio-tab {
@@ -1043,12 +1039,12 @@ input[type="range"]::-moz-range-thumb {
 .seq-toast {
   border: 1px solid transparent !important;
   background:
-    linear-gradient(160deg, rgba(28, 31, 40, 0.92), rgba(16, 18, 24, 0.96)) padding-box,
+    linear-gradient(160deg, rgba(28, 31, 40, 0.94), rgba(16, 18, 24, 0.97)) padding-box,
     var(--lg-irid) border-box !important;
   color: #f3f4f8 !important;
   border-radius: 14px !important;
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--lg-aura) !important;
 }
 
@@ -1056,10 +1052,10 @@ input[type="range"]::-moz-range-thumb {
 .section-title--menu {
   border: 1px solid transparent !important;
   background:
-    linear-gradient(165deg, rgba(28, 31, 40, 0.94), rgba(16, 18, 24, 0.98)) padding-box,
+    linear-gradient(165deg, rgba(28, 31, 40, 0.95), rgba(16, 18, 24, 0.98)) padding-box,
     var(--lg-irid) border-box !important;
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-radius: 14px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), var(--lg-aura) !important;
 }
@@ -1085,8 +1081,8 @@ input[type="range"]::-moz-range-thumb {
   background:
     var(--lg-modal-bg) padding-box,
     var(--lg-irid) border-box !important;
-  backdrop-filter: blur(28px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
   border-radius: 20px !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
@@ -1099,22 +1095,29 @@ input[type="range"]::-moz-range-thumb {
    10. SECUENCIADOR, TABLA DE ACORDES Y MEDIDORES
    ============================================================ */
 .sequencer--cell-inner {
-  background: linear-gradient(165deg, rgba(36, 40, 50, 0.80), rgba(20, 22, 29, 0.90)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: 13px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 6px 16px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(165deg, rgba(34, 62, 94, 0.88) 0%, rgba(21, 36, 58, 0.94) 100%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.34) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.22), 0 6px 16px rgba(0, 0, 0, 0.28);
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, transform 0.14s ease;
+}
+
+.sequencer--cell:hover .sequencer--cell-inner {
+  background: linear-gradient(165deg, rgba(44, 78, 116, 0.92) 0%, rgba(26, 46, 74, 0.96) 100%) !important;
+  border-color: rgba(56, 232, 255, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.30), 0 8px 18px rgba(0, 0, 0, 0.34);
 }
 
 .sequencer--cell.selected .sequencer--cell-inner,
 .sequencer--cell.playing .sequencer--cell-inner {
-  border: 1px solid transparent !important;
+  border: 1.5px solid transparent !important;
   background:
-    linear-gradient(155deg, rgba(32, 46, 62, 0.88), rgba(34, 26, 56, 0.92)) padding-box,
+    linear-gradient(155deg, rgba(38, 72, 108, 0.94), rgba(50, 36, 86, 0.94)) padding-box,
     var(--lg-irid) border-box !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    -5px 0 18px rgba(56, 232, 255, 0.26),
-    5px 0 18px rgba(168, 85, 247, 0.26) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    -5px 0 18px rgba(56, 232, 255, 0.32),
+    5px 0 18px rgba(168, 85, 247, 0.30) !important;
 }
 
 .sequencer--cell--progress {
@@ -1150,10 +1153,9 @@ input[type="range"]::-moz-range-thumb {
 .autosave-pill,
 .audio-engine-badge,
 .ear-score-pill {
-  background: rgba(16, 18, 25, 0.78);
+  background: rgba(16, 18, 25, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 999px;
-  backdrop-filter: blur(10px);
 }
 
 .tuner-meter {
@@ -1213,7 +1215,6 @@ body.theme-light #circleSvg {
   background: transparent;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.14));
 }
 
 body.theme-light .kaoss-pad {
@@ -1243,7 +1244,6 @@ body.theme-light .lab-collapsible[open] .lab-summary-toggle,
 body.theme-light .studio-tab:hover:not(:disabled),
 body.theme-light .studio-tab.active,
 body.theme-light .ai-gen-btn,
-body.theme-light .ai-launch-btn,
 body.theme-light .randomize-btn {
   border: 1px solid transparent !important;
   background:
@@ -1305,8 +1305,12 @@ body.theme-light .section-title--menu li {
 }
 
 body.theme-light .sequencer--cell-inner {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(241, 245, 252, 0.95)) !important;
-  border-color: rgba(15, 23, 42, 0.11) !important;
+  background: linear-gradient(165deg, #e8f4fe 0%, #dbeafe 100%) !important;
+  border-color: rgba(2, 132, 199, 0.32) !important;
+}
+body.theme-light .sequencer--cell:hover .sequencer--cell-inner {
+  background: linear-gradient(165deg, #dbeafe 0%, #cfe8ff 100%) !important;
+  border-color: rgba(2, 132, 199, 0.55) !important;
 }
 body.theme-light .sequencer--cell.selected .sequencer--cell-inner,
 body.theme-light .sequencer--cell.playing .sequencer--cell-inner {
@@ -1376,7 +1380,6 @@ select option,
 .aesthetic-btn.active,
 .randomize-btn,
 .ai-gen-btn,
-.ai-launch-btn,
 .lab-summary-toggle,
 #btnHelpModal,
 button[data-close-modal] {
@@ -1429,7 +1432,7 @@ button[data-close-modal] {
 .poly3d-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 310px;
+  height: 390px;
   border-radius: 14px;
   overflow: hidden;
   background: var(--lg-oled-well);
@@ -1464,12 +1467,11 @@ button[data-close-modal] {
 
 .poly3d-hint {
   font-size: 0.69rem;
-  color: rgba(203, 213, 225, 0.78);
-  background: rgba(12, 14, 20, 0.62);
+  color: rgba(203, 213, 225, 0.82);
+  background: rgba(12, 14, 20, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 3px 8px;
   border-radius: 5px;
-  backdrop-filter: blur(8px);
 }
 
 .poly3d-mini-btns {
@@ -1544,6 +1546,59 @@ body.theme-light .poly3d-hint {
   background: rgba(255, 255, 255, 0.82);
   color: #334155;
   border-color: rgba(15, 23, 42, 0.10);
+}
+
+/* ============================================================
+   11D. GOOGLE MATERIAL SYMBOLS ROUNDED (https://fonts.google.com/icons)
+   ============================================================ */
+.material-symbols-rounded,
+.ms-icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: 400;
+  font-style: normal;
+  font-size: 1.12em;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.2em;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-variation-settings: "FILL" 0, "wght" 350, "GRAD" 0, "opsz" 20;
+  -webkit-font-smoothing: antialiased;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+  margin-right: 4px;
+}
+
+.ms-icon:only-child,
+button > .ms-icon:last-child:first-child {
+  margin-right: 0;
+}
+
+h3 > .ms-icon,
+.card-title > span > .ms-icon,
+.lab-summary-title > .ms-icon {
+  color: var(--primary);
+  font-size: 1.18em;
+  margin-right: 6px;
+}
+
+button > .ms-icon,
+.studio-tab > .ms-icon,
+.chip-btn > .ms-icon,
+summary > .ms-icon {
+  font-size: 1.1em;
+}
+
+.audio-engine-badge > .ms-icon,
+.autosave-pill > .ms-icon,
+.ai-status-banner > .ms-icon {
+  font-size: 1.05em;
 }
 
 /* ============================================================

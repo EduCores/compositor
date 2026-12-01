@@ -736,47 +736,55 @@
     }
   }
 
+  function isPaneActive(paneId) {
+    const el = document.getElementById(paneId);
+    return !!(el && el.classList.contains("active"));
+  }
+
   function renderAllStudio() {
     renderInspectorEnhancements();
-    renderPiano();
-    renderFretboard();
-    renderPianoRoll();
-    renderLyricsEditor();
-    renderProjectsList();
+    if (isPaneActive("paneInstruments")) {
+      renderPiano();
+      renderFretboard();
+    }
+    if (isPaneActive("paneMelody")) renderPianoRoll();
+    if (isPaneActive("paneLyrics")) renderLyricsEditor();
+    if (isPaneActive("paneMidiProjects")) renderProjectsList();
     updateUndoButtons();
     if (window.StudioCompose) window.StudioCompose.renderAllCompose();
     if (window.StudioPro) window.StudioPro.onStudioUpdated();
   }
 
   function onLivePlaybackChord(activeItem, eighthStepInSection) {
+    const instOpen = isPaneActive("paneInstruments");
+    const melOpen = isPaneActive("paneMelody");
+    const sheetOpen = isPaneActive("paneSheet");
     if (!activeItem) {
       if (lastLiveChord !== null) {
         lastLiveChord = null;
-        renderPiano();
-        renderFretboard();
-        if (window.StudioPro) window.StudioPro.highlightLiveSheetBar(null, -1);
+        if (instOpen) { renderPiano(); renderFretboard(); }
+        if (sheetOpen && window.StudioPro) window.StudioPro.highlightLiveSheetBar(null, -1);
       }
-      highlightRollPlayhead(-1, -1);
+      if (melOpen) highlightRollPlayhead(-1, -1);
       return;
     }
     const sig = `${activeItem.secIdx}:${activeItem.chordIdx}`;
     if (!lastLiveChord || lastLiveChord._sig !== sig) {
       const sectionChanged = !lastLiveChord || lastLiveChord.secIdx !== activeItem.secIdx;
       lastLiveChord = { ...activeItem, _sig: sig };
-      renderPiano(lastLiveChord);
-      renderFretboard(lastLiveChord);
-      if (window.StudioPro) window.StudioPro.renderScaleFretboard(lastLiveChord);
-      if (sectionChanged && activeItem.secIdx !== state.selectedSectionIdx) {
-        const melodyPane = document.getElementById("paneMelody");
-        if (melodyPane && melodyPane.classList.contains("active")) {
-          state.selectedSectionIdx = activeItem.secIdx;
-          state.selectedChordIdx = activeItem.chordIdx;
-          renderPianoRoll();
-        }
+      if (instOpen) {
+        renderPiano(lastLiveChord);
+        renderFretboard(lastLiveChord);
+        if (window.StudioPro) window.StudioPro.renderScaleFretboard(lastLiveChord);
+      }
+      if (sectionChanged && activeItem.secIdx !== state.selectedSectionIdx && melOpen) {
+        state.selectedSectionIdx = activeItem.secIdx;
+        state.selectedChordIdx = activeItem.chordIdx;
+        renderPianoRoll();
       }
     }
-    highlightRollPlayhead(activeItem.secIdx, eighthStepInSection);
-    if (window.StudioPro) window.StudioPro.highlightLiveSheetBar(activeItem, eighthStepInSection);
+    if (melOpen) highlightRollPlayhead(activeItem.secIdx, eighthStepInSection);
+    if (sheetOpen && window.StudioPro) window.StudioPro.highlightLiveSheetBar(activeItem, eighthStepInSection);
   }
 
   // ============================================================
@@ -793,8 +801,10 @@
         if (target === "paneMelody") renderPianoRoll();
         if (target === "paneLyrics") { renderLyricsEditor(); if (window.StudioCompose) window.StudioCompose.renderLyricsMetrics(); }
         if (target === "paneInstruments") { renderPiano(); renderFretboard(); }
-        if (target === "paneArrange" && window.StudioCompose) { window.StudioCompose.renderTensionCurve(); window.StudioCompose.renderDrumEditor(); }
+        if (target === "paneArrange" && window.StudioCompose) { window.StudioCompose.renderDrumEditor(); }
+        if (target === "paneLabHarmony" && window.StudioCompose) { window.StudioCompose.renderTensionCurve(); }
         if (target === "paneSheet" && window.StudioCompose) window.StudioCompose.renderSheetMusic();
+        if (target === "paneMidiProjects") renderProjectsList();
       });
     });
 
@@ -804,7 +814,6 @@
       modeSel.addEventListener("change", (e) => {
         state.mode = e.target.value;
         updateUI();
-        renderAllStudio();
       });
     }
 

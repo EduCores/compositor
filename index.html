@@ -8,7 +8,10 @@
   <title>Compositor v1</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./studio.css?v=12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap" />
+  <link rel="stylesheet" href="./studio.css?v=31" />
   <style>
     :root {
       --bg: #0f172a;
@@ -1363,7 +1366,7 @@
   </style>
   <link rel="stylesheet" href="./liquid-glass.css?v=26" />
   <link rel="stylesheet" href="./liquid-glass.css?v=28" />
-  <link rel="stylesheet" href="./liquid-glass.css?v=30" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=37" />
 </head>
 
 <body>
@@ -1447,8 +1450,7 @@
           </div>
         </div>
 
-        <div class="ai-status-banner" id="aiStatusBanner">Listo · Escribe tu idea musical, configura tu proveedor o usa
-          "📋 Copiar Prompt" para pegar la respuesta JSON abajo.</div>
+        <div class="ai-status-banner" id="aiStatusBanner"></div>
 
         <div class="ai-details-row">
           <details class="ai-config-details">
@@ -1577,10 +1579,10 @@
         <div class="chord-view-bar">
           <span class="chord-view-label">Acordes de la escala</span>
           <div class="chord-view-switch" role="group" aria-label="Modo de visualización de acordes">
-            <button type="button" id="btnViewPoly3d" class="chip-btn active" aria-pressed="true"
-              title="Visualización poligonal 3D interactiva">💎 Poliedro 3D</button>
             <button type="button" id="btnViewChordTable" class="chip-btn" aria-pressed="false"
               title="Visualización tradicional en tabla">📋 Tabla</button>
+            <button type="button" id="btnViewPoly3d" class="chip-btn active" aria-pressed="true"
+              title="Visualización poligonal 3D interactiva">💎 Poliedro 3D</button>
           </div>
         </div>
 
@@ -1946,47 +1948,29 @@
         </div>
       </div>
 
-      <!-- TAB 2B: Arreglo por Sección, Curva de Tensión, Modulación y Editor de Batería -->
+      <!-- TAB 2B: Arreglo por Sección, Modulación y Editor de Batería -->
       <div class="studio-pane" id="paneArrange">
-        <div class="arrange-top-grid">
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>Plantillas de Canción Completa (1 clic)</h3>
-              <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
-            </div>
-            <div class="inspector-row" style="margin-bottom:10px;">
-              <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7
-                secciones)</button>
-              <button type="button" class="chip-btn" data-song-template="ballad">Balada Cinematográfica</button>
-              <button type="button" class="chip-btn" data-song-template="rock">Rock / Indie</button>
-              <button type="button" class="chip-btn" data-song-template="jazz_aaba">Jazz Standard (AABA)</button>
-            </div>
-            <div class="inspector-divider"></div>
-            <div class="inspector-row" style="margin-top:8px;">
-              <span class="inspector-label">Modular sección:</span>
-              <select id="modulateSemiSelect" class="slash-select">
-                <option value="2">+2 semitonos (Estribillo épico)</option>
-                <option value="1">+1 semitono</option>
-                <option value="5">+5 semitonos (Subdominante IV)</option>
-                <option value="7">+7 semitonos (Dominante V)</option>
-                <option value="-2">-2 semitonos</option>
-                <option value="-1">-1 semitono</option>
-              </select>
-              <label style="font-size:0.78rem; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-                <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
-              </label>
-              <button type="button" class="chip-btn primary" id="btnModulateSection">⇄ Modular</button>
-              <select id="sectionPedalSelect" class="slash-select"
-                title="Nota pedal fija en el bajo para esta sección"></select>
-            </div>
+        <div class="inst-box">
+          <div class="inst-box-head">
+            <h3>Arreglo, Modulación y Stems</h3>
+            <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
           </div>
-
-          <div class="inst-box">
-            <div class="inst-box-head">
-              <h3>Curva de Tensión Armónica (toda la canción)</h3>
-              <span style="font-size:0.74rem; color:var(--muted);">Clic en cualquier acorde para seleccionarlo</span>
-            </div>
-            <div class="tension-scroll" id="tensionCurveHost"></div>
+          <div class="inspector-row">
+            <span class="inspector-label">Modular sección:</span>
+            <select id="modulateSemiSelect" class="slash-select">
+              <option value="2">+2 semitonos (Estribillo épico)</option>
+              <option value="1">+1 semitono</option>
+              <option value="5">+5 semitonos (Subdominante IV)</option>
+              <option value="7">+7 semitonos (Dominante V)</option>
+              <option value="-2">-2 semitonos</option>
+              <option value="-1">-1 semitono</option>
+            </select>
+            <label style="font-size:0.78rem; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
+            </label>
+            <button type="button" class="chip-btn primary" id="btnModulateSection">⇄ Modular</button>
+            <select id="sectionPedalSelect" class="slash-select"
+              title="Nota pedal fija en el bajo para esta sección"></select>
           </div>
         </div>
 
@@ -2213,6 +2197,28 @@
                   </label>
                   <button type="button" class="chip-btn success" id="btnApplyModulation">🌉 Insertar Modulación</button>
                 </div>
+              </div>
+            </div>
+
+            <div class="lab-grid-2" style="margin-top:12px;">
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>Plantillas de Canción Completa (1 clic)</h3>
+                </div>
+                <div class="inspector-row">
+                  <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7 secciones)</button>
+                  <button type="button" class="chip-btn" data-song-template="ballad">Balada Cinematográfica</button>
+                  <button type="button" class="chip-btn" data-song-template="rock">Rock / Indie</button>
+                  <button type="button" class="chip-btn" data-song-template="jazz_aaba">Jazz Standard (AABA)</button>
+                </div>
+              </div>
+
+              <div class="inst-box">
+                <div class="inst-box-head">
+                  <h3>Curva de Tensión Armónica (toda la canción)</h3>
+                  <span style="font-size:0.74rem; color:var(--muted);">Clic en cualquier acorde para seleccionarlo</span>
+                </div>
+                <div class="tension-scroll" id="tensionCurveHost"></div>
               </div>
             </div>
 
@@ -5352,19 +5358,21 @@
       try { if (window.StudioDawBridge) window.StudioDawBridge.initDawBridge(); } catch (e) { console.error("StudioDawBridge init:", e); }
       try { if (window.StudioAI) window.StudioAI.initAi(); } catch (e) { console.error("StudioAI init:", e); }
       try { if (window.StudioPoly3D) window.StudioPoly3D.initPoly3d(); } catch (e) { console.error("StudioPoly3D init:", e); }
+      try { if (window.StudioIcons) window.StudioIcons.initIcons(); } catch (e) { console.error("StudioIcons init:", e); }
       try { if (window.StudioI18n) window.StudioI18n.initI18n(); } catch (e) { console.error("StudioI18n init:", e); }
     });
   </script>
-  <script src="./studio-theory.js?v=12"></script>
-  <script src="./studio-audio.js?v=12"></script>
-  <script src="./studio-ui.js?v=12"></script>
-  <script src="./studio-compose.js?v=12"></script>
-  <script src="./studio-pro.js?v=12"></script>
-  <script src="./studio-lab.js?v=12"></script>
-  <script src="./studio-daw-bridge.js?v=12"></script>
-  <script src="./studio-ai.js?v=12"></script>
-  <script src="./studio-poly3d.js?v=26"></script>
-  <script src="./studio-i18n.js?v=12"></script>
+  <script src="./studio-theory.js?v=31"></script>
+  <script src="./studio-audio.js?v=31"></script>
+  <script src="./studio-ui.js?v=33"></script>
+  <script src="./studio-compose.js?v=33"></script>
+  <script src="./studio-pro.js?v=31"></script>
+  <script src="./studio-lab.js?v=33"></script>
+  <script src="./studio-daw-bridge.js?v=31"></script>
+  <script src="./studio-ai.js?v=31"></script>
+  <script src="./studio-poly3d.js?v=36"></script>
+  <script src="./studio-icons.js?v=32"></script>
+  <script src="./studio-i18n.js?v=32"></script>
 </body>
 
 </html>

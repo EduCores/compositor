@@ -345,9 +345,17 @@
     "▶ Escuchar": "▶ Listen",
     "⚙ Configurar Modelo": "⚙ Model Settings",
     "Público · Prompt → Estudio Completo": "Public · Prompt → Full Studio",
-    "Ir al Estudio de Composición con IA": "Jump to AI Composition Studio",
-    "Listo · Escribe tu idea musical, configura tu proveedor o usa \"📋 Copiar Prompt\" para pegar la respuesta JSON abajo.": "Ready · Describe your musical idea, configure your provider, or use \"📋 Copy Prompt\" to paste the JSON response below."
+    "Ir al Estudio de Composición con IA": "Jump to AI Composition Studio"
   };
+
+  // Índice limpio sin emojis para compatibilidad 100% con Google Material Symbols (studio-icons.js)
+  const STRIP_LEAD_ICON = /^(?:[\u2600-\u27BF\u2300-\u23FF\u25A0-\u25FF\u2B00-\u2BFF\u2190-\u21FF\u23F0-\u23FF]|[\uD83C-\uDBFF][\uDC00-\uDFFF]|\uFE0F)+\s*/gu;
+  const ES_TO_EN_CLEAN = {};
+  Object.keys(ES_TO_EN).forEach(k => {
+    const ck = k.replace(STRIP_LEAD_ICON, "").trim();
+    const cv = ES_TO_EN[k].replace(STRIP_LEAD_ICON, "").trim();
+    if (ck && cv && !ES_TO_EN_CLEAN[ck]) ES_TO_EN_CLEAN[ck] = cv;
+  });
 
   // Patrones dinámicos ES -> EN
   function translateDynamicText(str) {
@@ -357,6 +365,9 @@
 
     if (ES_TO_EN[trimmed]) {
       return str.replace(trimmed, ES_TO_EN[trimmed]);
+    }
+    if (ES_TO_EN_CLEAN[trimmed]) {
+      return str.replace(trimmed, ES_TO_EN_CLEAN[trimmed]);
     }
 
     let out = str;
@@ -416,7 +427,7 @@
           const p = node.parentElement;
           if (!p) return NodeFilter.FILTER_REJECT;
           const tag = p.tagName;
-          if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "CODE") {
+          if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "CODE" || p.classList.contains("material-symbols-rounded")) {
             return NodeFilter.FILTER_REJECT;
           }
           if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
@@ -453,15 +464,42 @@
     document.documentElement.lang = currentLang;
   }
 
+  let pendingMutationRoots = new Set();
+
+  function stopObserver() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    pendingMutationRoots.clear();
+  }
+
   function startObserver() {
     if (observer || typeof MutationObserver === "undefined") return;
-    observer = new MutationObserver(() => {
+    observer = new MutationObserver((records) => {
       if (applying || currentLang !== "en") return;
-      if (rafPending) return;
+      for (let i = 0; i < records.length; i++) {
+        const r = records[i];
+        if (r.type === "characterData" && r.target && r.target.parentNode) {
+          pendingMutationRoots.add(r.target.parentNode);
+        } else if (r.addedNodes && r.addedNodes.length) {
+          for (let j = 0; j < r.addedNodes.length; j++) {
+            const n = r.addedNodes[j];
+            if (n.nodeType === 1) pendingMutationRoots.add(n);
+            else if (n.nodeType === 3 && n.parentNode) pendingMutationRoots.add(n.parentNode);
+          }
+        }
+      }
+      if (!pendingMutationRoots.size || rafPending) return;
       rafPending = true;
       requestAnimationFrame(() => {
         rafPending = false;
-        if (currentLang === "en") translateSubtree(document.body, "en");
+        if (currentLang !== "en") { pendingMutationRoots.clear(); return; }
+        const batch = Array.from(pendingMutationRoots);
+        pendingMutationRoots.clear();
+        batch.forEach(node => {
+          if (node && node.isConnected) translateSubtree(node, "en");
+        });
       });
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -472,6 +510,7 @@
     currentLang = next;
     try { localStorage.setItem(LANG_KEY, next); } catch (_) {}
     updateLangButton();
+    if (next === "es") stopObserver();
     translateSubtree(document.body, next);
     if (next === "en") startObserver();
     if (!silent && typeof showToast === "function") {

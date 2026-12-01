@@ -1340,7 +1340,7 @@
       const stepSec = beatSec / 4;
       const totalSec = plan.totalBeats * beatSec + 1.2;
       const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const soundType = document.getElementById("soundSelect").value;
+      const soundType = document.getElementById("soundSelect")?.value || "grand";
       const totalSteps = plan.totalBeats * 4;
       const baseName = `compositor-stem-${state.bpm}bpm`;
 
@@ -1377,11 +1377,21 @@
   // ============================================================
   // 11. ACTUALIZACIÓN GENERAL E INICIALIZACIÓN DE EVENTOS
   // ============================================================
+  function isComposePaneActive(paneId) {
+    const el = document.getElementById(paneId);
+    return !!(el && el.classList.contains("active"));
+  }
+
   function renderAllCompose() {
-    renderTensionCurve();
-    renderDrumEditor();
-    renderLyricsMetrics();
-    renderSheetMusic();
+    if (isComposePaneActive("paneArrange")) {
+      renderDrumEditor();
+    }
+    const labDet = document.getElementById("labCollapsible");
+    if ((!labDet || labDet.open) && isComposePaneActive("paneLabHarmony")) {
+      renderTensionCurve();
+    }
+    if (isComposePaneActive("paneLyrics")) renderLyricsMetrics();
+    if (isComposePaneActive("paneSheet")) renderSheetMusic();
     // Sincronizar selector de 2ª voz y pedal tone de la sección activa
     const sec = state.sections[state.selectedSectionIdx];
     const harmSel = document.getElementById("harmonyVoiceSelect");

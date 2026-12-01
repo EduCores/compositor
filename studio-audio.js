@@ -1242,7 +1242,7 @@
   function playSinglePianoNote(midiNote, velocity = 0.88, duration = 0.85) {
     const ctx = getAudioCtx();
     const mixer = getMixer(ctx, state.fx);
-    const soundType = document.getElementById("soundSelect").value;
+    const soundType = document.getElementById("soundSelect")?.value || "grand";
     playChordHybrid(ctx, mixer.chordsIn, [midiNote], ctx.currentTime, duration, velocity, soundType, 0, false);
   }
 

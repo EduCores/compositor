@@ -30,6 +30,7 @@ juce_add_binary_data(CompositorWebAssets
         "${WEB_ROOT}/studio-daw-bridge.js"
         "${WEB_ROOT}/studio-ai.js"
         "${WEB_ROOT}/studio-poly3d.js"
+        "${WEB_ROOT}/studio-icons.js"
         "${WEB_ROOT}/studio-i18n.js"
         "${WEB_ROOT}/icon.svg"
         "${WEB_ROOT}/manifest.webmanifest"

@@ -784,16 +784,27 @@
   }
 
   // ============================================================
-  // 7. VÚMETRO ESTÉREO L/R EN TIEMPO REAL
+  // 7. VÚMETRO ESTÉREO L/R EN TIEMPO REAL (bajo consumo en reposo)
   // ============================================================
-  let vuBufL = null, vuBufR = null;
+  let vuBufL = null, vuBufR = null, vuTimer = null;
   function startVuMeterLoop() {
     const canvas = document.getElementById("vuMeterCanvas");
     if (!canvas) return;
     const g = canvas.getContext("2d");
     let wasIdle = false;
+
+    const scheduleNext = (idle) => {
+      if (document.hidden) return;
+      if (idle) {
+        vuTimer = setTimeout(() => { vuTimer = null; draw(); }, 260);
+      } else {
+        requestAnimationFrame(draw);
+      }
+    };
+
     const draw = () => {
       let lvL = 0, lvR = 0;
+      const isPlayingNow = typeof state !== "undefined" && !!state.isPlaying;
       if (typeof audioCtx !== "undefined" && audioCtx && window.StudioAudio && StudioAudio.getExistingMixer) {
         const mixer = StudioAudio.getExistingMixer(audioCtx);
         if (mixer && mixer.analyserL && mixer.analyserR) {
@@ -804,15 +815,20 @@
           mixer.analyserL.getFloatTimeDomainData(vuBufL);
           mixer.analyserR.getFloatTimeDomainData(vuBufR);
           let sL = 0, sR = 0;
-          for (let i = 0; i < vuBufL.length; i++) { sL += vuBufL[i] * vuBufL[i]; sR += vuBufR[i] * vuBufR[i]; }
-          lvL = Math.min(1, Math.sqrt(sL / vuBufL.length) * 3.2);
-          lvR = Math.min(1, Math.sqrt(sR / vuBufR.length) * 3.2);
+          // Muestreo cada 4 samples reduce 75% de costo RMS con precisión visual idéntica
+          for (let i = 0; i < vuBufL.length; i += 4) {
+            sL += vuBufL[i] * vuBufL[i];
+            sR += vuBufR[i] * vuBufR[i];
+          }
+          const n = vuBufL.length / 4;
+          lvL = Math.min(1, Math.sqrt(sL / n) * 3.2);
+          lvR = Math.min(1, Math.sqrt(sR / n) * 3.2);
         }
       }
 
-      const isIdle = lvL < 0.002 && lvR < 0.002;
+      const isIdle = !isPlayingNow && lvL < 0.002 && lvR < 0.002;
       if (isIdle && wasIdle) {
-        requestAnimationFrame(draw);
+        scheduleNext(true);
         return;
       }
       wasIdle = isIdle;
@@ -837,9 +853,18 @@
       };
       drawBar(lvL, 3, 5);
       drawBar(lvR, 11, 5);
-      requestAnimationFrame(draw);
+      scheduleNext(isIdle);
     };
-    requestAnimationFrame(draw);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (vuTimer) { clearTimeout(vuTimer); vuTimer = null; }
+      } else {
+        draw();
+      }
+    });
+
+    draw();
   }
 
   // ============================================================

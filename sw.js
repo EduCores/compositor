@@ -1,20 +1,21 @@
-const CACHE_NAME = "compositor-studio-v30";
+const CACHE_NAME = "compositor-studio-v37";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./studio.css?v=12",
-  "./liquid-glass.css?v=30",
-  "./studio-theory.js?v=12",
-  "./studio-audio.js?v=12",
-  "./studio-ui.js?v=12",
-  "./studio-compose.js?v=12",
-  "./studio-pro.js?v=12",
-  "./studio-lab.js?v=12",
-  "./studio-daw-bridge.js?v=12",
-  "./studio-ai.js?v=12",
-  "./studio-poly3d.js?v=26",
-  "./studio-i18n.js?v=12",
+  "./studio.css?v=31",
+  "./liquid-glass.css?v=37",
+  "./studio-theory.js?v=31",
+  "./studio-audio.js?v=31",
+  "./studio-ui.js?v=33",
+  "./studio-compose.js?v=33",
+  "./studio-pro.js?v=31",
+  "./studio-lab.js?v=33",
+  "./studio-daw-bridge.js?v=31",
+  "./studio-ai.js?v=31",
+  "./studio-poly3d.js?v=36",
+  "./studio-icons.js?v=32",
+  "./studio-i18n.js?v=32",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
@@ -37,9 +38,10 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Cache-First para samples de audio HD (Tone.js Salamander / Drum Kit / FluidR3 SoundFonts)
+  // Cache-First para samples de audio HD y fuentes de Google Material Symbols
   const isSampleHost = (url.hostname === "tonejs.github.io" || url.hostname === "cdn.jsdelivr.net") && url.pathname.endsWith(".mp3");
-  if (isSampleHost) {
+  const isGoogleFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  if (isSampleHost || isGoogleFont) {
     event.respondWith(
       caches.open(SAMPLE_CACHE).then((cache) =>
         cache.match(event.request).then((cached) => {

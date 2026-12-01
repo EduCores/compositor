@@ -1358,6 +1358,9 @@
     }
     populateModulationKeys();
     renderTensionCurve();
+    if (window.StudioCompose && typeof window.StudioCompose.renderTensionCurve === "function") {
+      window.StudioCompose.renderTensionCurve();
+    }
     renderEuclideanWheel();
     renderBassStylePanel();
   }

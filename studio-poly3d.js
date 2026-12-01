@@ -59,6 +59,11 @@
   let ctx = null;
   let rafId = null;
   let isPolyVisible = true;
+  let isInViewport = true;
+  let cachedW = 380;
+  let cachedH = 310;
+  let cachedBgGrad = null;
+  let cachedBgKey = "";
   let chords = [];
   let keyTitle = "Do mayor";
 
@@ -147,74 +152,46 @@
   }
 
   function resizeCanvas() {
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(260, Math.round(rect.width));
-    const h = Math.max(260, Math.round(rect.height));
+    if (!canvas || !ctx) return false;
+    const w = Math.round(canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 0));
+    const h = Math.round(canvas.clientHeight || (canvas.parentElement ? canvas.parentElement.clientHeight : 0));
+    if (w < 40 || h < 40) return false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    cachedW = w;
+    cachedH = h;
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+      cachedBgGrad = null;
+      cachedBgKey = "";
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function drawEdgeDiffraction(p1, p2, centroid, colorStr, intensity) {
-    const dx = p2.x - p1.x;
-    const dy = p2.y - p1.y;
-    const len = Math.hypot(dx, dy);
-    if (len < 12) return;
-
-    // Vector normal apuntando hacia afuera del triángulo
-    let nx = -dy / len;
-    let ny = dx / len;
-    const midX = (p1.x + p2.x) * 0.5;
-    const midY = (p1.y + p2.y) * 0.5;
-    if ((midX - centroid.x) * nx + (midY - centroid.y) * ny < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-
-    const rayCount = 14;
-    const maxRay = 16 + intensity * 14;
-    ctx.save();
-    ctx.lineWidth = 0.85;
-    for (let i = 1; i < rayCount; i++) {
-      const t = i / rayCount;
-      const sx = p1.x + dx * t;
-      const sy = p1.y + dy * t;
-      // Envolvente en campana: más largo al centro de la arista
-      const bell = Math.sin(t * Math.PI);
-      const rLen = maxRay * (0.35 + 0.65 * bell);
-      const ex = sx + nx * rLen;
-      const ey = sy + ny * rLen;
-      const g = ctx.createLinearGradient(sx, sy, ex, ey);
-      g.addColorStop(0, colorStr);
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.strokeStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-    }
-    ctx.restore();
+    return true;
   }
 
   function renderFrame(now) {
-    if (!isPolyVisible || !canvas || !ctx) {
+    if (!isPolyVisible || !isInViewport || document.hidden || !canvas || !ctx) {
       rafId = null;
       return;
     }
 
-    resizeCanvas();
-    const w = canvas.clientWidth || 380;
-    const h = canvas.clientHeight || 300;
+    // Garantizar tamaño y centrado exacto en móvil, notebook y desktop
+    const cw = Math.round(canvas.clientWidth);
+    const ch = Math.round(canvas.clientHeight);
+    if (cw > 40 && ch > 40 && (cw !== cachedW || ch !== cachedH)) {
+      resizeCanvas();
+    }
+    const w = cachedW;
+    const h = cachedH;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const isLight = document.body.classList.contains("theme-light");
 
     // Actualizar física de rotación
     if (targetRotX !== null && targetRotY !== null) {
       const dX = targetRotX - rotX;
-      // Camino angular más corto en Y
       let dY = ((targetRotY - rotY + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (dY < -Math.PI) dY += Math.PI * 2;
       rotX += dX * 0.14;
@@ -237,19 +214,22 @@
     rotX = Math.max(-1.38, Math.min(1.38, rotX));
     if (pulseAmt > 0.005) pulseAmt *= 0.91; else pulseAmt = 0;
 
-    // Fondo limpio con atmósfera sutil
-    ctx.clearRect(0, 0, w, h);
-    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 16, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
-    if (isLight) {
-      bgGrad.addColorStop(0, "rgba(224, 242, 254, 0.55)");
-      bgGrad.addColorStop(0.6, "rgba(241, 245, 252, 0.90)");
-      bgGrad.addColorStop(1, "rgba(226, 232, 240, 0.96)");
-    } else {
-      bgGrad.addColorStop(0, "rgba(38, 44, 60, 0.38)");
-      bgGrad.addColorStop(0.55, "rgba(13, 15, 21, 0.92)");
-      bgGrad.addColorStop(1, "rgba(8, 10, 14, 0.98)");
+    // Fondo cacheado (solo recalcula si cambia tamaño o tema)
+    const bgKey = `${w}x${h}:${isLight ? 1 : 0}`;
+    if (!cachedBgGrad || cachedBgKey !== bgKey) {
+      cachedBgKey = bgKey;
+      cachedBgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 16, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+      if (isLight) {
+        cachedBgGrad.addColorStop(0, "rgba(224, 242, 254, 0.55)");
+        cachedBgGrad.addColorStop(0.6, "rgba(241, 245, 252, 0.90)");
+        cachedBgGrad.addColorStop(1, "rgba(226, 232, 240, 0.96)");
+      } else {
+        cachedBgGrad.addColorStop(0, "rgba(38, 44, 60, 0.38)");
+        cachedBgGrad.addColorStop(0.55, "rgba(13, 15, 21, 0.92)");
+        cachedBgGrad.addColorStop(1, "rgba(8, 10, 14, 0.98)");
+      }
     }
-    ctx.fillStyle = bgGrad;
+    ctx.fillStyle = cachedBgGrad;
     ctx.fillRect(0, 0, w, h);
 
     // Partículas discretas flotantes
@@ -263,10 +243,10 @@
       ctx.fill();
     }
 
-    // Proyección 3D perspectiva
+    // Proyección 3D perspectiva centrada ópticamente (+25% tamaño, comp. barra superior)
     const cx = w * 0.5;
-    const cy = h * 0.5;
-    const scale = Math.min(w, h) * 0.39;
+    const cy = h * 0.5 + 10;
+    const scale = Math.min(w, Math.max(220, h - 42)) * 0.43;
     const camDist = 3.55;
 
     const rVerts = BASE_VERTS.map(v => rotatePoint(v, rotX, rotY));
@@ -325,18 +305,8 @@
     }
     ctx.restore();
 
-    // 2) Dibujar rayos de difracción en aristas frontales (estética referencia)
+    // 2) Caras frontales con doble marco luminoso limpio (sin líneas/espinas)
     const frontFaces = drawList.filter(f => f.facing > 0.02);
-    for (const f of frontFaces) {
-      const data = getFaceData(f.fi);
-      const isHot = (f.fi === hoverFace || f.fi === selectedFace);
-      const rayColor = isLight ? "rgba(6, 182, 212, 0.16)" : data.style.ray;
-      drawEdgeDiffraction(f.pts[0], f.pts[1], f.centroid, rayColor, isHot ? 1 : 0.45);
-      drawEdgeDiffraction(f.pts[1], f.pts[2], f.centroid, rayColor, isHot ? 1 : 0.45);
-      drawEdgeDiffraction(f.pts[2], f.pts[0], f.centroid, rayColor, isHot ? 1 : 0.45);
-    }
-
-    // 3) Dibujar caras frontales con doble marco luminoso estilo poliedro de referencia
     projectedFaces = [];
     for (const f of frontFaces) {
       const data = getFaceData(f.fi);
@@ -391,11 +361,16 @@
       ctx.lineTo(insetPts[2].x, insetPts[2].y);
       ctx.closePath();
 
+      // Halo rápido por doble trazo (evita shadowBlur costoso en CPU)
+      if (isSel || isHover) {
+        ctx.strokeStyle = data.style.glow;
+        ctx.lineWidth = isSel ? 5.5 : 4.2;
+        ctx.globalAlpha = 0.28;
+        ctx.stroke();
+      }
       ctx.strokeStyle = data.style.stroke;
       ctx.lineWidth = isSel ? 2.1 : (isHover ? 1.85 : 1.25);
       ctx.globalAlpha = Math.min(1, 0.42 + f.facing * 0.62 + (isSel || isHover ? 0.25 : 0));
-      ctx.shadowColor = data.style.glow;
-      ctx.shadowBlur = isSel ? 16 : (isHover ? 12 : 6);
       ctx.stroke();
       ctx.restore();
 
@@ -410,12 +385,9 @@
         // Grado romano arriba
         ctx.font = `700 ${Math.round(scale * 0.105)}px "Inter", system-ui, sans-serif`;
         ctx.fillStyle = data.style.stroke;
-        ctx.shadowColor = data.style.glow;
-        ctx.shadowBlur = 8;
         ctx.fillText(data.deg, f.centroid.x, f.centroid.y - scale * 0.105);
 
         // Nombre del acorde en el centro
-        ctx.shadowBlur = 0;
         ctx.font = `700 ${Math.round(scale * 0.145)}px "Inter", system-ui, sans-serif`;
         ctx.fillStyle = isLight ? "#0f172a" : "#f8fafc";
         ctx.fillText(data.label, f.centroid.x, f.centroid.y + scale * 0.035);
@@ -437,7 +409,7 @@
   }
 
   function startLoop() {
-    if (!rafId && isPolyVisible && canvas) {
+    if (!rafId && isPolyVisible && isInViewport && !document.hidden && canvas) {
       rafId = requestAnimationFrame(renderFrame);
     }
   }
@@ -562,7 +534,14 @@
       try { localStorage.setItem(VIEW_STORAGE_KEY, is3d ? "3d" : "table"); } catch (_) {}
     }
 
-    if (is3d) startLoop(); else stopLoop();
+    if (is3d) {
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        startLoop();
+      });
+    } else {
+      stopLoop();
+    }
   }
 
   function syncChords(tableChords, activeKeyTitle) {
@@ -643,6 +622,26 @@
     canvas = document.getElementById("chordPolyCanvas");
     if (!canvas) return;
     ctx = canvas.getContext("2d");
+
+    resizeCanvas();
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => resizeCanvas()).observe(canvas);
+    } else {
+      window.addEventListener("resize", resizeCanvas);
+    }
+
+    // Pausa automática fuera de pantalla o pestaña oculta (0% CPU al navegar abajo)
+    if (typeof IntersectionObserver !== "undefined") {
+      new IntersectionObserver((entries) => {
+        isInViewport = entries.some(e => e.isIntersecting);
+        if (isInViewport && isPolyVisible) startLoop();
+        else stopLoop();
+      }, { threshold: 0.02 }).observe(canvas);
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopLoop();
+      else if (isPolyVisible && isInViewport) startLoop();
+    });
 
     bindCanvasEvents();
 
