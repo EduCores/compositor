@@ -1,10 +1,10 @@
-const CACHE_NAME = "compositor-studio-v44";
+const CACHE_NAME = "compositor-studio-v49";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
   "./index.html",
   "./studio.css?v=31",
-  "./liquid-glass.css?v=44",
+  "./liquid-glass.css?v=49",
   "./studio-theory.js?v=31",
   "./studio-audio.js?v=31",
   "./studio-ui.js?v=33",
@@ -14,9 +14,10 @@ const ASSETS = [
   "./studio-daw-bridge.js?v=31",
   "./studio-ai.js?v=31",
   "./studio-poly3d.js?v=36",
-  "./studio-icons.js?v=32",
+  "./studio-icons.js?v=34",
   "./studio-i18n.js?v=32",
   "./manifest.webmanifest",
+  "./icon.svg?v=46",
   "./icon.svg"
 ];
 

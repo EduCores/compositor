@@ -5,9 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#232734" />
-  <title>Compositor v1</title>
+  <title>Compositor</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=46" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap" />
@@ -1364,9 +1364,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=26" />
-  <link rel="stylesheet" href="./liquid-glass.css?v=28" />
-  <link rel="stylesheet" href="./liquid-glass.css?v=44" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=49" />
 </head>
 
 <body>
@@ -1374,21 +1372,37 @@
   <header>
     <div class="header-top-row">
       <h1>
-        <img src="./icon.svg" alt="Logo Compositor v1" class="app-logo" width="36" height="36" />
-        Compositor v1
-        <span class="badge">Estudio Interactivo</span>
+        <svg id="appLogoSvg" class="app-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
+          width="36" height="36" role="img" aria-label="Logo Compositor"
+          title="Compositor — clic para cambiar animación del ecualizador (Groove / Onda / Drop)">
+          <defs>
+            <linearGradient id="logoBarGrad" gradientUnits="userSpaceOnUse" x1="34" y1="60" x2="478" y2="452">
+              <stop offset="0%" stop-color="#38e8ff" />
+              <stop offset="50%" stop-color="#60a5fa" />
+              <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+          <g fill="url(#logoBarGrad)">
+            <rect class="eq-bar eq-b1" x="34" y="192" width="60" height="128" rx="6" />
+            <rect class="eq-bar eq-b2" x="130" y="108" width="60" height="296" rx="6" />
+            <rect class="eq-bar eq-b3" x="226" y="32" width="60" height="448" rx="6" />
+            <rect class="eq-bar eq-b4" x="322" y="108" width="60" height="296" rx="6" />
+            <rect class="eq-bar eq-b5" x="418" y="192" width="60" height="128" rx="6" />
+          </g>
+        </svg>
+        Compositor
       </h1>
+      <button type="button" id="btnAiModeSwitch" class="human-ai-switch is-ai" aria-pressed="true"
+        title="Alternar entre modo Humano (ocultar IA) e IA (mostrar panel IA)">
+        <span class="has-lbl has-lbl-human">HUMANO</span>
+        <span class="has-lbl has-lbl-ai">IA</span>
+        <span class="has-glow" aria-hidden="true"></span>
+        <span class="has-thumb" aria-hidden="true">
+          <span class="has-dots"></span>
+          <span class="has-cap"></span>
+        </span>
+      </button>
       <div class="header-utilities">
-        <button type="button" id="btnAiModeSwitch" class="human-ai-switch is-ai" aria-pressed="true"
-          title="Alternar entre modo Humano (ocultar IA) e IA (mostrar panel IA)">
-          <span class="has-lbl has-lbl-human">HUMANO</span>
-          <span class="has-lbl has-lbl-ai">IA</span>
-          <span class="has-glow" aria-hidden="true"></span>
-          <span class="has-thumb" aria-hidden="true">
-            <span class="has-dots"></span>
-            <span class="has-cap"></span>
-          </span>
-        </button>
         <button id="btnLangToggle" title="Cambiar idioma Español / English" aria-label="Idioma Español o Inglés">🌐
           ES</button>
         <button id="btnHelpModal" title="Atajos de teclado y guía rápida (?)">?</button>
@@ -5388,7 +5402,7 @@
   <script src="./studio-daw-bridge.js?v=31"></script>
   <script src="./studio-ai.js?v=31"></script>
   <script src="./studio-poly3d.js?v=36"></script>
-  <script src="./studio-icons.js?v=32"></script>
+  <script src="./studio-icons.js?v=34"></script>
   <script src="./studio-i18n.js?v=32"></script>
 </body>
 

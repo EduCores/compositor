@@ -73,20 +73,38 @@ header {
 }
 
 .header-top-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
   width: 100%;
+}
+
+.header-top-row > h1 {
+  justify-self: start;
+}
+
+.header-top-row > #btnAiModeSwitch {
+  justify-self: center;
 }
 
 .header-utilities {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: 8px;
   flex-wrap: wrap;
-  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .header-top-row {
+    grid-template-columns: 1fr auto;
+  }
+  .header-top-row > #btnAiModeSwitch {
+    grid-column: 1 / -1;
+    order: 3;
+    justify-self: center;
+  }
 }
 
 main > .toolbar {
@@ -125,9 +143,144 @@ header h1 span.badge {
 }
 
 .app-logo {
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: -3px 0 12px rgba(56, 232, 255, 0.22), 3px 0 12px rgba(168, 85, 247, 0.22);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  overflow: visible;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+}
+
+.app-logo:hover {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 8px rgba(56, 232, 255, 0.42));
+}
+
+.app-logo:active {
+  transform: scale(0.95);
+}
+
+.app-logo .eq-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(1);
+  will-change: transform;
+}
+
+/* --- Animación 1: Groove / Beat EQ (frase rítmica polifónica con cierre en reposo) --- */
+.app-logo.eq-groove .eq-b1 { animation: eqGrooveOuterA 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.00s both; }
+.app-logo.eq-groove .eq-b2 { animation: eqGrooveMidA   2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.06s both; }
+.app-logo.eq-groove .eq-b3 { animation: eqGrooveCore   2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.03s both; }
+.app-logo.eq-groove .eq-b4 { animation: eqGrooveMidB   2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.09s both; }
+.app-logo.eq-groove .eq-b5 { animation: eqGrooveOuterB 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.05s both; }
+
+@keyframes eqGrooveOuterA {
+  0%, 100% { transform: scaleY(1.00); }
+  14%      { transform: scaleY(2.25); }
+  30%      { transform: scaleY(0.70); }
+  48%      { transform: scaleY(1.90); }
+  66%      { transform: scaleY(0.85); }
+  82%      { transform: scaleY(1.55); }
+}
+@keyframes eqGrooveMidA {
+  0%, 100% { transform: scaleY(1.00); }
+  18%      { transform: scaleY(0.48); }
+  36%      { transform: scaleY(1.36); }
+  54%      { transform: scaleY(0.60); }
+  72%      { transform: scaleY(1.24); }
+  88%      { transform: scaleY(0.88); }
+}
+@keyframes eqGrooveCore {
+  0%, 100% { transform: scaleY(1.00); }
+  12%      { transform: scaleY(0.42); }
+  28%      { transform: scaleY(1.07); }
+  46%      { transform: scaleY(0.54); }
+  64%      { transform: scaleY(1.05); }
+  82%      { transform: scaleY(0.76); }
+}
+@keyframes eqGrooveMidB {
+  0%, 100% { transform: scaleY(1.00); }
+  16%      { transform: scaleY(1.34); }
+  34%      { transform: scaleY(0.50); }
+  52%      { transform: scaleY(1.26); }
+  70%      { transform: scaleY(0.64); }
+  86%      { transform: scaleY(1.12); }
+}
+@keyframes eqGrooveOuterB {
+  0%, 100% { transform: scaleY(1.00); }
+  18%      { transform: scaleY(2.45); }
+  36%      { transform: scaleY(0.65); }
+  56%      { transform: scaleY(2.05); }
+  74%      { transform: scaleY(0.78); }
+  88%      { transform: scaleY(1.42); }
+}
+
+/* --- Animación 2: Onda / Arpegio (ola armónica viajera izquierda → derecha + eco) --- */
+.app-logo.eq-wave .eq-b1 { animation: eqWaveOuter 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.00s both; }
+.app-logo.eq-wave .eq-b2 { animation: eqWaveMid   1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.13s both; }
+.app-logo.eq-wave .eq-b3 { animation: eqWaveCore  1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.26s both; }
+.app-logo.eq-wave .eq-b4 { animation: eqWaveMid   1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.39s both; }
+.app-logo.eq-wave .eq-b5 { animation: eqWaveOuter 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.52s both; }
+
+@keyframes eqWaveOuter {
+  0%, 100% { transform: scaleY(1.00); }
+  16%      { transform: scaleY(0.58); }
+  40%      { transform: scaleY(2.60); }
+  66%      { transform: scaleY(0.74); }
+  84%      { transform: scaleY(1.50); }
+}
+@keyframes eqWaveMid {
+  0%, 100% { transform: scaleY(1.00); }
+  16%      { transform: scaleY(0.46); }
+  40%      { transform: scaleY(1.36); }
+  66%      { transform: scaleY(0.62); }
+  84%      { transform: scaleY(1.16); }
+}
+@keyframes eqWaveCore {
+  0%, 100% { transform: scaleY(1.00); }
+  16%      { transform: scaleY(0.38); }
+  40%      { transform: scaleY(1.07); }
+  66%      { transform: scaleY(0.58); }
+  84%      { transform: scaleY(1.03); }
+}
+
+/* --- Animación 3: Drop / Latido (expansión simétrica desde el centro hacia afuera) --- */
+.app-logo.eq-pulse .eq-b3 { animation: eqPulseCore  1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.00s both; }
+.app-logo.eq-pulse .eq-b2,
+.app-logo.eq-pulse .eq-b4 { animation: eqPulseMid   1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+.app-logo.eq-pulse .eq-b1,
+.app-logo.eq-pulse .eq-b5 { animation: eqPulseOuter 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both; }
+
+@keyframes eqPulseCore {
+  0%, 100% { transform: scaleY(1.00); }
+  12%      { transform: scaleY(0.36); }
+  30%      { transform: scaleY(1.08); }
+  48%      { transform: scaleY(0.58); }
+  66%      { transform: scaleY(1.04); }
+  84%      { transform: scaleY(0.86); }
+}
+@keyframes eqPulseMid {
+  0%, 100% { transform: scaleY(1.00); }
+  12%      { transform: scaleY(0.44); }
+  30%      { transform: scaleY(1.36); }
+  48%      { transform: scaleY(0.66); }
+  66%      { transform: scaleY(1.18); }
+  84%      { transform: scaleY(0.90); }
+}
+@keyframes eqPulseOuter {
+  0%, 100% { transform: scaleY(1.00); }
+  12%      { transform: scaleY(0.55); }
+  30%      { transform: scaleY(2.55); }
+  48%      { transform: scaleY(0.78); }
+  66%      { transform: scaleY(1.75); }
+  84%      { transform: scaleY(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-logo .eq-bar {
+    animation: none !important;
+  }
 }
 
 /* Micro-tipografía hardware (Bassmaker / bx_pulsar / ClyHealth) */
@@ -1763,6 +1916,7 @@ summary > .ms-icon {
    ============================================================ */
 @media print {
   .header-utilities,
+  #btnAiModeSwitch,
   .toolbar,
   .chord-view-bar,
   .poly3d-stage {

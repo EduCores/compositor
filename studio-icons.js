@@ -248,8 +248,84 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
+  // Animador de 3 modos con reposo marcado entre transiciones (#appLogoSvg)
+  function initLogoEqualizer() {
+    const svg = document.getElementById("appLogoSvg");
+    if (!svg || svg.dataset.eqBound === "1") return;
+    svg.dataset.eqBound = "1";
+
+    const MODES = [
+      { cls: "eq-groove", label: "Groove", playMs: 2450 },
+      { cls: "eq-wave",   label: "Onda",   playMs: 2500 },
+      { cls: "eq-pulse",  label: "Drop",   playMs: 2400 }
+    ];
+    const REST_MS = 3600; // Reposo limpio entre cada animación
+    let idx = 0;
+    let phaseTimer = null;
+
+    function clearModes() {
+      for (let i = 0; i < MODES.length; i++) {
+        svg.classList.remove(MODES[i].cls);
+      }
+    }
+
+    function clearTimer() {
+      if (phaseTimer) {
+        clearTimeout(phaseTimer);
+        phaseTimer = null;
+      }
+    }
+
+    function enterRest(nextIdx) {
+      clearTimer();
+      clearModes();
+      svg.setAttribute(
+        "title",
+        `Compositor · En reposo (clic para animar: ${MODES[nextIdx].label})`
+      );
+      phaseTimer = setTimeout(() => {
+        if (document.hidden) {
+          enterRest(nextIdx);
+          return;
+        }
+        playMode(nextIdx);
+      }, REST_MS);
+    }
+
+    function playMode(targetIdx) {
+      clearTimer();
+      idx = ((targetIdx % MODES.length) + MODES.length) % MODES.length;
+      clearModes();
+      // Forzar reflow breve para reiniciar keyframes de forma limpia si se hace clic rápido
+      void svg.getBoundingClientRect();
+      svg.classList.add(MODES[idx].cls);
+      svg.setAttribute(
+        "title",
+        `Compositor · Ecualizador: ${MODES[idx].label} (clic para cambiar)`
+      );
+      const nextIdx = (idx + 1) % MODES.length;
+      phaseTimer = setTimeout(() => {
+        enterRest(nextIdx);
+      }, MODES[idx].playMs);
+    }
+
+    svg.addEventListener("click", () => {
+      playMode(idx + 1);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !phaseTimer) {
+        enterRest(idx);
+      }
+    });
+
+    // Arranca en Groove y luego alterna: Groove → reposo → Onda → reposo → Drop → reposo
+    playMode(0);
+  }
+
   function initIcons() {
     enhanceUtilityButtons();
+    initLogoEqualizer();
     iconizeSubtree(document.body);
     startObserver();
   }
