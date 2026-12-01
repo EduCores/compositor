@@ -1364,7 +1364,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=49" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=58" />
 </head>
 
 <body>
@@ -1414,22 +1414,6 @@
   <main>
     <!-- Panel Superior Público: Estudio de Composición con IA -->
     <section class="card ai-public-card" id="aiStudioPanel" aria-label="Composición con IA">
-      <div class="ai-public-head">
-        <div class="ai-public-title-group">
-          <div class="card-title" style="margin-bottom:0;">
-            <span>🤖 Composición con IA</span>
-          </div>
-        </div>
-        <div class="ai-action-wrap">
-          <select id="aiActionSelect" class="slash-select" aria-label="Tipo de acción IA">
-            <option value="compose" selected>🎵 Componer canción completa (estructura + melodía + letra)</option>
-            <option value="refine">✨ Mejorar / Re-armonizar mi canción actual</option>
-            <option value="melody">🎼 Componer melodía para mis acordes actuales</option>
-            <option value="lyrics">📝 Escribir letra ChordPro para mis secciones actuales</option>
-          </select>
-        </div>
-      </div>
-
       <div class="ai-public-body" id="aiStudioBody">
         <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
           <button type="button" class="chip-btn"
@@ -1450,6 +1434,12 @@
           <button type="button" class="chip-btn"
             data-ai-prompt="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">🪄
             Elevar mi canción</button>
+          <select id="aiActionSelect" class="slash-select" aria-label="Tipo de acción IA">
+            <option value="compose" selected>Canción completa</option>
+            <option value="refine">Re-armonizar canción</option>
+            <option value="melody">Crear melodía</option>
+            <option value="lyrics">Escribir letra</option>
+          </select>
         </div>
 
         <div class="ai-prompt-row">
@@ -3802,9 +3792,69 @@
       if (pill) pill.textContent = `${secTxt} · ${totalBeats} tiempos`;
     }
 
+    function getChordBaseFamily(quality) {
+      const q = String(quality || "maj");
+      if (q === "dim" || q === "m7b5" || q === "dim7") return "dim";
+      if (q === "aug") return "aug";
+      if (q === "min" || q === "m7" || q === "m9" || q === "m6" || q === "m11" || q === "mMaj7") return "min";
+      return "maj";
+    }
+
+    function formatRomanForFamily(baseNumeral, family) {
+      const clean = String(baseNumeral || "I").replace(/[°+]/g, "");
+      if (family === "dim") return clean.toLowerCase() + "°";
+      if (family === "min") return clean.toLowerCase();
+      if (family === "aug") return clean.toUpperCase() + "+";
+      return clean.toUpperCase();
+    }
+
+    const CHROMATIC_DEGREES = [
+      "I", "♭II", "II", "♭III", "III", "IV", "♯IV", "V", "♭VI", "VI", "♭VII", "VII"
+    ];
+
+    function getChordScaleDegreeStyle(chord, diatonic, tonicPc) {
+      const rootPc = mod12(chord.root);
+      const family = getChordBaseFamily(chord.quality);
+      const matchIdx = diatonic.findIndex((d) => mod12(d.root) === rootPc);
+
+      if (matchIdx === 0) {
+        const deg = formatRomanForFamily(diatonic[0].deg || "I", family);
+        if (family === "dim") return { cls: "deg-diatonic-dim", deg };
+        if (family === "aug") return { cls: "deg-chromatic", deg };
+        return { cls: family === "min" ? "deg-tonic-min" : "deg-tonic-maj", deg };
+      }
+
+      if (matchIdx > 0) {
+        const d = diatonic[matchIdx];
+        const expectedFamily = getChordBaseFamily(d.quality);
+        if (family === "dim") return { cls: "deg-diatonic-dim", deg: formatRomanForFamily(d.deg, "dim") };
+        if (family === expectedFamily) {
+          const cls = family === "min"
+            ? "deg-diatonic-min"
+            : family === "aug"
+              ? "deg-chromatic"
+              : "deg-diatonic-maj";
+          return { cls, deg: d.deg };
+        }
+        return { cls: "deg-chromatic", deg: formatRomanForFamily(d.deg, family) };
+      }
+
+      const rel = mod12(rootPc - tonicPc);
+      const baseRom = CHROMATIC_DEGREES[rel] || "?";
+      if (family === "dim") return { cls: "deg-diatonic-dim", deg: formatRomanForFamily(baseRom, "dim") };
+      return { cls: "deg-chromatic", deg: formatRomanForFamily(baseRom, family) };
+    }
+
     function renderSequencer() {
       ensureSelectionValid();
       updateStatusPill();
+
+      const activeDiatonic = (window.StudioTheory && window.StudioTheory.getModeDiatonicChords)
+        ? window.StudioTheory.getModeDiatonicChords()
+        : getDiatonicChords();
+      const activeTonicPc = (window.StudioTheory && window.StudioTheory.getActiveTonicRoot)
+        ? window.StudioTheory.getActiveTonicRoot()
+        : (activeDiatonic[0] ? activeDiatonic[0].root : 0);
 
       const tempoEl = document.getElementById("seqTempoInput");
       if (tempoEl && document.activeElement !== tempoEl) tempoEl.value = String(state.bpm);
@@ -4101,7 +4151,8 @@
           li.setAttribute("aria-selected", String(isSelected));
           li.dataset.sectionIndex = String(secIdx);
           li.dataset.chordIndex = String(chordIdx);
-          li.className = "sequencer--cell" + (isSelected ? " selected" : "");
+          const degStyle = getChordScaleDegreeStyle(chord, activeDiatonic, activeTonicPc);
+          li.className = "sequencer--cell " + degStyle.cls + (isSelected ? " selected" : "");
           li.style.gridArea = `${row} / ${col} / auto / span ${visSpan}`;
           li.draggable = true;
 
@@ -4113,6 +4164,7 @@
           li.innerHTML = `
             <div class="sequencer--cell-inner">
               <span class="sequencer--cell--dur">${chord.duration}t</span>
+              <span class="sequencer--cell--deg" title="Grado en la escala activa">${degStyle.deg}</span>
               <div class="sequencer--cell--content">
                 <span class="sequencer--cell--text sequencer--cell-duration-${chord.duration}"><span>${parts.rootText}</span><small>${parts.suffixText}</small></span>
                 <div class="lines">${linesHtml}</div>
@@ -4133,6 +4185,7 @@
             state.selectedChordIdx = chordIdx;
             playChordSound(chord.root, chord.quality, 0.9, chord.bass, chord.inversion);
             renderSequencer();
+            triggerAuditionGlow(secIdx, chordIdx);
           });
 
           // Resize handle
@@ -4563,10 +4616,23 @@
       icon.innerHTML = state.isPlaying ? STOP_SVG_PATH : PLAY_SVG_PATH;
     }
 
+    let auditionGlowTimer = null;
+    function triggerAuditionGlow(secIdx, chordIdx) {
+      clearTimeout(auditionGlowTimer);
+      document.querySelectorAll(".sequencer--cell.auditioning").forEach(el => el.classList.remove("auditioning"));
+      const cell = document.querySelector(`.sequencer--cell[data-section-index="${secIdx}"][data-chord-index="${chordIdx}"]`);
+      if (!cell) return;
+      cell.classList.add("auditioning");
+      auditionGlowTimer = setTimeout(() => {
+        cell.classList.remove("auditioning");
+      }, 850);
+    }
+
     function clearPlayingHighlights() {
+      document.body.classList.remove("is-seq-playing");
       document.querySelectorAll(".section-card.playing-section").forEach(el => el.classList.remove("playing-section"));
-      document.querySelectorAll(".sequencer--cell.playing").forEach(el => {
-        el.classList.remove("playing");
+      document.querySelectorAll(".sequencer--cell.playing, .sequencer--cell.auditioning").forEach(el => {
+        el.classList.remove("playing", "auditioning");
         const bar = el.querySelector(".sequencer--cell--progress");
         if (bar) bar.style.width = "0%";
       });
@@ -4615,6 +4681,7 @@
       stopPlayback();
       const ctx = getAudioCtx();
       state.isPlaying = true;
+      document.body.classList.add("is-seq-playing");
       state.playingOnlySection = onlySectionIdx;
       playbackPlan = plan;
       nextStepTime = ctx.currentTime + 0.06;
@@ -5401,9 +5468,9 @@
   <script src="./studio-lab.js?v=44"></script>
   <script src="./studio-daw-bridge.js?v=31"></script>
   <script src="./studio-ai.js?v=31"></script>
-  <script src="./studio-poly3d.js?v=36"></script>
+  <script src="./studio-poly3d.js?v=38"></script>
   <script src="./studio-icons.js?v=34"></script>
-  <script src="./studio-i18n.js?v=32"></script>
+  <script src="./studio-i18n.js?v=33"></script>
 </body>
 
 </html>

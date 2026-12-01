@@ -343,6 +343,19 @@ header h1 span.badge {
   display: none;
 }
 
+#aiStudioBody .struct-tag-bar {
+  align-items: center;
+  gap: 6px;
+}
+
+#aiStudioBody #aiActionSelect {
+  margin-left: auto;
+  max-width: 100%;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 185px;
+}
+
 /* Dock Flotante estilo consola hardware flotante */
 .floating-transport {
   border: 1px solid transparent !important;
@@ -1266,21 +1279,95 @@ input[type="range"]::-moz-range-thumb {
 /* ============================================================
    10. SECUENCIADOR, TABLA DE ACORDES Y MEDIDORES
    ============================================================ */
+.sequencer--cell {
+  --cell-bg: linear-gradient(165deg, rgba(34, 62, 94, 0.88) 0%, rgba(21, 36, 58, 0.94) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(44, 78, 116, 0.92) 0%, rgba(26, 46, 74, 0.96) 100%);
+  --cell-border: rgba(56, 189, 248, 0.34);
+}
+
+/* Colores suaves de cristal ahumado alineados al Círculo de Quintas */
+.sequencer--cell.deg-tonic-maj {
+  --cell-bg: linear-gradient(165deg, rgba(16, 88, 134, 0.74) 0%, rgba(16, 44, 72, 0.92) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(24, 108, 158, 0.84) 0%, rgba(20, 56, 88, 0.95) 100%);
+  --cell-border: rgba(56, 189, 248, 0.44);
+}
+.sequencer--cell.deg-tonic-min {
+  --cell-bg: linear-gradient(165deg, rgba(84, 42, 152, 0.70) 0%, rgba(42, 24, 78, 0.92) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(102, 54, 176, 0.82) 0%, rgba(54, 30, 96, 0.95) 100%);
+  --cell-border: rgba(167, 139, 250, 0.44);
+}
+.sequencer--cell.deg-diatonic-maj {
+  --cell-bg: linear-gradient(165deg, rgba(24, 62, 96, 0.76) 0%, rgba(18, 34, 56, 0.92) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(34, 78, 118, 0.86) 0%, rgba(24, 46, 74, 0.95) 100%);
+  --cell-border: rgba(56, 189, 248, 0.30);
+}
+.sequencer--cell.deg-diatonic-min {
+  --cell-bg: linear-gradient(165deg, rgba(64, 34, 114, 0.68) 0%, rgba(34, 20, 62, 0.92) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(82, 46, 140, 0.80) 0%, rgba(46, 26, 80, 0.95) 100%);
+  --cell-border: rgba(167, 139, 250, 0.32);
+}
+.sequencer--cell.deg-diatonic-dim {
+  --cell-bg: linear-gradient(165deg, rgba(138, 36, 148, 0.30) 0%, rgba(119, 0, 119, 0.34) 55%, rgba(36, 16, 42, 0.90) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(232, 121, 249, 0.26) 0%, rgba(119, 0, 119, 0.46) 55%, rgba(48, 20, 56, 0.94) 100%);
+  --cell-border: rgba(232, 121, 249, 0.26);
+}
+.sequencer--cell.deg-chromatic {
+  --cell-bg: linear-gradient(165deg, rgba(152, 46, 164, 0.26) 0%, rgba(119, 0, 119, 0.30) 58%, rgba(34, 16, 40, 0.90) 100%);
+  --cell-bg-hover: linear-gradient(165deg, rgba(232, 121, 249, 0.26) 0%, rgba(119, 0, 119, 0.42) 55%, rgba(46, 20, 54, 0.94) 100%);
+  --cell-border: rgba(232, 121, 249, 0.24);
+}
+
+.sequencer--cell--deg {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(10, 12, 18, 0.36);
+  color: #cbd5e1;
+  pointer-events: none;
+  z-index: 3;
+}
+.sequencer--cell.deg-tonic-maj .sequencer--cell--deg,
+.sequencer--cell.deg-tonic-min .sequencer--cell--deg {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+.sequencer--cell.deg-diatonic-maj .sequencer--cell--deg { color: #7dd3fc; }
+.sequencer--cell.deg-diatonic-min .sequencer--cell--deg { color: #c4b5fd; }
+.sequencer--cell.deg-diatonic-dim .sequencer--cell--deg { color: rgb(232, 121, 249); }
+.sequencer--cell.deg-chromatic .sequencer--cell--deg    { color: rgb(232, 121, 249); }
+
 .sequencer--cell-inner {
-  background: linear-gradient(165deg, rgba(34, 62, 94, 0.88) 0%, rgba(21, 36, 58, 0.94) 100%) !important;
-  border: 1.5px solid rgba(56, 189, 248, 0.34) !important;
+  background: var(--cell-bg) !important;
+  border: 1.5px solid var(--cell-border) !important;
   border-radius: 10px !important;
-  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.22), 0 6px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.20), 0 6px 16px rgba(0, 0, 0, 0.28);
   transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, transform 0.14s ease;
 }
 
 .sequencer--cell:hover .sequencer--cell-inner {
-  background: linear-gradient(165deg, rgba(44, 78, 116, 0.92) 0%, rgba(26, 46, 74, 0.96) 100%) !important;
+  background: var(--cell-bg-hover) !important;
   border-color: rgba(56, 232, 255, 0.58) !important;
   box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.30), 0 8px 18px rgba(0, 0, 0, 0.34);
 }
 
-.sequencer--cell.selected .sequencer--cell-inner,
+.sequencer--cell.selected .sequencer--cell-inner {
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 16px rgba(0, 0, 0, 0.30);
+}
+
+body.is-seq-playing .sequencer--cell.selected:not(.playing) .sequencer--cell-inner {
+  border-color: var(--cell-border) !important;
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.20), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.sequencer--cell.auditioning .sequencer--cell-inner,
 .sequencer--cell.playing .sequencer--cell-inner {
   border: 1.5px solid transparent !important;
   background:
@@ -1290,6 +1377,14 @@ input[type="range"]::-moz-range-thumb {
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     -5px 0 18px rgba(56, 232, 255, 0.32),
     5px 0 18px rgba(168, 85, 247, 0.30) !important;
+}
+
+.sequencer--cell.playing .sequencer--cell-inner {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    -6px 0 22px rgba(56, 232, 255, 0.46),
+    6px 0 22px rgba(168, 85, 247, 0.42) !important;
 }
 
 .sequencer--cell--progress {
@@ -1761,6 +1856,39 @@ button[data-close-modal] {
   font-size: 0.76rem !important;
   flex: 1 1 auto;
   text-align: center;
+}
+
+/* Chips del Poliedro 3D sincronizados en tono suave con el Círculo de Quintas */
+.poly-deg-chip.deg-tonic-maj {
+  background: linear-gradient(180deg, rgba(16, 88, 134, 0.48), rgba(14, 48, 76, 0.62)) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  color: #e0f2fe !important;
+}
+.poly-deg-chip.deg-tonic-min {
+  background: linear-gradient(180deg, rgba(84, 42, 152, 0.46), rgba(44, 24, 82, 0.62)) !important;
+  border-color: rgba(167, 139, 250, 0.45) !important;
+  color: #ede9fe !important;
+}
+.poly-deg-chip.deg-diatonic-maj {
+  background: linear-gradient(180deg, rgba(24, 62, 96, 0.46), rgba(16, 36, 58, 0.62)) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+  color: #e0f2fe !important;
+}
+.poly-deg-chip.deg-diatonic-min {
+  background: linear-gradient(180deg, rgba(64, 34, 114, 0.44), rgba(34, 20, 64, 0.62)) !important;
+  border-color: rgba(167, 139, 250, 0.34) !important;
+  color: #ede9fe !important;
+}
+.poly-deg-chip.deg-diatonic-dim,
+.poly-deg-chip.deg-chromatic {
+  background: linear-gradient(180deg, rgba(148, 42, 160, 0.24), rgba(119, 0, 119, 0.34)) !important;
+  border-color: rgba(232, 121, 249, 0.26) !important;
+  color: #f5d0fe !important;
+}
+.poly-deg-chip.active {
+  filter: brightness(1.22);
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.35) !important;
 }
 
 body.theme-light .poly3d-canvas-wrap {

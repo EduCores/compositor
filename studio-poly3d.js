@@ -46,14 +46,72 @@
     { rx: -0.42, ry:  0.78 }  // 7
   ];
 
-  // Paleta armónica alineada al Círculo de Quintas y Liquid Glass
+  // Paleta armónica 1:1 con el Círculo de Quintas (Tónica, Mayores, Menores, Disminuido)
   const QUALITY_STYLE = {
-    maj:   { stroke: "#38e8ff", glow: "rgba(56, 232, 255, 0.55)",  ray: "rgba(56, 232, 255, 0.22)",  tint: "rgba(56, 232, 255, 0.14)",  badge: "deg-maj" },
-    min:   { stroke: "#a855f7", glow: "rgba(168, 85, 247, 0.55)",  ray: "rgba(168, 85, 247, 0.22)",  tint: "rgba(168, 85, 247, 0.15)",  badge: "deg-min" },
-    dim:   { stroke: "#e879f9", glow: "rgba(232, 121, 249, 0.55)", ray: "rgba(232, 121, 249, 0.22)", tint: "rgba(232, 121, 249, 0.15)", badge: "deg-dim" },
-    aug:   { stroke: "#f59e0b", glow: "rgba(245, 158, 11, 0.55)",  ray: "rgba(245, 158, 11, 0.20)",  tint: "rgba(245, 158, 11, 0.14)",  badge: "deg-maj" },
-    crest: { stroke: "#67e8f9", glow: "rgba(103, 232, 249, 0.48)", ray: "rgba(168, 85, 247, 0.18)",  tint: "rgba(56, 232, 255, 0.10)",  badge: "deg-maj" }
+    tonicMaj: {
+      rgb: [2, 132, 199], // #0284c7 Tónica Mayor
+      stroke: "#38e8ff",
+      degColor: "#fbbf24",
+      glow: "rgba(56, 232, 255, 0.65)",
+      tint: "rgba(56, 232, 255, 0.18)",
+      badge: "deg-maj",
+      chipCls: "deg-tonic-maj"
+    },
+    tonicMin: {
+      rgb: [109, 40, 217], // #6d28d9 Tónica Menor
+      stroke: "#c4b5fd",
+      degColor: "#fbbf24",
+      glow: "rgba(167, 139, 250, 0.65)",
+      tint: "rgba(167, 139, 250, 0.18)",
+      badge: "deg-min",
+      chipCls: "deg-tonic-min"
+    },
+    maj: {
+      rgb: [12, 74, 110], // #0c4a6e Grados Mayores (IV, V, III, VI, VII)
+      stroke: "#38bdf8",
+      degColor: "#7dd3fc",
+      glow: "rgba(56, 189, 248, 0.58)",
+      tint: "rgba(56, 189, 248, 0.16)",
+      badge: "deg-maj",
+      chipCls: "deg-diatonic-maj"
+    },
+    min: {
+      rgb: [76, 29, 149], // #4c1d95 Grados Menores (ii, iii, vi, iv, v)
+      stroke: "#a78bfa",
+      degColor: "#c4b5fd",
+      glow: "rgba(167, 139, 250, 0.58)",
+      tint: "rgba(167, 139, 250, 0.16)",
+      badge: "deg-min",
+      chipCls: "deg-diatonic-min"
+    },
+    dim: {
+      rgb: [119, 0, 119], // #770077 Disminuido (vii° / ii°)
+      stroke: "#e879f9",
+      degColor: "#f0abfc",
+      glow: "rgba(232, 121, 249, 0.62)",
+      tint: "rgba(232, 121, 249, 0.18)",
+      badge: "deg-dim",
+      chipCls: "deg-diatonic-dim"
+    },
+    aug: {
+      rgb: [146, 64, 14], // #92400e Aumentado / Cromático
+      stroke: "#f59e0b",
+      degColor: "#fcd34d",
+      glow: "rgba(245, 158, 11, 0.60)",
+      tint: "rgba(245, 158, 11, 0.16)",
+      badge: "deg-maj",
+      chipCls: "deg-chromatic"
+    }
   };
+
+  function resolveDegreeStyle(chord, isTonic) {
+    const q = (chord && chord.quality) ? String(chord.quality) : "maj";
+    if (q === "dim" || q === "m7b5" || q === "dim7") return QUALITY_STYLE.dim;
+    if (q === "aug") return QUALITY_STYLE.aug;
+    const isMin = q === "min" || q === "m7" || q === "m9" || q === "m6" || q === "m11" || q === "mMaj7";
+    if (isTonic) return isMin ? QUALITY_STYLE.tonicMin : QUALITY_STYLE.tonicMaj;
+    return isMin ? QUALITY_STYLE.min : QUALITY_STYLE.maj;
+  }
 
   let canvas = null;
   let ctx = null;
@@ -103,14 +161,13 @@
   function getFaceData(faceIdx) {
     if (faceIdx < chords.length) {
       const c = chords[faceIdx];
-      const qKey = QUALITY_STYLE[c.quality] ? c.quality : (c.quality && c.quality.startsWith("m") ? "min" : "maj");
       return {
         isCrest: false,
         chord: c,
         deg: c.deg || String(faceIdx + 1),
         label: c.label || "",
         degName: c.degName || "",
-        style: QUALITY_STYLE[qKey]
+        style: resolveDegreeStyle(c, faceIdx === 0)
       };
     }
     const tonic = chords[0] || { root: 0, quality: "maj", label: "Do", deg: "I", degName: "Tónica" };
@@ -120,7 +177,7 @@
       deg: "★",
       label: tonic.label,
       degName: keyTitle,
-      style: QUALITY_STYLE.crest
+      style: resolveDegreeStyle(tonic, true)
     };
   }
 
@@ -323,17 +380,23 @@
       ctx.lineTo(p2.x, p2.y);
       ctx.closePath();
 
-      const shade = 0.55 + f.light * 0.45;
+      const [cr, cg, cb] = data.style.rgb || [12, 74, 110];
+      const shade = 0.62 + f.light * 0.46;
       if (isLight) {
-        const lum = Math.round(236 + f.light * 18);
-        ctx.fillStyle = `rgba(${lum - 8}, ${lum}, ${Math.min(255, lum + 8)}, 0.90)`;
+        const mix = 0.20 + f.light * 0.12;
+        const r = Math.min(255, Math.round(240 * (1 - mix) + cr * mix));
+        const g = Math.min(255, Math.round(245 * (1 - mix) + cg * mix));
+        const b = Math.min(255, Math.round(252 * (1 - mix) + cb * mix));
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.56)`;
       } else {
-        const base = Math.round(11 + shade * 14);
-        ctx.fillStyle = `rgba(${base}, ${base + 2}, ${base + 7}, 0.91)`;
+        const r = Math.min(255, Math.round(cr * shade));
+        const g = Math.min(255, Math.round(cg * shade));
+        const b = Math.min(255, Math.round(cb * shade));
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${isSel || isHover ? 0.48 : 0.36})`;
       }
       ctx.fill();
 
-      // Tinte sutil en cara hover / seleccionada / pulso clic
+      // Tinte luminoso sutil en cara hover / seleccionada / pulso clic
       if (isHover || isSel || isPulsing) {
         ctx.fillStyle = data.style.tint;
         ctx.fill();
@@ -384,7 +447,7 @@
 
         // Grado romano arriba
         ctx.font = `700 ${Math.round(scale * 0.105)}px "Inter", system-ui, sans-serif`;
-        ctx.fillStyle = data.style.stroke;
+        ctx.fillStyle = data.style.degColor || data.style.stroke;
         ctx.fillText(data.deg, f.centroid.x, f.centroid.y - scale * 0.105);
 
         // Nombre del acorde en el centro
@@ -498,9 +561,10 @@
     chipsHost.innerHTML = "";
     chords.forEach((c, idx) => {
       if (idx > 6) return;
+      const st = resolveDegreeStyle(c, idx === 0);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "chip-btn poly-deg-chip" + (idx === selectedFace ? " active" : "");
+      btn.className = "chip-btn poly-deg-chip " + st.chipCls + (idx === selectedFace ? " active" : "");
       btn.dataset.polyFace = String(idx);
       btn.title = `${c.degName}: ${c.label}`;
       btn.textContent = `${c.deg} · ${c.label}`;
