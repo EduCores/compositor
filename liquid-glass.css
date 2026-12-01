@@ -409,8 +409,9 @@ header h1 span.badge {
    5. BOTONES UNIFICADOS (Estilo .studio-tab.active en hover y active)
    ============================================================ */
 
-/* Base común de botones (calma satinada en reposo, radio 5px) */
-button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch) {
+/* Base común de botones y toggles tipo botón (calma satinada en reposo, radio 5px) */
+button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch),
+.lab-summary-toggle {
   background: linear-gradient(180deg, rgba(46, 51, 63, 0.56), rgba(28, 31, 40, 0.72));
   color: #dfe3ec;
   border: 1px solid rgba(255, 255, 255, 0.11);
@@ -421,10 +422,18 @@ button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.ha
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.16s ease;
 }
 
+.lab-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+}
+
 /* Hover unificado sutil (estilo #btnToggleStaffs) para TODOS los botones */
 button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.handle):not(.human-ai-switch):hover:not(:disabled),
 .studio-tab:hover:not(:disabled),
-.seq-mini-group button:hover:not(:disabled) {
+.seq-mini-group button:hover:not(:disabled),
+.lab-collapsible-summary:hover .lab-summary-toggle,
+.lab-summary-toggle:hover {
   border: 1px solid transparent !important;
   background:
     var(--lg-surface-btn-hover) padding-box,
@@ -439,7 +448,8 @@ button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.handle):not(.human-ai
 
 /* Estado presionado (:active) táctil */
 button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.handle):not(.human-ai-switch):active:not(:disabled),
-.studio-tab:active:not(:disabled) {
+.studio-tab:active:not(:disabled),
+.lab-collapsible-summary:active .lab-summary-toggle {
   transform: translateY(0) scale(0.985) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.30),
@@ -453,6 +463,7 @@ button.primary,
 .chip-btn.active,
 .chip-btn.primary,
 .aesthetic-btn.active,
+.lab-collapsible[open] .lab-summary-toggle,
 .ai-gen-btn,
 .ai-launch-btn,
 .randomize-btn {
@@ -1138,7 +1149,8 @@ body.theme-light .ai-status-banner {
   color: #334155;
 }
 
-body.theme-light button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch) {
+body.theme-light button:not(.piano-key):not(.drum-pad):not(.roll-cell):not(.play--button):not(.handle):not(.studio-tab):not(.human-ai-switch),
+body.theme-light .lab-summary-toggle {
   background: var(--lg-surface-btn);
   color: #1e293b;
   border-color: rgba(15, 23, 42, 0.11);
@@ -1150,6 +1162,8 @@ body.theme-light button.primary,
 body.theme-light .chip-btn.primary,
 body.theme-light .chip-btn.active,
 body.theme-light .aesthetic-btn.active,
+body.theme-light .lab-collapsible-summary:hover .lab-summary-toggle,
+body.theme-light .lab-collapsible[open] .lab-summary-toggle,
 body.theme-light .studio-tab:hover:not(:disabled),
 body.theme-light .studio-tab.active,
 body.theme-light .ai-gen-btn,
@@ -1290,6 +1304,7 @@ select option,
 .randomize-btn,
 .ai-gen-btn,
 .ai-launch-btn,
+.lab-summary-toggle,
 #btnHelpModal,
 button[data-close-modal] {
   border-radius: 5px !important;
