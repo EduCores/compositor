@@ -16,13 +16,25 @@
     if (!booted) return;
     clearTimeout(autoSaveTimer);
     const pill = document.getElementById("autoSavePill");
-    if (pill) pill.textContent = "Guardando...";
+    if (pill) {
+      pill.classList.remove("is-saved", "is-unsaved");
+      pill.classList.add("is-saving");
+      pill.textContent = "⏳ Guardando...";
+    }
     autoSaveTimer = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeSong()));
-        if (pill) pill.textContent = "✓ Guardado";
+        if (pill) {
+          pill.classList.remove("is-saving", "is-unsaved");
+          pill.classList.add("is-saved");
+          pill.textContent = "✓ Guardado";
+        }
       } catch (_) {
-        if (pill) pill.textContent = "";
+        if (pill) {
+          pill.classList.remove("is-saving", "is-saved");
+          pill.classList.add("is-unsaved");
+          pill.textContent = "⚠ No guardado";
+        }
       }
     }, 1200);
   }
@@ -907,16 +919,9 @@
   }
 
   function initPro() {
-    // Restaurar tema guardado
-    try {
-      const savedTheme = localStorage.getItem(THEME_KEY);
-      if (savedTheme === "light") applyTheme("light");
-    } catch (_) {}
-
-    document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
-      const next = document.body.classList.contains("theme-light") ? "dark" : "light";
-      applyTheme(next);
-    });
+    // Asegurar tema oscuro por defecto (sin botón de cambio a claro)
+    document.body.classList.remove("theme-light");
+    try { localStorage.removeItem(THEME_KEY); } catch (_) {}
 
     // Modal Ayuda / Atajos y Modal Afinador
     document.getElementById("btnHelpModal")?.addEventListener("click", () => openModal("helpModal"));

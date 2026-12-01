@@ -246,6 +246,15 @@ header h1 span.badge {
 .ai-details-row {
   margin-top: 10px;
 }
+.ai-cfg-grid .project-name-input,
+.ai-cfg-grid input,
+.ai-cfg-grid select {
+  flex: 0 0 auto !important;
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 7px 11px;
+}
 .ai-status-banner.ok {
   border: 1px solid transparent;
   background:
@@ -632,6 +641,16 @@ button[data-close-modal] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.inspector-controls,
+.inspector-controls .dur-stepper,
+.buttons .inspector-controls .dur-stepper {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  gap: 6px;
 }
 
 .seq-mini-group {
@@ -1149,13 +1168,65 @@ input[type="range"]::-moz-range-thumb {
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
+/* Avisos de estado con estética unificada de botones (5px + color semántico) */
 .seq-status-pill,
 .autosave-pill,
 .audio-engine-badge,
 .ear-score-pill {
-  background: rgba(16, 18, 25, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 12px;
+  background: linear-gradient(180deg, rgba(48, 53, 66, 0.72), rgba(28, 31, 40, 0.84)) !important;
+  border: 1px solid rgba(52, 211, 153, 0.34) !important;
+  border-radius: 5px !important;
+  color: #34d399 !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.24);
+  cursor: default;
+  user-select: none;
+}
+
+.audio-engine-badge:not(.is-hd) {
+  border-color: rgba(251, 191, 36, 0.42) !important;
+  color: #fbbf24 !important;
+}
+
+.autosave-pill.is-saved {
+  border-color: rgba(52, 211, 153, 0.36) !important;
+  color: #34d399 !important;
+}
+
+.autosave-pill.is-saving {
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fbbf24 !important;
+}
+
+.autosave-pill.is-unsaved {
+  border-color: rgba(244, 63, 94, 0.48) !important;
+  color: #fda4af !important;
+  background: linear-gradient(180deg, rgba(68, 28, 38, 0.72), rgba(44, 18, 26, 0.84)) !important;
+}
+
+body.theme-light .seq-status-pill,
+body.theme-light .autosave-pill,
+body.theme-light .audio-engine-badge,
+body.theme-light .ear-score-pill {
+  background: var(--lg-surface-btn) !important;
+  border-color: rgba(5, 150, 105, 0.32) !important;
+  color: #059669 !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 10px rgba(15, 23, 42, 0.06);
+}
+body.theme-light .audio-engine-badge:not(.is-hd),
+body.theme-light .autosave-pill.is-saving {
+  border-color: rgba(217, 119, 6, 0.38) !important;
+  color: #b45309 !important;
+}
+body.theme-light .autosave-pill.is-unsaved {
+  border-color: rgba(225, 29, 72, 0.42) !important;
+  color: #be123c !important;
 }
 
 .tuner-meter {
