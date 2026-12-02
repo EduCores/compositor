@@ -1,22 +1,23 @@
-const CACHE_NAME = "compositor-studio-v63";
+const CACHE_NAME = "compositor-studio-v73";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./studio.css?v=31",
-  "./liquid-glass.css?v=59",
+  "./studio.css?v=32",
+  "./liquid-glass.css?v=68",
   "./studio-theory.js?v=32",
   "./studio-audio.js?v=31",
   "./studio-ui.js?v=33",
   "./studio-compose.js?v=33",
-  "./studio-pro.js?v=41",
+  "./studio-pro.js?v=42",
   "./studio-lab.js?v=44",
   "./studio-daw-bridge.js?v=31",
   "./studio-magenta.js?v=1",
-  "./studio-ai.js?v=36",
+  "./studio-lyria.js?v=1",
+  "./studio-ai.js?v=37",
   "./studio-poly3d.js?v=38",
   "./studio-icons.js?v=34",
-  "./studio-i18n.js?v=34",
+  "./studio-i18n.js?v=37",
   "./manifest.webmanifest",
   "./icon.svg?v=46",
   "./icon.svg"

@@ -946,7 +946,9 @@
     });
 
     document.getElementById("btnAiGenerate")?.addEventListener("click", runAiGeneration);
-    document.getElementById("btnAiRenderAudio")?.addEventListener("click", renderAiAudioTrack);
+    if (!window.StudioLyria) {
+      document.getElementById("btnAiRenderAudio")?.addEventListener("click", renderAiAudioTrack);
+    }
 
     // Modo sin API Key: Copiar Prompt Maestro (para pegar en ChatGPT/Gemini/Claude web)
     document.getElementById("btnAiCopyPrompt")?.addEventListener("click", async () => {

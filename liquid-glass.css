@@ -626,6 +626,35 @@ header h1 span.badge {
   height: 36px;
 }
 
+/* Diapasón cromático (sostenidos y bemoles siempre visibles + feedback al tocar) */
+.scale-neck-svg .neck-note-dot circle {
+  transition: fill 0.14s ease, stroke 0.14s ease, opacity 0.14s ease;
+}
+.scale-neck-svg .neck-note-dot.is-chromatic {
+  opacity: 0.72;
+}
+.scale-neck-svg .neck-note-dot.is-chromatic:hover {
+  opacity: 1;
+}
+.scale-neck-svg .neck-note-dot.is-chromatic:hover circle {
+  fill: rgba(51, 65, 85, 0.96);
+  stroke: #38e8ff;
+}
+.scale-neck-svg .neck-note-dot.is-chromatic:hover text {
+  fill: #f8fafc;
+}
+.scale-neck-svg .neck-note-dot.is-hit {
+  opacity: 1 !important;
+}
+.scale-neck-svg .neck-note-dot.is-hit circle {
+  fill: #38e8ff !important;
+  stroke: #ffffff !important;
+  stroke-width: 2 !important;
+}
+.scale-neck-svg .neck-note-dot.is-hit text {
+  fill: #0f172a !important;
+}
+
 /* Dock Flotante estilo consola hardware flotante */
 .floating-transport {
   border: 1px solid transparent !important;
@@ -672,6 +701,138 @@ header h1 span.badge {
     var(--lg-irid-soft) border-box;
 }
 
+.ai-config-details,
+.mode-bar,
+.scale-bar,
+.poly3d-hud {
+  border-radius: 6px !important;
+}
+
+/* Inspector de acorde compacto integrado dentro de .buttons-wrapper */
+.buttons-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seq-status-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.buttons-wrapper .chord-inspector {
+  padding: 10px 12px !important;
+  margin-top: 0 !important;
+  border-radius: 10px;
+}
+
+.chord-inspector-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.chord-inspector-bar .chord-inspector-head {
+  margin-bottom: 0 !important;
+  padding-right: 10px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.chord-inspector-bar .inspector-controls {
+  padding: 0;
+  margin: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.chord-inspector-bar .dur-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chord-inspector-bar .dur-stepper button {
+  min-width: 30px;
+  height: 32px;
+  padding: 0 8px !important;
+}
+
+.inspector-primary-combos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  flex: 1 1 auto;
+}
+
+.inspector-adv-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem !important;
+  padding: 6px 11px !important;
+  position: relative;
+}
+
+.inspector-adv-caret {
+  display: inline-block;
+  font-size: 0.85em;
+  transition: transform 0.18s ease;
+}
+
+.inspector-adv-toggle[aria-expanded="true"] .inspector-adv-caret {
+  transform: rotate(180deg);
+}
+
+.inspector-adv-toggle.has-adv::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38e8ff;
+  box-shadow: 0 0 6px rgba(56, 232, 255, 0.85);
+}
+
+.inspector-adv-drawer {
+  display: none;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.inspector-adv-drawer.is-open {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inspector-presets-row {
+  margin: 0 !important;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 720px) {
+  .seq-status-cluster {
+    margin-left: 0;
+  }
+  .chord-inspector-bar .chord-inspector-head {
+    border-right: none;
+    padding-right: 0;
+    width: 100%;
+  }
+  .inspector-adv-toggle {
+    margin-left: 0;
+  }
+}
+
 .ai-status-banner {
   background: rgba(11, 13, 19, 0.72);
   border-color: rgba(255, 255, 255, 0.07);
@@ -705,12 +866,58 @@ header h1 span.badge {
 
 .lab-collapsible-summary {
   background: transparent;
-  border-radius: 18px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+  padding: 2px 0;
+}
+
+.lab-summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lab-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: #f3f4f8;
+}
+
+.lab-summary-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .lab-collapsible[open]>.lab-collapsible-summary {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 18px 18px 0 0;
+  border-bottom: none;
+  border-radius: 6px;
+}
+
+#studioDockLab .lab-grid-2 > *,
+#studioDockLab .lab-grid-3 > *,
+#studioDockLab .lab-full-box {
+  min-width: 0;
+}
+
+#studioDockLab .lab-full-box {
+  width: 100%;
+  margin-top: 12px;
+}
+
+#studioDockLab .tension-scroll,
+#studioDockLab .tension-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
 /* ============================================================
@@ -1457,15 +1664,6 @@ input[type="range"]::-moz-range-thumb {
 /* ============================================================
    8. TABS (Overview | Activity | Settings)
    ============================================================ */
-.studio-tabs {
-  background: rgba(15, 17, 23, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  border-radius: 10px;
-  padding: 5px;
-  gap: 6px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.28);
-}
-
 .studio-tab {
   background: transparent !important;
   border: 1px solid transparent !important;
@@ -1489,7 +1687,8 @@ input[type="range"]::-moz-range-thumb {
   transform: translateY(-1px);
 }
 
-.studio-tab.active {
+.studio-tab.active,
+#btnOpenTunerModal {
   border: 1px solid transparent !important;
   background:
     linear-gradient(180deg, rgba(56, 61, 75, 0.72), rgba(34, 38, 48, 0.82)) padding-box,
@@ -1499,6 +1698,19 @@ input[type="range"]::-moz-range-thumb {
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     -4px 0 16px rgba(56, 232, 255, 0.22),
     4px 0 16px rgba(168, 85, 247, 0.22) !important;
+}
+
+#btnOpenTunerModal {
+  padding: 8px 14px !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
+  border-radius: 5px !important;
+  transition: all 0.18s ease;
+}
+
+#btnOpenTunerModal:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
 /* ============================================================
@@ -1900,17 +2112,12 @@ body.theme-light select option {
   color: #0f172a;
 }
 
-body.theme-light .studio-tabs {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(15, 23, 42, 0.09);
-  box-shadow: inset 0 1px 0 #ffffff, 0 6px 16px rgba(15, 23, 42, 0.06);
-}
-
 body.theme-light .studio-tab {
   color: #475569 !important;
 }
 
-body.theme-light .studio-tab.active {
+body.theme-light .studio-tab.active,
+body.theme-light #btnOpenTunerModal {
   background:
     linear-gradient(180deg, #ffffff, #f0f7ff) padding-box,
     var(--lg-irid) border-box !important;

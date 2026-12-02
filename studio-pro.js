@@ -626,8 +626,8 @@
     const chordPcs = new Set(getQualityObj(ch.quality).intervals.map(iv => mod12(ch.root + iv)));
 
     const numFrets = 12;
-    const w = 780, h = 152;
-    const padL = 36, padR = 16, padT = 18, padB = 22;
+    const w = 780, h = 172;
+    const padL = 40, padR = 16, padT = 20, padB = 24;
     const gridW = w - padL - padR;
     const gridH = h - padT - padB;
     const fretW = gridW / numFrets;
@@ -659,24 +659,36 @@
     for (let s = 0; s < 6; s++) {
       const y = padT + s * strGap;
       svg += `<line x1="${padL}" y1="${y}" x2="${padL + gridW}" y2="${y}" stroke="#64748b" stroke-width="${(1 + s * 0.22).toFixed(2)}"/>`;
-      svg += `<text x="12" y="${y + 3.5}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="800">${strNames[s]}</text>`;
+      svg += `<text x="11" y="${y + 3.5}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="800">${strNames[s]}</text>`;
     }
 
-    // Notas de la escala activa clicables
+    // Todas las notas cromáticas (escala + acorde + sostenidos/bemoles) clicables con etiqueta completa
     for (let s = 0; s < 6; s++) {
       const y = padT + s * strGap;
       for (let f = 0; f <= numFrets; f++) {
         const midi = tuning[s] + f;
         const pc = mod12(midi);
-        if (!scalePcs.has(pc)) continue;
-        const nx = f === 0 ? padL - 11 : padL + (f - 0.5) * fretW;
+        const isScale = scalePcs.has(pc);
         const isTonic = pc === tonicPc;
         const isChord = chordPcs.has(pc);
-        const fill = isTonic ? "#f59e0b" : (isChord ? "#38bdf8" : "#8b5cf6");
-        const txtCol = (isTonic || isChord) ? "#0f172a" : "#f8fafc";
-        svg += `<g class="neck-note-dot" data-midi="${midi}" style="cursor:pointer;">
-          <circle cx="${nx.toFixed(1)}" cy="${y.toFixed(1)}" r="8.5" fill="${fill}" stroke="#0f172a" stroke-width="1.4"/>
-          <text x="${nx.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="${txtCol}" font-size="7.8" font-weight="800">${getNoteLabel(pc).slice(0, 2)}</text>
+        const isChromatic = !isScale && !isChord;
+        const label = getNoteLabel(pc);
+        const nx = f === 0 ? padL - 13 : padL + (f - 0.5) * fretW;
+
+        const fill = isTonic
+          ? "#f59e0b"
+          : (isChord ? "#38bdf8" : (isScale ? "#8b5cf6" : "rgba(30, 41, 59, 0.88)"));
+        const stroke = isChromatic ? "rgba(148, 163, 184, 0.42)" : "#0f172a";
+        const strokeW = isChromatic ? "1" : "1.4";
+        const txtCol = (isTonic || isChord) ? "#0f172a" : (isScale ? "#f8fafc" : "#94a3b8");
+        const radius = isChromatic ? "8.8" : "10.2";
+        const fontSize = label.length <= 2 ? "8.0" : (label.length === 3 ? "6.7" : "5.8");
+        const dotCls = isChromatic ? "neck-note-dot is-chromatic" : "neck-note-dot";
+
+        svg += `<g class="${dotCls}" data-midi="${midi}" style="cursor:pointer;">
+          <title>${label} (traste ${f}, cuerda ${strNames[s]})</title>
+          <circle cx="${nx.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
+          <text x="${nx.toFixed(1)}" y="${(y + 2.6).toFixed(1)}" text-anchor="middle" fill="${txtCol}" font-size="${fontSize}" font-weight="800">${label}</text>
         </g>`;
       }
     }
@@ -687,6 +699,12 @@
     host.querySelectorAll(".neck-note-dot").forEach(dot => {
       dot.addEventListener("click", () => {
         const midi = parseInt(dot.dataset.midi, 10);
+        dot.classList.remove("is-hit");
+        void dot.getBoundingClientRect();
+        dot.classList.add("is-hit");
+        clearTimeout(dot._hitTimer);
+        dot._hitTimer = setTimeout(() => dot.classList.remove("is-hit"), 450);
+
         const ctx = getAudioCtx();
         const mixer = StudioAudio.getMixer(ctx, state.fx);
         StudioAudio.playChordHybrid(ctx, mixer.chordsIn, [midi], ctx.currentTime, 0.9, 0.9, "guitar", 0, false);
