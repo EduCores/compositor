@@ -1,10 +1,10 @@
-const CACHE_NAME = "compositor-studio-v147";
+const CACHE_NAME = "compositor-studio-v149";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
   "./index.html",
   "./studio.css?v=35",
-  "./liquid-glass.css?v=125",
+  "./liquid-glass.css?v=127",
   "./studio-theory.js?v=37",
   "./studio-audio.js?v=37",
   "./studio-ui.js?v=40",

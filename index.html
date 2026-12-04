@@ -1381,7 +1381,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=125" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=127" />
 </head>
 
 <body>
@@ -4951,29 +4951,67 @@
       if (!host) return;
       host.innerHTML = "";
       if (!sec || !chord || !window.StudioTheory || !StudioTheory.getChordColorVariants) return;
-      const lbl = document.createElement("span");
+
+      const variants = StudioTheory.getChordColorVariants(chord);
+      if (!variants.length) return;
+
+      const lbl = document.createElement("label");
       lbl.className = "chord-colors-lbl";
+      lbl.htmlFor = "chordColorsSelect";
       lbl.textContent = "Colores / Sust.:";
       host.appendChild(lbl);
 
-      const variants = StudioTheory.getChordColorVariants(chord);
-      variants.forEach(v => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        const isCurrent = chord.root === v.root && chord.quality === v.quality;
-        btn.className = "chip-btn chord-color-chip" + (v.kind === "sub" ? " is-sub" : "") + (isCurrent ? " active" : "");
-        btn.title = `${v.kind === "sub" ? "Sustitución" : "Color"}: ${v.label} (${v.tag})`;
-        btn.innerHTML = `${v.label}<small>${v.tag}</small>`;
-        btn.addEventListener("click", () => {
-          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-          chord.root = v.root;
-          chord.quality = v.quality;
-          playChordSound(chord.root, chord.quality, 0.85, chord.bass, chord.inversion);
-          renderSequencer();
-          syncLivePlaybackPlan();
-        });
-        host.appendChild(btn);
+      const sel = document.createElement("select");
+      sel.id = "chordColorsSelect";
+      sel.className = "slash-select chord-colors-select";
+      sel.setAttribute("aria-label", "Colores y sustituciones del acorde");
+
+      let matchedIdx = -1;
+      variants.forEach((v, idx) => {
+        if (matchedIdx === -1 && chord.root === v.root && chord.quality === v.quality) {
+          matchedIdx = idx;
+        }
       });
+
+      if (matchedIdx === -1) {
+        const curOpt = document.createElement("option");
+        curOpt.value = "";
+        const curLabel = (StudioTheory.formatFullChordParts ? StudioTheory.formatFullChordParts(chord).fullText : "");
+        curOpt.textContent = curLabel ? `${curLabel} (Actual)` : "Actual";
+        curOpt.selected = true;
+        sel.appendChild(curOpt);
+      }
+
+      const colorGroup = document.createElement("optgroup");
+      colorGroup.label = "Colores";
+      const subGroup = document.createElement("optgroup");
+      subGroup.label = "Sustituciones";
+
+      variants.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${v.label} (${v.tag})`;
+        if (idx === matchedIdx) opt.selected = true;
+        if (v.kind === "sub") subGroup.appendChild(opt);
+        else colorGroup.appendChild(opt);
+      });
+
+      if (colorGroup.children.length) sel.appendChild(colorGroup);
+      if (subGroup.children.length) sel.appendChild(subGroup);
+
+      sel.addEventListener("change", () => {
+        if (sel.value === "") return;
+        const v = variants[Number(sel.value)];
+        if (!v) return;
+        if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+        chord.root = v.root;
+        chord.quality = v.quality;
+        playChordSound(chord.root, chord.quality, 0.85, chord.bass, chord.inversion);
+        renderSequencer();
+        syncLivePlaybackPlan();
+      });
+
+      host.appendChild(sel);
     }
 
     function syncSketchPadUI(sec) {

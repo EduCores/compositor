@@ -1567,14 +1567,95 @@ body.theme-light .fretboard-meta {
 }
 
 /* Estudio Pro de Bajo (#paneBass): Editor arriba + Diapasón 5 cuerdas abajo */
+#paneBass {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+#paneBass .roll-toolbar {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#paneBass .roll-toolbar select,
+#paneBass .roll-toolbar .slash-select,
+#paneBass .roll-toolbar .chip-btn {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .bass-studio-stack {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.bass-editor-box,
+.bass-neck-box {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .bass-roll-scroll {
   max-height: 290px;
+  width: 100%;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+#bassRollGrid {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.bass-roll-scroll .roll-header-cell {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.bass-roll-scroll .roll-header-cell.chord-start {
+  z-index: 7;
+}
+
+.bass-roll-scroll .roll-header-cell:first-child {
+  left: 0;
+  z-index: 9;
+}
+
+.bass-roll-scroll .roll-row-label {
+  z-index: 5;
+  overflow: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.bass-neck-box .tension-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+  padding-bottom: 2px;
+}
+
+.bass-neck-box .bass-neck-svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
 }
 
 /* Combo boxes y botones de las secciones de #studioDock con el mismo alto */
@@ -1721,10 +1802,18 @@ body.theme-light .fretboard-meta {
   color: #fcd34d;
 }
 
+#paneBass .lab-bass-preview {
+  max-width: 100%;
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+
 .bass-readout-notes {
   font-size: 0.78rem;
   color: #e2e8f0;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .tension-wrap,
@@ -3917,22 +4006,10 @@ body[data-ws-mode="arrange"] #studioDock {
   margin-right: 2px;
 }
 
-.chord-color-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 3px 8px !important;
-  font-size: 0.78rem !important;
-}
-
-.chord-color-chip small {
-  font-size: 0.66rem;
-  opacity: 0.72;
-}
-
-.chord-color-chip.is-sub {
-  border-color: rgba(168, 85, 247, 0.36) !important;
-  color: #e9d5ff !important;
+.chord-colors-select {
+  min-width: 190px;
+  max-width: 100%;
+  width: auto;
 }
 
 .mod-pathways-list {
@@ -3998,7 +4075,8 @@ body[data-ws-mode="arrange"] #studioDock {
     justify-content: flex-start;
   }
 
-  .chord-color-chip {
+  .chord-colors-select {
+    flex: 1 1 180px;
     font-size: 0.86rem !important;
     min-height: 36px;
   }
@@ -4759,6 +4837,183 @@ body.theme-light .drum-voice-count {
 /* ============================================================
    12. IMPRESIÓN / PDF LIMPIO
    ============================================================ */
+/* ============================================================
+   SCROLLBARS DISCRETOS ESTILO LIQUID GLASS
+   ============================================================ */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.roll-scroll::-webkit-scrollbar,
+.bass-roll-scroll::-webkit-scrollbar,
+.tension-scroll::-webkit-scrollbar,
+.piano-scroll::-webkit-scrollbar,
+.sheet-scroll::-webkit-scrollbar,
+.lab-bass-preview::-webkit-scrollbar,
+#studioDock *::-webkit-scrollbar,
+#studioDockTools *::-webkit-scrollbar,
+#studioDockLab *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+.roll-scroll::-webkit-scrollbar-track,
+.bass-roll-scroll::-webkit-scrollbar-track,
+.tension-scroll::-webkit-scrollbar-track,
+.piano-scroll::-webkit-scrollbar-track,
+.sheet-scroll::-webkit-scrollbar-track,
+.lab-bass-preview::-webkit-scrollbar-track,
+#studioDock *::-webkit-scrollbar-track,
+#studioDockTools *::-webkit-scrollbar-track,
+#studioDockLab *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+.roll-scroll::-webkit-scrollbar-corner,
+.bass-roll-scroll::-webkit-scrollbar-corner,
+.tension-scroll::-webkit-scrollbar-corner,
+.piano-scroll::-webkit-scrollbar-corner,
+.sheet-scroll::-webkit-scrollbar-corner,
+.lab-bass-preview::-webkit-scrollbar-corner,
+#studioDock *::-webkit-scrollbar-corner,
+#studioDockTools *::-webkit-scrollbar-corner,
+#studioDockLab *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button,
+.roll-scroll::-webkit-scrollbar-button,
+.bass-roll-scroll::-webkit-scrollbar-button,
+.tension-scroll::-webkit-scrollbar-button,
+.piano-scroll::-webkit-scrollbar-button,
+.sheet-scroll::-webkit-scrollbar-button,
+.lab-bass-preview::-webkit-scrollbar-button,
+#studioDock *::-webkit-scrollbar-button,
+#studioDockTools *::-webkit-scrollbar-button,
+#studioDockLab *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+.roll-scroll::-webkit-scrollbar-thumb,
+.bass-roll-scroll::-webkit-scrollbar-thumb,
+.tension-scroll::-webkit-scrollbar-thumb,
+.piano-scroll::-webkit-scrollbar-thumb,
+.sheet-scroll::-webkit-scrollbar-thumb,
+.lab-bass-preview::-webkit-scrollbar-thumb,
+#studioDock *::-webkit-scrollbar-thumb,
+#studioDockTools *::-webkit-scrollbar-thumb,
+#studioDockLab *::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+.roll-scroll:hover::-webkit-scrollbar-thumb,
+.bass-roll-scroll:hover::-webkit-scrollbar-thumb,
+.tension-scroll:hover::-webkit-scrollbar-thumb,
+.piano-scroll:hover::-webkit-scrollbar-thumb,
+.sheet-scroll:hover::-webkit-scrollbar-thumb,
+.lab-bass-preview:hover::-webkit-scrollbar-thumb,
+#studioDock *:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+.roll-scroll::-webkit-scrollbar-thumb:hover,
+.bass-roll-scroll::-webkit-scrollbar-thumb:hover,
+.tension-scroll::-webkit-scrollbar-thumb:hover,
+.piano-scroll::-webkit-scrollbar-thumb:hover,
+.sheet-scroll::-webkit-scrollbar-thumb:hover,
+.lab-bass-preview::-webkit-scrollbar-thumb:hover,
+#studioDock *::-webkit-scrollbar-thumb:hover,
+#studioDockTools *::-webkit-scrollbar-thumb:hover,
+#studioDockLab *::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.36);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active,
+.roll-scroll::-webkit-scrollbar-thumb:active,
+.bass-roll-scroll::-webkit-scrollbar-thumb:active,
+.tension-scroll::-webkit-scrollbar-thumb:active,
+.piano-scroll::-webkit-scrollbar-thumb:active,
+.sheet-scroll::-webkit-scrollbar-thumb:active,
+.lab-bass-preview::-webkit-scrollbar-thumb:active,
+#studioDock *::-webkit-scrollbar-thumb:active,
+#studioDockTools *::-webkit-scrollbar-thumb:active,
+#studioDockLab *::-webkit-scrollbar-thumb:active {
+  background: rgba(125, 211, 252, 0.38);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+body.theme-light::-webkit-scrollbar-thumb,
+body.theme-light .roll-scroll::-webkit-scrollbar-thumb,
+body.theme-light .bass-roll-scroll::-webkit-scrollbar-thumb,
+body.theme-light .tension-scroll::-webkit-scrollbar-thumb,
+body.theme-light .piano-scroll::-webkit-scrollbar-thumb,
+body.theme-light .sheet-scroll::-webkit-scrollbar-thumb,
+body.theme-light .lab-bass-preview::-webkit-scrollbar-thumb,
+body.theme-light #studioDock *::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.12);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+body.theme-light::-webkit-scrollbar-thumb:hover,
+body.theme-light .roll-scroll::-webkit-scrollbar-thumb:hover,
+body.theme-light .bass-roll-scroll::-webkit-scrollbar-thumb:hover,
+body.theme-light .tension-scroll::-webkit-scrollbar-thumb:hover,
+body.theme-light .piano-scroll::-webkit-scrollbar-thumb:hover,
+body.theme-light .sheet-scroll::-webkit-scrollbar-thumb:hover,
+body.theme-light .lab-bass-preview::-webkit-scrollbar-thumb:hover,
+body.theme-light #studioDock *::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.26);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+@supports (-moz-appearance: none) {
+  html,
+  body,
+  .roll-scroll,
+  .bass-roll-scroll,
+  .tension-scroll,
+  .piano-scroll,
+  .sheet-scroll,
+  .lab-bass-preview,
+  #studioDock *,
+  #studioDockTools *,
+  #studioDockLab * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.18) transparent;
+  }
+
+  body.theme-light,
+  body.theme-light .roll-scroll,
+  body.theme-light .bass-roll-scroll,
+  body.theme-light .tension-scroll,
+  body.theme-light .piano-scroll,
+  body.theme-light .sheet-scroll,
+  body.theme-light .lab-bass-preview,
+  body.theme-light #studioDock * {
+    scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
+  }
+}
+
 @media print {
 
   .header-utilities,
