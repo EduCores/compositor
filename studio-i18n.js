@@ -140,6 +140,7 @@
     "Duplicar": "Duplicate",
     "Eliminar": "Delete",
     "✓ Guardado": "✓ Saved",
+    "No guardado": "Not saved",
     "⏳ Samples HD": "⏳ HD Samples",
     "✓ Samples HD": "✓ HD Samples",
 

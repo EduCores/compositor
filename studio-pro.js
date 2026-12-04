@@ -7,34 +7,43 @@
 (function () {
   const THEME_KEY = "compositor_theme_v1";
   let autoSaveTimer = null;
+  let autoSaveToastEl = null;
+  let autoSaveToastTimer = null;
   let booted = false;
 
   // ============================================================
   // 1. AUTO-GUARDADO SILENCIOSO (debounce 1.2s)
+  //    El aviso aparece como toast flotante, sube y se desvanece
   // ============================================================
+  function showAutoSaveToast(ok) {
+    let el = autoSaveToastEl;
+    if (!el || !el.isConnected) {
+      el = document.createElement("div");
+      el.id = "autoSaveToast";
+      el.className = "autosave-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+      autoSaveToastEl = el;
+    }
+    el.classList.remove("is-visible", "is-error");
+    void el.offsetWidth; // reinicia la animación en cada guardado
+    el.innerHTML = `<span class="material-symbols-rounded ms-icon" aria-hidden="true">${ok ? "check_circle" : "error"}</span> ${ok ? "Guardado" : "No guardado"}`;
+    if (!ok) el.classList.add("is-error");
+    el.classList.add("is-visible");
+    clearTimeout(autoSaveToastTimer);
+    autoSaveToastTimer = setTimeout(() => el.classList.remove("is-visible"), 2400);
+  }
+
   function scheduleAutoSave() {
     if (!booted) return;
     clearTimeout(autoSaveTimer);
-    const pill = document.getElementById("autoSavePill");
-    if (pill) {
-      pill.classList.remove("is-saved", "is-unsaved");
-      pill.classList.add("is-saving");
-      pill.textContent = "⏳ Guardando...";
-    }
     autoSaveTimer = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeSong()));
-        if (pill) {
-          pill.classList.remove("is-saving", "is-unsaved");
-          pill.classList.add("is-saved");
-          pill.textContent = "✓ Guardado";
-        }
+        showAutoSaveToast(true);
       } catch (_) {
-        if (pill) {
-          pill.classList.remove("is-saving", "is-saved");
-          pill.classList.add("is-unsaved");
-          pill.textContent = "⚠ No guardado";
-        }
+        showAutoSaveToast(false);
       }
     }, 1200);
   }
