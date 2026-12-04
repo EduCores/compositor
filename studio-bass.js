@@ -171,10 +171,10 @@
       return `${getNoteLabel(mod12(n.midi))}${oct}`;
     });
     const modeTag = isCustom
-      ? `<span class="bass-mode-badge is-manual">Editado manual (${notes.length} notas)</span>`
+      ? ""
       : `<span class="bass-mode-badge">Auto (${sec.bassStyle || "style"})</span>`;
     const chordText = StudioTheory.formatFullChordParts(chord).fullText;
-    box.innerHTML = `<div class="bass-readout-top"><span>Línea de sección sobre <strong>${chordText}</strong>:</span> ${modeTag}</div><div class="bass-readout-notes">${shown.length ? shown.join("  →  ") + (notes.length > 14 ? "  …" : "") : "Sin notas en esta sección"}</div>`;
+    box.innerHTML = `<div class="bass-readout-top"><span>Línea de sección sobre <strong>${chordText}</strong>:</span>${modeTag ? ` ${modeTag}` : ""}</div><div class="bass-readout-notes">${shown.length ? shown.join("  →  ") + (notes.length > 14 ? "  …" : "") : "Sin notas en esta sección"}</div>`;
   }
 
   function bindBassRollDelegation(grid) {

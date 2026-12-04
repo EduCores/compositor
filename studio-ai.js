@@ -997,16 +997,18 @@
       autoResizePrompt();
     }
 
-    // Plantillas de prompt rápido
-    document.querySelectorAll("[data-ai-prompt]").forEach(chip => {
-      chip.addEventListener("click", () => {
-        if (promptTa) {
-          promptTa.value = chip.dataset.aiPrompt;
-          autoResizePrompt();
-          promptTa.focus();
-        }
+    // Plantillas de prompt rápido (combo box de inspiración)
+    const quickPromptSelect = document.getElementById("aiQuickPromptSelect");
+    if (quickPromptSelect && promptTa) {
+      quickPromptSelect.addEventListener("change", () => {
+        const preset = quickPromptSelect.value;
+        if (!preset) return;
+        promptTa.value = preset;
+        autoResizePrompt();
+        promptTa.focus();
+        quickPromptSelect.value = ""; // permite volver a elegir el mismo preset
       });
-    });
+    }
 
     // Cambio de proveedor
     document.getElementById("aiProviderSelect")?.addEventListener("change", (e) => {

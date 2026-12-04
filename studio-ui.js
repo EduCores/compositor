@@ -1279,6 +1279,11 @@
       activeVoicingIdx++;
       renderFretboard();
     });
+    document.getElementById("btnFretboardPlay")?.addEventListener("click", () => {
+      const chord = getCurrentReferenceChord();
+      if (!chord || typeof window.playChordSound !== "function") return;
+      window.playChordSound(chord.root, chord.quality, 1.05, chord.bass || null, chord.inversion || 0, 0);
+    });
 
     // Piano Roll melodía
     document.getElementById("melodyTimbreSelect")?.addEventListener("change", (e) => {

@@ -2381,9 +2381,9 @@
     document.getElementById("btnMicMelody")?.addEventListener("click", toggleMicPitchCapture);
     document.getElementById("btnReharmonize")?.addEventListener("click", renderReharmonizerOptions);
 
-    // Partitura SVG: Cambio de instrumento, Imprimir y Exportar MusicXML
+    // Partitura SVG: Cambio de instrumento, Guardar PDF / Imprimir y Exportar MusicXML
     document.getElementById("sheetPartSelect")?.addEventListener("change", renderSheetMusic);
-    document.getElementById("btnPrintSheet")?.addEventListener("click", () => {
+    const printSheet = () => {
       renderSheetMusic();
       document.body.classList.add("print-sheet");
       const cleanup = () => {
@@ -2392,7 +2392,10 @@
       };
       window.addEventListener("afterprint", cleanup);
       window.print();
-    });
+    };
+    document.getElementById("btnPrintSheet")?.addEventListener("click", printSheet);
+    // Guardar PDF vive ahora en la sección de partitura: usa el mismo flujo de impresión de la partitura
+    document.getElementById("btnPdf")?.addEventListener("click", printSheet);
     document.getElementById("btnExportMusicXml")?.addEventListener("click", exportMusicXML);
 
     // Exportar Stems WAV

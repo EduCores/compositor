@@ -1381,6 +1381,7 @@
         color: #000;
       }
     }
+
     /* Startup Splash Loader */
     #appSplashLoader {
       position: fixed;
@@ -1390,7 +1391,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 44%, rgba(56, 232, 255, 0.11) 0%, rgba(168, 85, 247, 0.08) 28%, #0f1524 72%, #0a0f1c 100%);
+      background: radial-gradient(circle at 50% 44%, rgba(56, 232, 255, 0.40) 0%, rgba(168, 85, 247, 0.33) 28%, #0f1524 72%, #0a0f1c 100%);
       transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.48s ease;
     }
 
@@ -1439,11 +1440,25 @@
       will-change: transform;
     }
 
-    .splash-logo .eq-b1 { animation: splashEqOuterA 1.55s ease-in-out 0.00s infinite; }
-    .splash-logo .eq-b2 { animation: splashEqMidA   1.55s ease-in-out 0.10s infinite; }
-    .splash-logo .eq-b3 { animation: splashEqCore   1.55s ease-in-out 0.05s infinite; }
-    .splash-logo .eq-b4 { animation: splashEqMidB   1.55s ease-in-out 0.15s infinite; }
-    .splash-logo .eq-b5 { animation: splashEqOuterB 1.55s ease-in-out 0.08s infinite; }
+    .splash-logo .eq-b1 {
+      animation: splashEqOuterA 1.55s ease-in-out 0.00s infinite;
+    }
+
+    .splash-logo .eq-b2 {
+      animation: splashEqMidA 1.55s ease-in-out 0.10s infinite;
+    }
+
+    .splash-logo .eq-b3 {
+      animation: splashEqCore 1.55s ease-in-out 0.05s infinite;
+    }
+
+    .splash-logo .eq-b4 {
+      animation: splashEqMidB 1.55s ease-in-out 0.15s infinite;
+    }
+
+    .splash-logo .eq-b5 {
+      animation: splashEqOuterB 1.55s ease-in-out 0.08s infinite;
+    }
 
     .splash-title {
       position: relative;
@@ -1459,56 +1474,145 @@
     }
 
     @keyframes splashLogoIn {
-      from { opacity: 0; transform: scale(0.88) translateY(8px); }
-      to   { opacity: 1; transform: scale(1) translateY(0); }
+      from {
+        opacity: 0;
+        transform: scale(0.88) translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
 
     @keyframes splashTitleIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     @keyframes splashHaloPulse {
-      0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.95); }
-      50%      { opacity: 1;    transform: translate(-50%, -50%) scale(1.08); }
+
+      0%,
+      100% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scale(0.95);
+      }
+
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.08);
+      }
     }
 
     @keyframes splashEqOuterA {
-      0%, 100% { transform: scaleY(1.00); }
-      25%      { transform: scaleY(2.15); }
-      55%      { transform: scaleY(0.72); }
-      80%      { transform: scaleY(1.65); }
+
+      0%,
+      100% {
+        transform: scaleY(1.00);
+      }
+
+      25% {
+        transform: scaleY(2.15);
+      }
+
+      55% {
+        transform: scaleY(0.72);
+      }
+
+      80% {
+        transform: scaleY(1.65);
+      }
     }
 
     @keyframes splashEqMidA {
-      0%, 100% { transform: scaleY(1.00); }
-      28%      { transform: scaleY(0.52); }
-      60%      { transform: scaleY(1.22); }
-      82%      { transform: scaleY(0.74); }
+
+      0%,
+      100% {
+        transform: scaleY(1.00);
+      }
+
+      28% {
+        transform: scaleY(0.52);
+      }
+
+      60% {
+        transform: scaleY(1.22);
+      }
+
+      82% {
+        transform: scaleY(0.74);
+      }
     }
 
     @keyframes splashEqCore {
-      0%, 100% { transform: scaleY(1.00); }
-      22%      { transform: scaleY(0.68); }
-      52%      { transform: scaleY(1.06); }
-      76%      { transform: scaleY(0.48); }
+
+      0%,
+      100% {
+        transform: scaleY(1.00);
+      }
+
+      22% {
+        transform: scaleY(0.68);
+      }
+
+      52% {
+        transform: scaleY(1.06);
+      }
+
+      76% {
+        transform: scaleY(0.48);
+      }
     }
 
     @keyframes splashEqMidB {
-      0%, 100% { transform: scaleY(1.00); }
-      32%      { transform: scaleY(1.20); }
-      62%      { transform: scaleY(0.55); }
-      85%      { transform: scaleY(1.12); }
+
+      0%,
+      100% {
+        transform: scaleY(1.00);
+      }
+
+      32% {
+        transform: scaleY(1.20);
+      }
+
+      62% {
+        transform: scaleY(0.55);
+      }
+
+      85% {
+        transform: scaleY(1.12);
+      }
     }
 
     @keyframes splashEqOuterB {
-      0%, 100% { transform: scaleY(1.00); }
-      20%      { transform: scaleY(1.75); }
-      50%      { transform: scaleY(0.75); }
-      75%      { transform: scaleY(2.10); }
+
+      0%,
+      100% {
+        transform: scaleY(1.00);
+      }
+
+      20% {
+        transform: scaleY(1.75);
+      }
+
+      50% {
+        transform: scaleY(0.75);
+      }
+
+      75% {
+        transform: scaleY(2.10);
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
+
       .splash-glow,
       .splash-logo,
       .splash-logo .eq-bar,
@@ -1523,14 +1627,15 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=129" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=131" />
 </head>
 
 <body>
   <div id="appSplashLoader" role="status" aria-live="polite" aria-label="Cargando Compositor">
     <div class="splash-brand">
       <div class="splash-glow" aria-hidden="true"></div>
-      <svg class="splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="92" height="92" aria-hidden="true">
+      <svg class="splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="92" height="92"
+        aria-hidden="true">
         <defs>
           <linearGradient id="splashLogoGrad" gradientUnits="userSpaceOnUse" x1="34" y1="60" x2="478" y2="452">
             <stop offset="0%" stop-color="#38e8ff" />
@@ -1779,24 +1884,27 @@
       </div>
       <div class="ai-public-body" id="aiStudioBody">
         <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
-          <button type="button" class="chip-btn"
-            data-ai-prompt="Compón una balada melancólica Neo-Soul en Re menor, 6/8, 76 BPM, con Intro suave sin batería, Verso, Pre-coro, Coro intenso con 2ª voz y Cierre. Incluye melodía cantable y letra en español.">✨
-            Neo-Soul 6/8</button>
-          <button type="button" class="chip-btn"
-            data-ai-prompt="Compón un Rock épico cinematográfico en Mi menor, 4/4, 124 BPM, con Intro atmosférica, Verso, Coro explosivo con intercambio modal (bVI-bVII-i), Puente dramático y Cierre. Incluye melodía principal.">🎸
-            Rock Épico</button>
-          <button type="button" class="chip-btn"
-            data-ai-prompt="Compón un tema Jazz moderno en Fa mayor, compás 5/4, 118 BPM, usando Walking Bass cromático, acordes maj9/m9/13, sustituciones tritonales y melodía sincopada con sonido Rhodes.">🎷
-            Jazz 5/4 Walking</button>
-          <button type="button" class="chip-btn"
-            data-ai-prompt="Compón un beat Lo-Fi Chill nocturno en Sol mayor con estética Lo-Fi Vinilo, 82 BPM, acordes maj7/m9, melodía relajada de piano eléctrico y estructura Intro, Verso, Coro y Outro.">🌙
-            Lo-Fi Vinilo</button>
-          <button type="button" class="chip-btn"
-            data-ai-prompt="Compón un Pop Latino bailable en La menor, 4/4, 108 BPM, con bajo reggae/sincopado, guitarra nylon, melodía pegadiza y letra alegre en español en formato ChordPro.">🌴
-            Pop Latino</button>
-          <button type="button" class="chip-btn"
-            data-ai-prompt="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">🪄
-            Elevar mi canción</button>
+          <select id="aiQuickPromptSelect" class="slash-select" aria-label="Prompts rápidos de inspiración">
+            <option value="" selected>✨ Inspiración rápida…</option>
+            <option
+              value="Compón una balada melancólica Neo-Soul en Re menor, 6/8, 76 BPM, con Intro suave sin batería, Verso, Pre-coro, Coro intenso con 2ª voz y Cierre. Incluye melodía cantable y letra en español.">
+              Neo-Soul 6/8</option>
+            <option
+              value="Compón un Rock épico cinematográfico en Mi menor, 4/4, 124 BPM, con Intro atmosférica, Verso, Coro explosivo con intercambio modal (bVI-bVII-i), Puente dramático y Cierre. Incluye melodía principal.">
+              Rock Épico</option>
+            <option
+              value="Compón un tema Jazz moderno en Fa mayor, compás 5/4, 118 BPM, usando Walking Bass cromático, acordes maj9/m9/13, sustituciones tritonales y melodía sincopada con sonido Rhodes.">
+              Jazz 5/4 Walking</option>
+            <option
+              value="Compón un beat Lo-Fi Chill nocturno en Sol mayor con estética Lo-Fi Vinilo, 82 BPM, acordes maj7/m9, melodía relajada de piano eléctrico y estructura Intro, Verso, Coro y Outro.">
+              Lo-Fi Vinilo</option>
+            <option
+              value="Compón un Pop Latino bailable en La menor, 4/4, 108 BPM, con bajo reggae/sincopado, guitarra nylon, melodía pegadiza y letra alegre en español en formato ChordPro.">
+              Pop Latino</option>
+            <option
+              value="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">
+              Elevar mi canción</option>
+          </select>
           <select id="aiActionSelect" class="slash-select" aria-label="Tipo de acción IA">
             <option value="compose" selected>Canción completa</option>
             <option value="refine">Re-armonizar canción</option>
@@ -1810,9 +1918,6 @@
             placeholder="Describe qué quieres componer, ej:&#10;Hazme una canción pop emotiva en Do mayor, 95 BPM, con Intro de piano solo, Verso suave, Pre-coro ascendente, Coro épico con melodía cantable y letra en español..."></textarea>
           <div class="ai-actions-col">
             <button type="button" class="primary ai-gen-btn" id="btnAiGenerate">✨ Generar con IA</button>
-            <button type="button" class="chip-btn" id="btnAiCopyPrompt"
-              title="Copia el prompt maestro completo para usarlo en ChatGPT, Gemini o Claude web sin API Key">📋 Copiar
-              Prompt (sin API)</button>
           </div>
         </div>
 
@@ -1829,11 +1934,15 @@
           <button type="button" class="chip-btn" id="btnLyriaSteer" style="display:none;"
             title="Envía al instante el prompt, tonalidad y BPM actuales mientras Lyria suena en vivo">🎛 Actualizar en
             vivo</button>
+          <button type="button" class="chip-btn" id="btnAiCopyPrompt"
+            title="Copia el prompt maestro completo para usarlo en ChatGPT, Gemini o Claude web sin API Key"><span
+              class="material-symbols-rounded ms-icon" aria-hidden="true">content_paste</span> Copiar Prompt (sin
+            API)</button>
         </div>
 
         <div class="ai-audio-result-wrap" id="aiAudioResultWrap" style="display:none;">
           <audio id="aiAudioPlayer" controls></audio>
-          <a id="aiAudioDownload" class="chip-btn" download="compositor-lyria.wav">⬇ Descargar WAV</a>
+          <a id="aiAudioDownload" class="chip-btn success" download="compositor-lyria.wav">⬇ Descargar WAV</a>
         </div>
 
         <div class="ai-status-banner" id="aiStatusBanner"></div>
@@ -1874,7 +1983,7 @@
               style="min-height:110px; font-family:ui-monospace,monospace; font-size:0.74rem; margin-top:8px;"
               placeholder='Pega aquí el JSON devuelto por Gemini / ChatGPT / Claude y pulsa "Aplicar JSON"...'></textarea>
             <div style="display:flex; justify-content:flex-end; margin-top:6px;">
-              <button type="button" class="chip-btn primary" id="btnAiApplyJson">📥 Aplicar JSON a la canción</button>
+              <button type="button" class="chip-btn success" id="btnAiApplyJson">📥 Aplicar JSON a la canción</button>
             </div>
           </details>
         </div>
@@ -1899,7 +2008,6 @@
         <option value="pad">Sonido: Pad Cálido (HD)</option>
         <option value="pluck">Sonido: Cuerda / Pluck Pro</option>
       </select>
-      <button id="btnPdf">Guardar PDF</button>
     </div>
 
     <!-- Panel Izquierdo: Círculo Grande + Ritmos Euclidianos -->
@@ -2190,7 +2298,7 @@
 
               <button type="button" class="seq-toolbar-btn" id="btnSeqSettings" aria-expanded="false">Ajustes</button>
 
-              <button type="button" class="seq-toolbar-action paste-chords-btn" id="btnOpenTextImport"
+              <button type="button" class="seq-toolbar-action paste-chords-btn success" id="btnOpenTextImport"
                 title="Importar canción o progresión pegando texto con estructura">📋 Importar</button>
               <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar
                 acordes</button>
@@ -2455,6 +2563,8 @@
                 <button type="button" class="chip-btn" id="btnInstUkulele">Ukelele</button>
                 <button type="button" class="chip-btn" id="btnNextVoicing" title="Siguiente digitación">Otra
                   pos.</button>
+                <button type="button" class="chip-btn" id="btnFretboardPlay" title="Escuchar el acorde del diagrama">▶
+                  Escuchar</button>
               </div>
             </div>
             <div class="fretboard-wrap">
@@ -2468,7 +2578,7 @@
         <div class="scale-tuner-grid">
           <div class="inst-box">
             <div class="inst-box-head">
-              <h3>Diapasón de Escala (12 trastes · clic para tocar)</h3>
+              <h3>Diapasón de Escala 6x12 </h3>
               <button type="button" class="info-icon-btn" title="Ámbar: tónica · Azul: acorde actual · Violeta: escala"
                 aria-label="Ámbar: tónica · Azul: acorde actual · Violeta: escala"><span
                   class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
@@ -2569,7 +2679,7 @@
 
           <div class="inst-box bass-neck-box">
             <div class="inst-box-head">
-              <h3>Diapasón de Bajo — 5 Cuerdas (12 trastes · clic para tocar)</h3>
+              <h3>Diapasón de Bajo — 5x12</h3>
               <button type="button" class="info-icon-btn"
                 title="5 cuerdas (G–D–A–E–B) · Ámbar: tónica · Azul: acorde actual · Violeta: escala"
                 aria-label="5 cuerdas (G–D–A–E–B) · Ámbar: tónica · Azul: acorde actual · Violeta: escala"><span
@@ -2652,8 +2762,11 @@
                 <option value="bass">Solo Bajo Eléctrico (Clave de Fa)</option>
                 <option value="drums">Solo Batería (Percusión)</option>
               </select>
-              <button type="button" class="chip-btn primary" id="btnExportMusicXml">⬇ Exportar MusicXML</button>
-              <button type="button" class="chip-btn success" id="btnPrintSheet">🖨 Imprimir Partitura PDF</button>
+              <button type="button" class="chip-btn success" id="btnExportMusicXml">⬇ Exportar MusicXML</button>
+              <button type="button" class="chip-btn success" id="btnPdf"><span class="material-symbols-rounded ms-icon"
+                  aria-hidden="true">picture_as_pdf</span> Guardar PDF</button>
+              <button type="button" class="chip-btn success" id="btnPrintSheet"><span
+                  class="material-symbols-rounded ms-icon" aria-hidden="true">print</span> Imprimir</button>
             </div>
           </div>
           <div class="sheet-scroll" id="sheetMusicHost"></div>
@@ -2713,10 +2826,10 @@
             <div class="inst-box-head">
               <h3>Biblioteca de Proyectos</h3>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="chip-btn" id="btnImportMidi">⬆ Importar .mid</button>
+                <button type="button" class="chip-btn success" id="btnImportMidi">⬆ Importar .mid</button>
                 <input type="file" id="importMidiInput" accept=".mid,.midi,audio/midi" style="display:none;" />
-                <button type="button" class="chip-btn" id="btnExportJson">⬇ Exportar .json</button>
-                <button type="button" class="chip-btn" id="btnImportJson">⬆ Importar .json</button>
+                <button type="button" class="chip-btn success" id="btnExportJson">⬇ Exportar .json</button>
+                <button type="button" class="chip-btn success" id="btnImportJson">⬆ Importar .json</button>
                 <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
               </div>
             </div>
@@ -2755,11 +2868,11 @@
             </label>
           </div>
           <div class="lab-btn-row" id="dawExportBar">
-            <button type="button" class="chip-btn primary" data-daw-track="all">⬇ MIDI Completo (4 pistas)</button>
-            <button type="button" class="chip-btn" data-daw-track="chords">🎹 Solo Acordes (.mid)</button>
-            <button type="button" class="chip-btn" data-daw-track="melody">🎼 Solo Melodía (.mid)</button>
-            <button type="button" class="chip-btn" data-daw-track="bass">🎸 Solo Bajo (.mid)</button>
-            <button type="button" class="chip-btn" data-daw-track="drums">🥁 Solo Batería GM (.mid)</button>
+            <button type="button" class="chip-btn success" data-daw-track="all">⬇ MIDI Completo (4 pistas)</button>
+            <button type="button" class="chip-btn success" data-daw-track="chords">🎹 Solo Acordes (.mid)</button>
+            <button type="button" class="chip-btn success" data-daw-track="melody">🎼 Solo Melodía (.mid)</button>
+            <button type="button" class="chip-btn success" data-daw-track="bass">🎸 Solo Bajo (.mid)</button>
+            <button type="button" class="chip-btn success" data-daw-track="drums">🥁 Solo Batería GM (.mid)</button>
           </div>
         </div>
       </div>
@@ -3086,7 +3199,8 @@
       <div class="ft-divider" aria-hidden="true"></div>
 
       <nav class="dropdown" id="fileDropdown">
-        <button type="button" id="fileDropdownBtn" aria-haspopup="menu" aria-expanded="false">Archivo</button>
+        <button type="button" class="chip-btn success" id="fileDropdownBtn" aria-haspopup="menu"
+          aria-expanded="false">Archivo</button>
         <ul class="dropdown-content" id="fileDropdownMenu" style="min-width: 195px; overflow: auto;" role="menu">
           <li role="menuitem" data-file-action="new">Nuevo</li>
           <li role="menuitem" data-file-action="save">Guardar</li>
@@ -3176,7 +3290,7 @@
         </label>
         <div style="display:flex; gap:8px;">
           <button type="button" class="chip-btn" data-close-modal="textImportModal">Cancelar</button>
-          <button type="button" class="primary" id="btnApplyTextImport">Importar progresión</button>
+          <button type="button" class="success" id="btnApplyTextImport">Importar progresión</button>
         </div>
       </div>
     </div>
@@ -6116,8 +6230,6 @@
       updateUI();
     });
 
-    document.getElementById("btnPdf").addEventListener("click", () => window.print());
-
     // Controles del Generador de Acordes
     document.getElementById("btnSeqPlay").addEventListener("click", togglePlay);
 
@@ -6442,18 +6554,18 @@
   </script>
   <script defer src="./studio-theory.js?v=37"></script>
   <script defer src="./studio-audio.js?v=37"></script>
-  <script defer src="./studio-ui.js?v=40"></script>
-  <script defer src="./studio-compose.js?v=47"></script>
+  <script defer src="./studio-ui.js?v=41"></script>
+  <script defer src="./studio-compose.js?v=48"></script>
   <script defer src="./studio-pro.js?v=43"></script>
   <script defer src="./studio-lab.js?v=54"></script>
-  <script defer src="./studio-bass.js?v=5"></script>
+  <script defer src="./studio-bass.js?v=6"></script>
   <script defer src="./studio-daw-bridge.js?v=32"></script>
   <script defer src="./studio-magenta.js?v=2"></script>
   <script defer src="./studio-lyria.js?v=1"></script>
-  <script defer src="./studio-ai.js?v=38"></script>
+  <script defer src="./studio-ai.js?v=39"></script>
   <script defer src="./studio-poly3d.js?v=45"></script>
   <script defer src="./studio-icons.js?v=37"></script>
-  <script defer src="./studio-i18n.js?v=43"></script>
+  <script defer src="./studio-i18n.js?v=44"></script>
 </body>
 
 </html>
