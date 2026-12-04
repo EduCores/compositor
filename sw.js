@@ -1,4 +1,4 @@
-const CACHE_NAME = "compositor-studio-v150";
+const CACHE_NAME = "compositor-studio-v151";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
