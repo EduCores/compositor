@@ -20,6 +20,7 @@
     // Header
     "Estudio Interactivo": "Interactive Studio",
     "Todo": "All",
+    "Partitura - Canción - Midi": "Score - Song - MIDI",
     "Crear": "Create",
     "Componer": "Compose",
     "Arreglo": "Arrange",

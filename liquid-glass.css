@@ -4059,7 +4059,7 @@ body[data-ws-mode="arrange"] #studioDock {
   .workspace-mode-bar {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-radius: 10px;
   }
 
