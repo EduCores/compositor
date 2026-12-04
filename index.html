@@ -7,7 +7,8 @@
   <meta name="theme-color" content="#141926" />
   <title>Compositor</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=46" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=47" />
+  <link rel="apple-touch-icon" href="./icon.svg?v=47" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet"
@@ -1380,11 +1381,195 @@
         color: #000;
       }
     }
+    /* Startup Splash Loader */
+    #appSplashLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 44%, rgba(56, 232, 255, 0.11) 0%, rgba(168, 85, 247, 0.08) 28%, #0f1524 72%, #0a0f1c 100%);
+      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.48s ease;
+    }
+
+    #appSplashLoader.is-hiding {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-brand {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .splash-glow {
+      position: absolute;
+      top: 38%;
+      left: 50%;
+      width: 220px;
+      height: 220px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 232, 255, 0.24) 0%, rgba(96, 165, 250, 0.14) 42%, rgba(168, 85, 247, 0.10) 64%, transparent 74%);
+      filter: blur(22px);
+      pointer-events: none;
+      animation: splashHaloPulse 2.4s ease-in-out infinite;
+    }
+
+    .splash-logo {
+      width: 92px;
+      height: 92px;
+      position: relative;
+      z-index: 1;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(56, 232, 255, 0.35)) drop-shadow(0 0 34px rgba(168, 85, 247, 0.22));
+      animation: splashLogoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-logo .eq-bar {
+      transform-box: fill-box;
+      transform-origin: center;
+      will-change: transform;
+    }
+
+    .splash-logo .eq-b1 { animation: splashEqOuterA 1.55s ease-in-out 0.00s infinite; }
+    .splash-logo .eq-b2 { animation: splashEqMidA   1.55s ease-in-out 0.10s infinite; }
+    .splash-logo .eq-b3 { animation: splashEqCore   1.55s ease-in-out 0.05s infinite; }
+    .splash-logo .eq-b4 { animation: splashEqMidB   1.55s ease-in-out 0.15s infinite; }
+    .splash-logo .eq-b5 { animation: splashEqOuterB 1.55s ease-in-out 0.08s infinite; }
+
+    .splash-title {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(1.75rem, 3.8vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #f8fafc 0%, #bae6fd 52%, #ddd6fe 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: splashTitleIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+    }
+
+    @keyframes splashLogoIn {
+      from { opacity: 0; transform: scale(0.88) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes splashTitleIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes splashHaloPulse {
+      0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.95); }
+      50%      { opacity: 1;    transform: translate(-50%, -50%) scale(1.08); }
+    }
+
+    @keyframes splashEqOuterA {
+      0%, 100% { transform: scaleY(1.00); }
+      25%      { transform: scaleY(2.15); }
+      55%      { transform: scaleY(0.72); }
+      80%      { transform: scaleY(1.65); }
+    }
+
+    @keyframes splashEqMidA {
+      0%, 100% { transform: scaleY(1.00); }
+      28%      { transform: scaleY(0.52); }
+      60%      { transform: scaleY(1.22); }
+      82%      { transform: scaleY(0.74); }
+    }
+
+    @keyframes splashEqCore {
+      0%, 100% { transform: scaleY(1.00); }
+      22%      { transform: scaleY(0.68); }
+      52%      { transform: scaleY(1.06); }
+      76%      { transform: scaleY(0.48); }
+    }
+
+    @keyframes splashEqMidB {
+      0%, 100% { transform: scaleY(1.00); }
+      32%      { transform: scaleY(1.20); }
+      62%      { transform: scaleY(0.55); }
+      85%      { transform: scaleY(1.12); }
+    }
+
+    @keyframes splashEqOuterB {
+      0%, 100% { transform: scaleY(1.00); }
+      20%      { transform: scaleY(1.75); }
+      50%      { transform: scaleY(0.75); }
+      75%      { transform: scaleY(2.10); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-glow,
+      .splash-logo,
+      .splash-logo .eq-bar,
+      .splash-title {
+        animation: none !important;
+      }
+    }
+
+    @media print {
+      #appSplashLoader {
+        display: none !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="./liquid-glass.css?v=128" />
 </head>
 
 <body>
+  <div id="appSplashLoader" role="status" aria-live="polite" aria-label="Cargando Compositor">
+    <div class="splash-brand">
+      <div class="splash-glow" aria-hidden="true"></div>
+      <svg class="splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="92" height="92" aria-hidden="true">
+        <defs>
+          <linearGradient id="splashLogoGrad" gradientUnits="userSpaceOnUse" x1="34" y1="60" x2="478" y2="452">
+            <stop offset="0%" stop-color="#38e8ff" />
+            <stop offset="50%" stop-color="#60a5fa" />
+            <stop offset="100%" stop-color="#a855f7" />
+          </linearGradient>
+        </defs>
+        <g fill="url(#splashLogoGrad)">
+          <rect class="eq-bar eq-b1" x="34" y="192" width="60" height="128" rx="6" />
+          <rect class="eq-bar eq-b2" x="130" y="108" width="60" height="296" rx="6" />
+          <rect class="eq-bar eq-b3" x="226" y="32" width="60" height="448" rx="6" />
+          <rect class="eq-bar eq-b4" x="322" y="108" width="60" height="296" rx="6" />
+          <rect class="eq-bar eq-b5" x="418" y="192" width="60" height="128" rx="6" />
+        </g>
+      </svg>
+      <div class="splash-title">Compositor</div>
+    </div>
+  </div>
+  <script>
+    (function initSplashLoader() {
+      const splash = document.getElementById("appSplashLoader");
+      if (!splash) return;
+      const startAt = Date.now();
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const minShowMs = reduced ? 160 : 950;
+      let hidden = false;
+      window.__hideAppSplash = function hideAppSplash() {
+        if (hidden) return;
+        hidden = true;
+        const wait = Math.max(0, minShowMs - (Date.now() - startAt));
+        setTimeout(() => {
+          splash.classList.add("is-hiding");
+          setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 520);
+        }, wait);
+      };
+      window.addEventListener("load", window.__hideAppSplash, { once: true });
+      setTimeout(window.__hideAppSplash, 2400);
+    })();
+  </script>
   <!-- Dynamic Ambient Background -->
   <div class="app-ambient-bg" id="appAmbientBg" aria-hidden="true">
     <div class="ambient-base"></div>
@@ -6238,6 +6423,7 @@
       try { if (window.StudioPoly3D) window.StudioPoly3D.initPoly3d(); } catch (e) { console.error("StudioPoly3D init:", e); }
       try { if (window.StudioIcons) window.StudioIcons.initIcons(); } catch (e) { console.error("StudioIcons init:", e); }
       try { if (window.StudioI18n) window.StudioI18n.initI18n(); } catch (e) { console.error("StudioI18n init:", e); }
+      if (typeof window.__hideAppSplash === "function") window.__hideAppSplash();
 
       const initSecondaryModules = () => {
         try { if (window.StudioPro) window.StudioPro.initPro(); } catch (e) { console.error("StudioPro init:", e); }

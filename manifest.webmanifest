@@ -4,12 +4,12 @@
   "description": "Círculo de Quintas interactivo, generador de acordes, piano/guitarra en vivo, melodía, letras ChordPro, Web MIDI y exportación MIDI/MP3.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#232734",
-  "theme_color": "#232734",
+  "background_color": "#0f1524",
+  "theme_color": "#141926",
   "lang": "es",
   "icons": [
     {
-      "src": "./icon.svg?v=46",
+      "src": "./icon.svg?v=47",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -1,4 +1,4 @@
-const CACHE_NAME = "compositor-studio-v151";
+const CACHE_NAME = "compositor-studio-v152";
 const SAMPLE_CACHE = "compositor-samples-v1";
 const ASSETS = [
   "./",
@@ -20,7 +20,7 @@ const ASSETS = [
   "./studio-icons.js?v=37",
   "./studio-i18n.js?v=43",
   "./manifest.webmanifest",
-  "./icon.svg?v=46",
+  "./icon.svg?v=47",
   "./icon.svg"
 ];
 
