@@ -316,7 +316,7 @@
     const beatSec = 60 / state.bpm;
     const elapsedBeats = Math.max(0, (ctx.currentTime - liveRecStartTime) / beatSec);
     const quantizedStep = Math.round(elapsedBeats * 2) % totalEighths;
-    const clampedMidi = Math.max(60, Math.min(79, midiNote));
+    const clampedMidi = Math.max(57, Math.min(81, midiNote));
     const drawLen = Math.min(state.melodyNoteLen || 2, totalEighths - quantizedStep);
 
     sec.melody = sec.melody.filter(n => n.step !== quantizedStep);
@@ -374,8 +374,8 @@
         if (scalePcs.includes(mod12(best - d))) { best -= d; break; }
       }
     }
-    while (best < 60) best += 12;
-    while (best > 79) best -= 12;
+    while (best < 57) best += 12;
+    while (best > 81) best -= 12;
     return best;
   }
 
@@ -511,91 +511,918 @@
   }
 
   // ============================================================
-  // 7. EDITOR DE PATRÓN DE BATERÍA DE 16 PASOS POR SECCIÓN
+  // 7. EDITOR DE BATERÍA (9 PIEZAS, ESTILOS Y VISOR/EDITOR 3D)
   // ============================================================
+  const DRUM_KIT_VOICES = [
+    { key: "crash",   label: "Crash",    hex: "#f472b6", rgb: [244, 114, 182], r: 0.98, y:  0.58, apexY:  0.40 },
+    { key: "ride",    label: "Ride",     hex: "#34d399", rgb: [52, 211, 153],  r: 0.90, y:  0.43, apexY:  0.26 },
+    { key: "openHat", label: "Open Hat", hex: "#2dd4bf", rgb: [45, 212, 191],  r: 0.83, y:  0.29, apexY:  0.12 },
+    { key: "hat",     label: "Hi-Hat",   hex: "#a78bfa", rgb: [167, 139, 250], r: 0.76, y:  0.14, apexY: -0.02 },
+    { key: "clap",    label: "Clap",     hex: "#fb7185", rgb: [251, 113, 133], r: 0.69, y:  0.00, apexY: -0.15 },
+    { key: "rim",     label: "Rimshot",  hex: "#fb923c", rgb: [251, 146, 60],  r: 0.62, y: -0.14, apexY: -0.29 },
+    { key: "tom",     label: "Tom",      hex: "#60a5fa", rgb: [96, 165, 250],  r: 0.55, y: -0.29, apexY: -0.44 },
+    { key: "snare",   label: "Caja",     hex: "#fbbf24", rgb: [251, 191, 36],  r: 0.48, y: -0.44, apexY: -0.58 },
+    { key: "kick",    label: "Bombo",    hex: "#38e8ff", rgb: [56, 232, 255],  r: 0.40, y: -0.59, apexY: -0.75 }
+  ];
+
+  const DRUM_STYLE_PRESETS = {
+    pop:       { label: "Pop Moderno",        kick: [0, 6, 8, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], openHat: [14], clap: [12], crash: [0] },
+    rock:      { label: "Rock Clásico",       kick: [0, 3, 8, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], openHat: [14], tom: [15], crash: [0] },
+    funk:      { label: "Funk Sincopado",     kick: [0, 3, 6, 10, 14], snare: [4, 7, 9, 12, 15], rim: [2, 11], clap: [4, 12], hat: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], openHat: [6, 14] },
+    reggaeton: { label: "Reggaetón / Dembow", kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], rim: [3, 11], clap: [6, 14], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+    trap:      { label: "Trap / Hip-Hop",     kick: [0, 6, 10, 13], snare: [8], clap: [8], rim: [3, 14], hat: [0, 2, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15], openHat: [12] },
+    house:     { label: "House / Club",       kick: [0, 4, 8, 12], clap: [4, 12], hat: [0, 4, 8, 12], openHat: [2, 6, 10, 14], ride: [2, 6, 10, 14] },
+    disco:     { label: "Disco / Nu-Disco",   kick: [0, 4, 8, 12], snare: [4, 12], clap: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], openHat: [2, 6, 10, 14] },
+    rnb:       { label: "R&B / Neo-Soul",     kick: [0, 7, 10], snare: [4, 12], rim: [2, 9, 15], hat: [0, 2, 4, 6, 8, 10, 12, 14], openHat: [14] },
+    jazz:      { label: "Jazz Swing",         kick: [0, 10], snare: [4, 12], rim: [7], ride: [0, 4, 7, 8, 12, 15], hat: [4, 12] },
+    bossa:     { label: "Bossa Nova",         kick: [0, 3, 8, 11], rim: [0, 3, 6, 10, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], ride: [0, 4, 8, 12] },
+    afrobeat:  { label: "Afrobeat / Cumbia",  kick: [0, 6, 8, 14], rim: [2, 5, 10, 13], snare: [4, 12], tom: [7, 15], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+    dnb:       { label: "Drum & Bass",        kick: [0, 10], snare: [4, 12], rim: [7, 14], hat: [0, 2, 4, 6, 8, 10, 12, 14], crash: [0] },
+    lofi:      { label: "Lo-Fi Chill",        kick: [0, 5, 10], snare: [4, 12], rim: [7, 15], clap: [12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+    metal:     { label: "Metal Doble Bombo",  kick: [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14], snare: [4, 12], tom: [13, 15], crash: [0, 8], ride: [0, 2, 4, 6, 8, 10, 12, 14] }
+  };
+
+  let drumViewMode = "3d";
+  let drumSelectedVoice = "kick";
+  let drumPreviewTimer = null;
+  let drumPreviewStep = -1;
+  let drum3dCanvas = null;
+  let drum3dCtx = null;
+  let drum3dRafId = null;
+  let drum3dInViewport = true;
+  let drum3dLastIdleTs = 0;
+  let drum3dRotX = 0.56;
+  let drum3dRotY = -0.34;
+  let drum3dVelX = 0;
+  let drum3dVelY = 0;
+  let drum3dDragging = false;
+  let drum3dMoved = false;
+  let drum3dDownX = 0;
+  let drum3dDownY = 0;
+  let drum3dLastX = 0;
+  let drum3dLastY = 0;
+  let drum3dHoverNode = null;
+  let drum3dHitNodes = [];
+  let drumVoiceRot = {};
+  let drum3dAutoSpin = true;
+
+  function computeDrumEuclidean(k, n, rot = 0) {
+    if (window.StudioLab && typeof window.StudioLab.euclideanRhythm === "function") {
+      return window.StudioLab.euclideanRhythm(k, n, rot);
+    }
+    if (k <= 0 || n <= 0) return [];
+    if (k >= n) return Array.from({ length: n }, (_, i) => i);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      if (Math.floor(((i + 1) * k) / n) > Math.floor((i * k) / n)) out.push(i);
+    }
+    const r = ((rot % n) + n) % n;
+    return out.map(s => (s + r) % n).sort((a, b) => a - b);
+  }
+
+  function syncRangeFaderPct(el) {
+    if (!el) return;
+    const min = parseFloat(el.min || "0");
+    const max = parseFloat(el.max || "16");
+    const val = parseFloat(el.value || "0");
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    el.style.setProperty("--fader-pct", `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
+  }
+
+  function syncDrum2dPadsOnly() {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    const grid = document.getElementById("drumGridHost");
+    if (!sec || !grid) return;
+    const cur = getEffectiveDrumsForSection(sec);
+    grid.querySelectorAll(".drum-pad").forEach(pad => {
+      const v = pad.dataset.voice;
+      const st = parseInt(pad.dataset.step, 10);
+      pad.classList.toggle("on", (cur[v] || []).includes(st));
+    });
+  }
+
+  function emptyDrumsMap() {
+    const map = {};
+    DRUM_KIT_VOICES.forEach(v => { map[v.key] = []; });
+    return map;
+  }
+
   function getEffectiveDrumsForSection(sec) {
-    if (sec.customDrums) return sec.customDrums;
+    const out = emptyDrumsMap();
+    if (sec.customDrums) {
+      DRUM_KIT_VOICES.forEach(v => {
+        out[v.key] = Array.isArray(sec.customDrums[v.key]) ? [...sec.customDrums[v.key]] : [];
+      });
+      return out;
+    }
     const patObj = STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"];
     const pat = StudioAudio.getMeterDrumPattern(state.timeSignature || "4/4", patObj);
+    DRUM_KIT_VOICES.forEach(v => {
+      out[v.key] = Array.isArray(pat[v.key]) ? [...pat[v.key]] : [];
+    });
+    return out;
+  }
+
+  function applyDrumStylePreset(styleKey) {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+    if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+    drumVoiceRot = {};
+    if (!styleKey || !DRUM_STYLE_PRESETS[styleKey]) {
+      sec.customDrums = null;
+      delete sec.drumStyleKey;
+      drumVoiceRot = {};
+      renderDrumEditor();
+      renderSheetMusic();
+      showToast("Batería sincronizada con el estilo de la canción");
+      return;
+    }
+    const preset = DRUM_STYLE_PRESETS[styleKey];
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
+    const steps = tsMeta.barSteps;
+    const next = emptyDrumsMap();
+    DRUM_KIT_VOICES.forEach(v => {
+      const srcArr = Array.isArray(preset[v.key]) ? preset[v.key] : [];
+      next[v.key] = srcArr.filter(s => s >= 0 && s < steps);
+    });
+    sec.customDrums = next;
+    sec.drumStyleKey = styleKey;
+    renderDrumEditor();
+    renderSheetMusic();
+    showToast(`🥁 Estilo de batería: ${preset.label}`);
+  }
+
+  function toggleDrumStepHit(voiceKey, stepIdx, playSound = true) {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+    if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+    if (!sec.customDrums) sec.customDrums = getEffectiveDrumsForSection(sec);
+    const arr = sec.customDrums[voiceKey] || (sec.customDrums[voiceKey] = []);
+    const idx = arr.indexOf(stepIdx);
+    let added = false;
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+    } else {
+      arr.push(stepIdx);
+      arr.sort((a, b) => a - b);
+      added = true;
+      if (playSound) {
+        const ctx = getAudioCtx();
+        const mixer = StudioAudio.getMixer(ctx, state.fx);
+        StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, voiceKey, ctx.currentTime, 0.88);
+      }
+    }
+    renderDrumEditor();
+    if (typeof scheduleSheetRefresh === "function") scheduleSheetRefresh();
+    return added;
+  }
+
+  function highlightDrumPreviewStep(stepIdx) {
+    drumPreviewStep = stepIdx;
+    const grid = document.getElementById("drumGridHost");
+    if (grid) {
+      grid.querySelectorAll(".drum-pad.is-playing").forEach(el => el.classList.remove("is-playing"));
+      if (stepIdx >= 0) {
+        grid.querySelectorAll(`.drum-pad[data-step="${stepIdx}"]`).forEach(el => el.classList.add("is-playing"));
+      }
+    }
+    if (drumViewMode === "2d") renderDrum2dRadial();
+  }
+
+  function syncDrumPreviewButtons(playing) {
+    ["btnDrumPreview", "btnDrum3dPreview"].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.classList.toggle("active", playing);
+        btn.textContent = playing ? "⏹ Detener" : "▶ Probar";
+      }
+    });
+  }
+
+  function stopDrumPreview() {
+    if (drumPreviewTimer) {
+      clearInterval(drumPreviewTimer);
+      drumPreviewTimer = null;
+    }
+    highlightDrumPreviewStep(-1);
+    syncDrumPreviewButtons(false);
+  }
+
+  function toggleDrumPreview() {
+    if (drumPreviewTimer) {
+      stopDrumPreview();
+      return;
+    }
+    ensureSelectionValid();
+    const ctx = getAudioCtx();
+    const mixer = StudioAudio.getMixer(ctx, state.fx);
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
+    const steps = tsMeta.barSteps;
+    const stepMs = (60 / Math.max(40, state.bpm || 100) / 4) * 1000;
+    let curStep = 0;
+
+    const triggerCur = () => {
+      const pane = document.getElementById("paneArrange");
+      const card = document.getElementById("drumSectionCard");
+      const paneVisible = !!(pane && pane.classList.contains("active"));
+      const cardVisible = !!(card && card.offsetParent !== null);
+      if (!paneVisible && !cardVisible) {
+        stopDrumPreview();
+        return;
+      }
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) { stopDrumPreview(); return; }
+      const pat = getEffectiveDrumsForSection(sec);
+      const now = ctx.currentTime + 0.01;
+      DRUM_KIT_VOICES.forEach(v => {
+        if ((pat[v.key] || []).includes(curStep)) {
+          const vel = v.key === "kick" ? 0.94 : (v.key === "snare" || v.key === "clap" ? 0.85 : 0.72);
+          StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, v.key, now, vel);
+        }
+      });
+      highlightDrumPreviewStep(curStep);
+      if (drumViewMode === "3d") startDrum3dLoop();
+      curStep = (curStep + 1) % steps;
+    };
+
+    syncDrumPreviewButtons(true);
+    triggerCur();
+    drumPreviewTimer = setInterval(triggerCur, stepMs);
+  }
+
+  function isDrum3dVisible() {
+    if (drumViewMode !== "3d" || !drum3dCanvas || !drum3dInViewport || document.hidden) return false;
+    if (drum3dCanvas.offsetParent === null) return false;
+    return true;
+  }
+
+  function stopDrum3dLoop() {
+    if (drum3dRafId) {
+      cancelAnimationFrame(drum3dRafId);
+      drum3dRafId = null;
+    }
+  }
+
+  function startDrum3dLoop() {
+    if (!drum3dRafId && isDrum3dVisible()) {
+      drum3dRafId = requestAnimationFrame(renderDrum3dFrame);
+    }
+  }
+
+  function projectDrum3dPt(pt, rx, ry, cx, cy, scale) {
+    const cy1 = Math.cos(ry), sy1 = Math.sin(ry);
+    const x1 = pt[0] * cy1 + pt[2] * sy1;
+    const z1 = -pt[0] * sy1 + pt[2] * cy1;
+    const cx1 = Math.cos(rx), sx1 = Math.sin(rx);
+    const y2 = pt[1] * cx1 - z1 * sx1;
+    const z2 = pt[1] * sx1 + z1 * cx1;
+    const persp = 3.2 / (3.2 - z2 * 0.65);
     return {
-      kick: [...(pat.kick || [])],
-      snare: [...(pat.snare || [])],
-      hat: [...(pat.hat || [])],
-      openHat: [...(pat.openHat || [])]
+      x: cx + x1 * scale * persp,
+      y: cy + y2 * scale * persp,
+      z: z2,
+      persp
     };
   }
 
-  function renderDrumEditor() {
-    const grid = document.getElementById("drumGridHost");
-    const lbl = document.getElementById("drumSectionLabel");
-    const chkFill = document.getElementById("chkSectionDrumFill");
-    if (!grid) return;
-
+  function renderDrum3dFrame(ts) {
+    drum3dRafId = null;
+    if (!isDrum3dVisible()) return;
     ensureSelectionValid();
     const sec = state.sections[state.selectedSectionIdx];
     if (!sec) return;
 
-    if (lbl) lbl.textContent = `${sec.title || ("Sección " + (state.selectedSectionIdx + 1))}${sec.customDrums ? " (Personalizada)" : ` (Estilo ${state.style})`}`;
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
+    const n = Math.max(1, tsMeta.barSteps);
+    const pulseStep = tsMeta.pulseStep || 4;
+    const pat = getEffectiveDrumsForSection(sec);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = Math.max(280, drum3dCanvas.clientWidth || 450);
+    const cssH = Math.max(280, drum3dCanvas.clientHeight || 450);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (drum3dCanvas.width !== targetW || drum3dCanvas.height !== targetH) {
+      drum3dCanvas.width = targetW;
+      drum3dCanvas.height = targetH;
+    }
+
+    const ctx = drum3dCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const cx = cssW * 0.5;
+    const cy = cssH * 0.51;
+    const scale = Math.min(cssW, cssH) * 0.48;
+
+    const activeAnimating = drum3dDragging || drum3dAutoSpin || drumPreviewStep >= 0 || Math.abs(drum3dVelX) > 0.0005 || Math.abs(drum3dVelY) > 0.0005;
+    if (!drum3dDragging) {
+      const idleSpin = drum3dAutoSpin ? (drumPreviewStep >= 0 ? 0.0032 : 0.0018) : 0;
+      drum3dRotY += drum3dVelY + idleSpin;
+      drum3dRotX = Math.max(-1.18, Math.min(1.18, drum3dRotX + drum3dVelX));
+      drum3dVelX *= 0.91;
+      drum3dVelY *= 0.91;
+    }
+
+    // Cursor vivo en 3D siguiendo exactamente la superficie cónica de los 9 anillos
+    if (drumPreviewStep >= 0) {
+      const pAng = ((drumPreviewStep % n) / n) * Math.PI * 2 - Math.PI / 2;
+      const cosA = Math.cos(pAng);
+      const sinA = Math.sin(pAng);
+      const apexPt = projectDrum3dPt([0, -0.75, 0], drum3dRotX, drum3dRotY, cx, cy, scale);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(apexPt.x, apexPt.y);
+      for (let i = DRUM_KIT_VOICES.length - 1; i >= 0; i--) {
+        const v = DRUM_KIT_VOICES[i];
+        const pt = projectDrum3dPt([v.r * cosA, v.y, v.r * sinA], drum3dRotX, drum3dRotY, cx, cy, scale);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = "rgba(56, 232, 255, 0.64)";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Ordenar capas por profundidad Z proyectada para translucidez cristalina
+    const tiers = DRUM_KIT_VOICES.map((voice, vIdx) => {
+      const pts = [];
+      for (let s = 0; s < n; s++) {
+        const ang = (s / n) * Math.PI * 2 - Math.PI / 2;
+        const p3 = [Math.cos(ang) * voice.r, voice.y, Math.sin(ang) * voice.r];
+        const pj = projectDrum3dPt(p3, drum3dRotX, drum3dRotY, cx, cy, scale);
+        pts.push(pj);
+      }
+      const center = projectDrum3dPt([0, voice.y, 0], drum3dRotX, drum3dRotY, cx, cy, scale);
+      const apex = projectDrum3dPt([0, voice.apexY, 0], drum3dRotX, drum3dRotY, cx, cy, scale);
+      return { voice, vIdx, pts, center, apex, depth: center.z };
+    });
+    tiers.sort((a, b) => a.depth - b.depth);
+
+    const nextHitNodes = [];
+
+    tiers.forEach(({ voice, pts, apex }) => {
+      const isSelected = drumSelectedVoice === voice.key;
+      const activeSet = new Set(pat[voice.key] || []);
+      const [rr, gg, bb] = voice.rgb;
+
+      // Disco translúcido cristalino con color marcado por pieza
+      ctx.beginPath();
+      pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${rr}, ${gg}, ${bb}, ${isSelected ? 0.24 : 0.10})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${isSelected ? 0.92 : 0.55})`;
+      ctx.lineWidth = isSelected ? 2.1 : 1.3;
+      ctx.stroke();
+
+      // Facetas y polígono luminoso entre golpes activos + aristas al ápice 3D
+      const activePts = pts.filter((_, idx) => activeSet.has(idx));
+      if (activePts.length >= 2) {
+        ctx.beginPath();
+        activePts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        if (activePts.length >= 3) ctx.closePath();
+        ctx.fillStyle = `rgba(${rr}, ${gg}, ${bb}, ${isSelected ? 0.38 : 0.24})`;
+        if (activePts.length >= 3) ctx.fill();
+        ctx.strokeStyle = voice.hex;
+        ctx.globalAlpha = isSelected ? 1.0 : 0.85;
+        ctx.lineWidth = isSelected ? 2.5 : 1.75;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      if (activePts.length >= 1) {
+        ctx.beginPath();
+        activePts.forEach(p => {
+          ctx.moveTo(apex.x, apex.y);
+          ctx.lineTo(p.x, p.y);
+        });
+        ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${isSelected ? 0.42 : 0.22})`;
+        ctx.lineWidth = isSelected ? 1.15 : 0.85;
+        ctx.stroke();
+      }
+
+      // Nodos clicables en cada paso con halo de color
+      pts.forEach((p, s) => {
+        const on = activeSet.has(s);
+        const isPlay = s === drumPreviewStep;
+        const isHover = !!(drum3dHoverNode && drum3dHoverNode.voiceKey === voice.key && drum3dHoverNode.step === s);
+        const isBeat = s % pulseStep === 0;
+        const baseR = on ? (isSelected ? 7.8 : 6.2) : (isSelected ? 4.2 : (isBeat ? 3.2 : 2.4));
+        const nodeR = baseR * (0.88 + (p.z + 1) * 0.12) + (isPlay ? 2.4 : (isHover ? 1.9 : 0));
+
+        if (on) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, nodeR * 1.85, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rr}, ${gg}, ${bb}, ${isPlay ? 0.46 : (isSelected ? 0.34 : 0.22)})`;
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
+        if (on) {
+          ctx.fillStyle = isPlay ? "#ffffff" : voice.hex;
+          ctx.fill();
+          ctx.strokeStyle = isHover || isPlay ? "#ffffff" : "rgba(255,255,255,0.82)";
+          ctx.lineWidth = isHover || isPlay ? 1.9 : 1.15;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = isHover ? `rgba(${rr}, ${gg}, ${bb}, 0.88)` : `rgba(226, 232, 240, ${isSelected ? 0.36 : (isBeat ? 0.22 : 0.12)})`;
+          ctx.fill();
+          if (isHover || isSelected) {
+            ctx.strokeStyle = isHover ? "#ffffff" : `rgba(${rr}, ${gg}, ${bb}, 0.72)`;
+            ctx.lineWidth = 1.0;
+            ctx.stroke();
+          }
+        }
+        nextHitNodes.push({ x: p.x, y: p.y, z: p.z, voiceKey: voice.key, voiceLabel: voice.label, step: s, on, r: Math.max(11, nodeR + 6) });
+      });
+    });
+
+    // Ordenar para hit-testing: frente primero (z más alto gana)
+    nextHitNodes.sort((a, b) => b.z - a.z);
+    drum3dHitNodes = nextHitNodes;
+
+    if (drum3dDragging || drumPreviewStep >= 0 || Math.abs(drum3dVelX) > 0.0005 || Math.abs(drum3dVelY) > 0.0005) {
+      drum3dRafId = requestAnimationFrame(renderDrum3dFrame);
+    } else if (drum3dAutoSpin) {
+      const now = ts || performance.now();
+      if (now - drum3dLastIdleTs >= 32) drum3dLastIdleTs = now;
+      setTimeout(() => {
+        if (isDrum3dVisible() && !drum3dRafId) drum3dRafId = requestAnimationFrame(renderDrum3dFrame);
+      }, 33);
+    }
+  }
+
+  function findDrum3dNodeAt(clientX, clientY) {
+    if (!drum3dCanvas || !drum3dHitNodes.length) return null;
+    const rect = drum3dCanvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let best = null;
+    let bestScore = Infinity;
+    for (let i = 0; i < drum3dHitNodes.length; i++) {
+      const nd = drum3dHitNodes[i];
+      const dx = nd.x - x;
+      const dy = nd.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= nd.r) {
+        const bias = nd.voiceKey === drumSelectedVoice ? -2.5 : 0;
+        const score = dist + bias - nd.z * 1.2;
+        if (score < bestScore) {
+          bestScore = score;
+          best = nd;
+        }
+      }
+    }
+    return best;
+  }
+
+  function updateDrum3dTooltip(node) {
+    const tip = document.getElementById("drum3dTooltip");
+    if (!tip || !drum3dCanvas) return;
+    if (!node) {
+      tip.classList.remove("visible");
+      return;
+    }
+    tip.textContent = `${node.voiceLabel} · Paso ${node.step + 1}${node.on ? " (Activo)" : ""}`;
+    tip.style.left = `${Math.round(node.x)}px`;
+    tip.style.top = `${Math.max(18, Math.round(node.y - 16))}px`;
+    tip.classList.add("visible");
+  }
+
+  function ensureDrum3dCanvas() {
+    if (drum3dCanvas) return;
+    const canvas = document.getElementById("drum3dCanvas");
+    if (!canvas) return;
+    drum3dCanvas = canvas;
+    drum3dCtx = canvas.getContext("2d");
+
+    canvas.addEventListener("pointerdown", (ev) => {
+      drum3dDragging = true;
+      drum3dMoved = false;
+      drum3dDownX = ev.clientX;
+      drum3dDownY = ev.clientY;
+      drum3dLastX = ev.clientX;
+      drum3dLastY = ev.clientY;
+      drum3dVelX = 0;
+      drum3dVelY = 0;
+      canvas.setPointerCapture?.(ev.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (ev) => {
+      if (drum3dDragging) {
+        const dx = ev.clientX - drum3dLastX;
+        const dy = ev.clientY - drum3dLastY;
+        if (Math.hypot(ev.clientX - drum3dDownX, ev.clientY - drum3dDownY) > 5) drum3dMoved = true;
+        drum3dLastX = ev.clientX;
+        drum3dLastY = ev.clientY;
+        drum3dVelY = dx * 0.011;
+        drum3dVelX = dy * 0.011;
+        drum3dRotY += drum3dVelY;
+        drum3dRotX = Math.max(-1.18, Math.min(1.18, drum3dRotX + drum3dVelX));
+        startDrum3dLoop();
+        return;
+      }
+      const hit = findDrum3dNodeAt(ev.clientX, ev.clientY);
+      drum3dHoverNode = hit;
+      canvas.style.cursor = hit ? "pointer" : "grab";
+      updateDrum3dTooltip(hit);
+    });
+
+    const onPointerUp = (ev) => {
+      const wasClick = drum3dDragging && !drum3dMoved;
+      drum3dDragging = false;
+      if (wasClick) {
+        const hit = findDrum3dNodeAt(ev.clientX, ev.clientY);
+        if (hit) {
+          drumSelectedVoice = hit.voiceKey;
+          toggleDrumStepHit(hit.voiceKey, hit.step, true);
+          drum3dHoverNode = findDrum3dNodeAt(ev.clientX, ev.clientY);
+          updateDrum3dTooltip(drum3dHoverNode);
+          startDrum3dLoop();
+        }
+      }
+    };
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", () => { drum3dDragging = false; });
+    canvas.addEventListener("pointerleave", () => {
+      drum3dHoverNode = null;
+      updateDrum3dTooltip(null);
+    });
+
+    if (typeof IntersectionObserver !== "undefined") {
+      const io = new IntersectionObserver((entries) => {
+        drum3dInViewport = entries.some(en => en.isIntersecting);
+        if (drum3dInViewport) startDrum3dLoop();
+        else stopDrum3dLoop();
+      }, { threshold: 0.05 });
+      io.observe(canvas);
+    }
+  }
+
+  function renderDrum3dSidebar() {
+    const list = document.getElementById("drum3dVoiceList");
+    const pill = document.getElementById("drum3dStepsPill");
+    if (!list) return;
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
+    const steps = Math.max(1, tsMeta.barSteps);
+    if (pill) pill.textContent = `n=${steps}`;
+    const cur = getEffectiveDrumsForSection(sec);
+
+    if (list.dataset.steps !== String(steps) || list.children.length !== DRUM_KIT_VOICES.length) {
+      const frag = document.createDocumentFragment();
+      DRUM_KIT_VOICES.forEach(v => {
+        const row = document.createElement("div");
+        row.className = "euc-row";
+        row.dataset.voice = v.key;
+
+        const tag = document.createElement("span");
+        tag.setAttribute("role", "button");
+        tag.setAttribute("tabindex", "0");
+        tag.className = `euc-tag drum-tag--${v.key}`;
+        tag.title = `Escuchar y resaltar ${v.label}`;
+        tag.textContent = v.label;
+        const selectVoice = () => {
+          drumSelectedVoice = v.key;
+          const ctx = getAudioCtx();
+          const mixer = StudioAudio.getMixer(ctx, state.fx);
+          StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, v.key, ctx.currentTime, 0.88);
+          updateDrum3dRowStates();
+          if (drumViewMode === "2d") renderDrum2dRadial();
+          else startDrum3dLoop();
+        };
+        tag.addEventListener("click", selectVoice);
+        tag.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectVoice(); }
+        });
+
+        const lblK = document.createElement("label");
+        lblK.append("k: ");
+        const rngK = document.createElement("input");
+        rngK.type = "range";
+        rngK.className = "drum-fader-k";
+        rngK.min = "0";
+        rngK.max = String(steps);
+        rngK.value = "0";
+        const valK = document.createElement("b");
+        valK.className = "drum-val-k";
+        valK.textContent = "0";
+        lblK.append(rngK, valK);
+
+        const lblR = document.createElement("label");
+        lblR.append("Rotar: ");
+        const rngR = document.createElement("input");
+        rngR.type = "range";
+        rngR.className = "drum-fader-r";
+        rngR.min = "0";
+        rngR.max = String(Math.max(0, steps - 1));
+        rngR.value = "0";
+        const valR = document.createElement("b");
+        valR.className = "drum-val-r";
+        valR.textContent = "0";
+        lblR.append(rngR, valR);
+
+        rngK.addEventListener("input", () => {
+          ensureSelectionValid();
+          const sCur = state.sections[state.selectedSectionIdx];
+          if (!sCur) return;
+          if (!sCur.customDrums) sCur.customDrums = getEffectiveDrumsForSection(sCur);
+          const kVal = parseInt(rngK.value, 10) || 0;
+          const rVal = drumVoiceRot[v.key] || 0;
+          sCur.customDrums[v.key] = computeDrumEuclidean(kVal, steps, rVal);
+          drumSelectedVoice = v.key;
+          valK.textContent = String(kVal);
+          syncRangeFaderPct(rngK);
+          updateDrum3dRowStates();
+          syncDrum2dPadsOnly();
+          if (drumViewMode === "2d") renderDrum2dRadial();
+          else startDrum3dLoop();
+        });
+        rngK.addEventListener("change", () => {
+          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+          if (typeof scheduleSheetRefresh === "function") scheduleSheetRefresh();
+        });
+
+        rngR.addEventListener("input", () => {
+          ensureSelectionValid();
+          const sCur = state.sections[state.selectedSectionIdx];
+          if (!sCur) return;
+          if (!sCur.customDrums) sCur.customDrums = getEffectiveDrumsForSection(sCur);
+          const newRot = parseInt(rngR.value, 10) || 0;
+          const prevRot = drumVoiceRot[v.key] || 0;
+          const delta = newRot - prevRot;
+          drumVoiceRot[v.key] = newRot;
+          if (delta !== 0) {
+            const arr = sCur.customDrums[v.key] || [];
+            sCur.customDrums[v.key] = [...new Set(arr.map(st => ((st + delta) % steps + steps) % steps))].sort((a, b) => a - b);
+          }
+          drumSelectedVoice = v.key;
+          valR.textContent = String(newRot);
+          syncRangeFaderPct(rngR);
+          updateDrum3dRowStates();
+          syncDrum2dPadsOnly();
+          if (drumViewMode === "2d") renderDrum2dRadial();
+          else startDrum3dLoop();
+        });
+        rngR.addEventListener("change", () => {
+          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+          if (typeof scheduleSheetRefresh === "function") scheduleSheetRefresh();
+        });
+
+        row.append(tag, lblK, lblR);
+        frag.appendChild(row);
+      });
+      list.innerHTML = "";
+      list.dataset.steps = String(steps);
+      list.appendChild(frag);
+    }
+
+    updateDrum3dRowStates(cur, steps);
+  }
+
+  function updateDrum3dRowStates(curMap = null, barSteps = null) {
+    const list = document.getElementById("drum3dVoiceList");
+    if (!list) return;
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+    const steps = barSteps || Math.max(1, StudioAudio.getTimeSigMeta(state.timeSignature || "4/4").barSteps);
+    const cur = curMap || getEffectiveDrumsForSection(sec);
+
+    list.querySelectorAll(".euc-row").forEach(row => {
+      const key = row.dataset.voice;
+      const count = (cur[key] || []).length;
+      const rot = Math.max(0, Math.min(steps - 1, drumVoiceRot[key] || 0));
+      const tag = row.querySelector(".euc-tag");
+      const rngK = row.querySelector(".drum-fader-k");
+      const valK = row.querySelector(".drum-val-k");
+      const rngR = row.querySelector(".drum-fader-r");
+      const valR = row.querySelector(".drum-val-r");
+      if (tag) tag.classList.toggle("active", drumSelectedVoice === key);
+      if (rngK && document.activeElement !== rngK) {
+        rngK.max = String(steps);
+        rngK.value = String(Math.min(steps, count));
+      }
+      if (valK) valK.textContent = String(Math.min(steps, count));
+      syncRangeFaderPct(rngK);
+      if (rngR && document.activeElement !== rngR) {
+        rngR.max = String(Math.max(0, steps - 1));
+        rngR.value = String(rot);
+      }
+      if (valR) valR.textContent = String(rot);
+      syncRangeFaderPct(rngR);
+    });
+  }
+
+  function renderDrum2dRadial() {
+    const host = document.getElementById("drum2dRadialHost");
+    if (!host || drumViewMode !== "2d") return;
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+    const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
+    const n = Math.max(1, tsMeta.barSteps);
+    const pulseStep = tsMeta.pulseStep || 4;
+    const pat = getEffectiveDrumsForSection(sec);
+
+    const cx = 180, cy = 180;
+    const isLight = document.body.classList.contains("theme-light");
+    const outerR = 158;
+    const voiceRings = DRUM_KIT_VOICES.map((v, idx) => ({
+      ...v,
+      rad: 38 + (DRUM_KIT_VOICES.length - 1 - idx) * 15
+    }));
+
+    let svg = `<svg class="drum-2d-radial-svg" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">`;
+
+    // Guías radiales de pasos y haz activo
+    for (let s = 0; s < n; s++) {
+      const ang = (s / n) * Math.PI * 2 - Math.PI / 2;
+      const x1 = cx + Math.cos(ang) * 28;
+      const y1 = cy + Math.sin(ang) * 28;
+      const x2 = cx + Math.cos(ang) * outerR;
+      const y2 = cy + Math.sin(ang) * outerR;
+      const isPulse = s % pulseStep === 0;
+      const isPlay = s === drumPreviewStep;
+      svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isPlay ? "rgba(255,255,255,0.72)" : (isPulse ? (isLight ? "rgba(15,23,42,0.20)" : "rgba(255,255,255,0.16)") : (isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)"))}" stroke-width="${isPlay ? 2.2 : (isPulse ? 1.15 : 0.75)}"/>`;
+    }
+
+    // Anillos concéntricos + polígonos de golpes + nodos clicables
+    voiceRings.forEach(v => {
+      const isSel = drumSelectedVoice === v.key;
+      const hits = pat[v.key] || [];
+      const activeSet = new Set(hits);
+      const [rr, gg, bb] = v.rgb;
+      svg += `<circle cx="${cx}" cy="${cy}" r="${v.rad}" fill="none" stroke="rgba(${rr},${gg},${bb},${isSel ? 0.52 : 0.20})" stroke-width="${isSel ? 1.5 : 0.9}"/>`;
+
+      if (hits.length >= 2) {
+        const pts = hits.map(st => {
+          const a = (st / n) * Math.PI * 2 - Math.PI / 2;
+          return `${(cx + Math.cos(a) * v.rad).toFixed(1)},${(cy + Math.sin(a) * v.rad).toFixed(1)}`;
+        }).join(" ");
+        svg += `<polygon points="${pts}" fill="rgba(${rr},${gg},${bb},${isSel ? 0.16 : 0.07})" stroke="${v.hex}" stroke-opacity="${isSel ? 0.86 : 0.45}" stroke-width="${isSel ? 1.6 : 1.0}" stroke-linejoin="round"/>`;
+      }
+
+      for (let s = 0; s < n; s++) {
+        const a = (s / n) * Math.PI * 2 - Math.PI / 2;
+        const nx = cx + Math.cos(a) * v.rad;
+        const ny = cy + Math.sin(a) * v.rad;
+        const on = activeSet.has(s);
+        const isPlay = s === drumPreviewStep;
+        const rNode = on ? (isSel ? 5.6 : 4.5) : (isSel ? 3.2 : 2.3);
+        const fill = on ? (isPlay ? "#ffffff" : v.hex) : (isLight ? "rgba(15,23,42,0.14)" : `rgba(226,232,240,${isSel ? 0.28 : 0.12})`);
+        const stroke = on ? (isPlay ? "#ffffff" : "rgba(255,255,255,0.68)") : (isSel ? v.hex : "none");
+        svg += `<circle class="drum-2d-node" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${(isPlay && on) ? rNode + 1.4 : rNode}" fill="${fill}" stroke="${stroke}" stroke-width="${on ? 1.0 : 0.7}" data-voice="${v.key}" data-label="${v.label}" data-step="${s}" data-on="${on ? "1" : "0"}" style="cursor:pointer;"><title>${v.label} · Paso ${s + 1}${on ? " (Activo)" : ""}</title></circle>`;
+      }
+    });
+
+    svg += `</svg>`;
+    host.innerHTML = svg;
+
+    if (host.dataset.delegated !== "1") {
+      host.dataset.delegated = "1";
+      host.addEventListener("click", (ev) => {
+        const nd = ev.target.closest?.(".drum-2d-node");
+        if (!nd) return;
+        const vKey = nd.dataset.voice;
+        const stepIdx = parseInt(nd.dataset.step, 10);
+        if (!vKey || Number.isNaN(stepIdx)) return;
+        drumSelectedVoice = vKey;
+        toggleDrumStepHit(vKey, stepIdx, true);
+      });
+    }
+  }
+
+  function setDrumViewMode(mode) {
+    drumViewMode = mode === "2d" ? "2d" : "3d";
+    const c3d = document.getElementById("drum3dCanvas");
+    const r2d = document.getElementById("drum2dRadialHost");
+    const bSpin = document.getElementById("btnDrum3dAutoSpin");
+    const bReset = document.getElementById("btnDrum3dResetView");
+    const bView = document.getElementById("btnDrum3dViewMode");
+    if (c3d) c3d.style.display = drumViewMode === "3d" ? "" : "none";
+    if (r2d) r2d.style.display = drumViewMode === "2d" ? "" : "none";
+    if (bSpin) bSpin.style.display = drumViewMode === "3d" ? "" : "none";
+    if (bReset) bReset.style.display = drumViewMode === "3d" ? "" : "none";
+    if (bView) bView.textContent = drumViewMode === "3d" ? "3D" : "2D";
+    updateDrum3dTooltip(null);
+    if (drumViewMode === "3d") {
+      ensureDrum3dCanvas();
+      renderDrum3dSidebar();
+      startDrum3dLoop();
+    } else {
+      stopDrum3dLoop();
+      renderDrum2dRadial();
+    }
+  }
+
+  function syncDrumMetaAnd3D() {
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
+
+    const styleLabel = sec.drumStyleKey && DRUM_STYLE_PRESETS[sec.drumStyleKey]
+      ? DRUM_STYLE_PRESETS[sec.drumStyleKey].label
+      : (sec.drumStyleKey === "euclidean" ? "Euclidiano" : (sec.customDrums ? "Personalizada" : `Estilo ${state.style}`));
+    const fullTitle = `${sec.title || ("Sección " + (state.selectedSectionIdx + 1))} (${styleLabel})`;
+
+    const lbl = document.getElementById("drumSectionLabel");
+    const lbl3d = document.getElementById("drum3dSectionLabel");
+    const chkFill = document.getElementById("chkSectionDrumFill");
+    const styleSel = document.getElementById("drumStyleSelect");
+    const styleSel2d = document.getElementById("drumStyleSelect2d");
+    const selVal = sec.drumStyleKey && DRUM_STYLE_PRESETS[sec.drumStyleKey] ? sec.drumStyleKey : "";
+
+    if (lbl) lbl.textContent = fullTitle;
+    if (lbl3d) lbl3d.textContent = fullTitle;
     if (chkFill) chkFill.checked = sec.drumFill !== false;
+    if (styleSel) styleSel.value = selVal;
+    if (styleSel2d) styleSel2d.value = selVal;
+
+    renderDrum3dSidebar();
+    if (drumViewMode === "2d") {
+      renderDrum2dRadial();
+    } else {
+      ensureDrum3dCanvas();
+      startDrum3dLoop();
+    }
+  }
+
+  function renderDrumEditor() {
+    syncDrumMetaAnd3D();
+    const grid = document.getElementById("drumGridHost");
+    if (!grid) return;
+
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec) return;
 
     const tsMeta = StudioAudio.getTimeSigMeta(state.timeSignature || "4/4");
     const steps = tsMeta.barSteps;
     const pulseStep = tsMeta.pulseStep;
     const cur = getEffectiveDrumsForSection(sec);
-    const rows = [
-      { key: "openHat", label: "Open Hat" },
-      { key: "hat",     label: "Hi-Hat" },
-      { key: "snare",   label: "Caja" },
-      { key: "kick",    label: "Bombo" }
-    ];
 
-    grid.innerHTML = "";
-    grid.style.gridTemplateColumns = `72px repeat(${steps}, minmax(22px, 1fr))`;
+    const frag = document.createDocumentFragment();
+    grid.style.gridTemplateColumns = `92px repeat(${steps}, minmax(22px, 1fr))`;
 
     // Cabecera de números de paso
     const corner = document.createElement("div");
     corner.className = "drum-lbl";
-    corner.textContent = "Paso";
-    grid.appendChild(corner);
+    corner.textContent = "Pieza";
+    frag.appendChild(corner);
     for (let s = 0; s < steps; s++) {
       const h = document.createElement("div");
       const isPulse = s % pulseStep === 0;
       h.className = "drum-step-hdr" + (isPulse ? " beat-one" : "");
       h.textContent = isPulse ? `${s / pulseStep + 1}` : "·";
-      grid.appendChild(h);
+      frag.appendChild(h);
     }
 
-    rows.forEach(r => {
-      const rl = document.createElement("div");
-      rl.className = "drum-lbl";
-      rl.textContent = r.label;
-      grid.appendChild(rl);
+    DRUM_KIT_VOICES.forEach(r => {
+      const rl = document.createElement("button");
+      rl.type = "button";
+      rl.className = `drum-lbl drum-lbl--${r.key}`;
+      rl.title = `Escuchar ${r.label}`;
+      rl.innerHTML = `<span class="drum-led-dot"></span><span>${r.label}</span>`;
+      rl.addEventListener("click", () => {
+        drumSelectedVoice = r.key;
+        const ctx = getAudioCtx();
+        const mixer = StudioAudio.getMixer(ctx, state.fx);
+        StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, r.key, ctx.currentTime, 0.9);
+        if (drumViewMode === "3d") renderDrum3dSidebar();
+      });
+      frag.appendChild(rl);
 
       for (let s = 0; s < steps; s++) {
         const pad = document.createElement("button");
         pad.type = "button";
         const active = (cur[r.key] || []).includes(s);
-        pad.className = "drum-pad" + (s % pulseStep === 0 ? " beat-start" : "") + (active ? " on" : "");
+        const beatGrpAlt = Math.floor(s / Math.max(1, pulseStep)) % 2 === 1;
+        pad.className = `drum-pad drum-pad--${r.key}`
+          + (s % pulseStep === 0 ? " beat-start" : "")
+          + (beatGrpAlt ? " beat-grp-alt" : "")
+          + (active ? " on" : "")
+          + (s === drumPreviewStep ? " is-playing" : "");
+        pad.dataset.voice = r.key;
+        pad.dataset.step = String(s);
         pad.setAttribute("aria-label", `${r.label} paso ${s + 1}`);
-        pad.addEventListener("click", () => {
-          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-          if (!sec.customDrums) sec.customDrums = getEffectiveDrumsForSection(sec);
-          const arr = sec.customDrums[r.key] || (sec.customDrums[r.key] = []);
-          const idx = arr.indexOf(s);
-          if (idx >= 0) {
-            arr.splice(idx, 1);
-          } else {
-            arr.push(s);
-            arr.sort((a, b) => a - b);
-            const ctx = getAudioCtx();
-            const mixer = StudioAudio.getMixer(ctx, state.fx);
-            StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, r.key, ctx.currentTime, 0.85);
-          }
-          renderDrumEditor();
-        });
-        grid.appendChild(pad);
+        pad.addEventListener("click", () => toggleDrumStepHit(r.key, s, true));
+        frag.appendChild(pad);
       }
     });
+
+    grid.innerHTML = "";
+    grid.appendChild(frag);
   }
 
   // ============================================================
@@ -796,32 +1623,46 @@
           .filter(n => n.step >= startEighth && n.step < endEighth)
           .sort((a, b) => a.step - b.step);
 
-        // Eventos rítmicos de bajo según estilo/compás/pedal/walking bass
+        // Eventos rítmicos de bajo según editor manual (customBass) o estilo/compás/pedal/walking bass
+        const start16 = m * barSteps;
+        const end16 = start16 + barSteps;
+        const hasCustomBass = Array.isArray(sec.customBass) && sec.customBass.length > 0;
         const nextChordInSec = sec.chords[(chordIdxForBar + 1) % sec.chords.length];
         const nextRoot = nextChordInSec ? nextChordInSec.root : (effectiveChord ? effectiveChord.root : 0);
-        const bassHitsRaw = StudioAudio.getSmartBassEvents(sec.bassStyle || "style", ts, effectiveChord, nextRoot, pat);
+        const bassHitsRaw = hasCustomBass ? [] : StudioAudio.getSmartBassEvents(sec.bassStyle || "style", ts, effectiveChord, nextRoot, pat);
         const hasFixedBass = !!(effectiveChord && typeof effectiveChord.bass === "number");
-        const bassNotes = (sec.mute && sec.mute.bass) ? [] : bassHitsRaw
-          .filter(([st]) => st < barSteps)
-          .map(([st, off, lenS]) => {
-            let bMidi = voiced.bassMidi + (hasFixedBass ? 0 : off);
-            while (bMidi > 55) bMidi -= 12;
-            while (bMidi < 36) bMidi += 12;
-            return { step16: st, len16: lenS || 4, midi: bMidi };
-          });
+        const bassNotes = (sec.mute && sec.mute.bass) ? [] : (
+          hasCustomBass
+            ? sec.customBass
+                .filter(n => n.step16 >= start16 && n.step16 < end16)
+                .map(n => ({ step16: n.step16 - start16, len16: n.len16 || 2, midi: n.midi }))
+            : bassHitsRaw
+                .filter(([st]) => st < barSteps)
+                .map(([st, off, lenS]) => {
+                  let bMidi = voiced.bassMidi + (hasFixedBass ? 0 : off);
+                  while (bMidi > 55) bMidi -= 12;
+                  while (bMidi < 36) bMidi += 12;
+                  return { step16: st, len16: lenS || 4, midi: bMidi };
+                })
+        );
 
         // Eventos de batería según patrón custom o compás/estilo
         const drumMuted = (sec.mute && sec.mute.drums) || (pat.noDrums && (sec.variation || 1) === 1 && !sec.customDrums);
         const drumHits = [];
         if (!drumMuted) {
           for (let st = 0; st < barSteps; st++) {
-            const at = { step16: st, kick: false, snare: false, hat: false, openHat: false, ride: false };
+            const at = { step16: st, kick: false, snare: false, clap: false, rim: false, tom: false, hat: false, openHat: false, ride: false, crash: false };
             if ((secDrums.kick || []).includes(st)) at.kick = true;
             if ((secDrums.snare || []).includes(st)) at.snare = true;
+            if ((secDrums.clap || []).includes(st)) at.clap = true;
+            if ((secDrums.rim || []).includes(st)) at.rim = true;
+            if ((secDrums.tom || []).includes(st)) at.tom = true;
             if ((secDrums.openHat || []).includes(st)) at.openHat = true;
             else if ((secDrums.hat || []).includes(st)) at.hat = true;
-            if ((pat.drums && pat.drums.ride || []).includes(st) && !sec.customDrums && (ts === "4/4" || ts === "2/2")) at.ride = true;
-            if (at.kick || at.snare || at.hat || at.openHat || at.ride) drumHits.push(at);
+            if ((secDrums.ride || []).includes(st)) at.ride = true;
+            else if ((pat.drums && pat.drums.ride || []).includes(st) && !sec.customDrums && (ts === "4/4" || ts === "2/2")) at.ride = true;
+            if ((secDrums.crash || []).includes(st)) at.crash = true;
+            if (at.kick || at.snare || at.clap || at.rim || at.tom || at.hat || at.openHat || at.ride || at.crash) drumHits.push(at);
           }
         }
 
@@ -868,9 +1709,16 @@
     return out;
   }
 
-  function renderSheetMusic() {
+  let sheetDirty = false;
+
+  function renderSheetMusic(force = false) {
     const host = document.getElementById("sheetMusicHost");
     if (!host) return;
+    if (!force && !isComposePaneActive("paneSheet")) {
+      sheetDirty = true;
+      return;
+    }
+    sheetDirty = false;
 
     const partMode = document.getElementById("sheetPartSelect")?.value || "all";
     const ts = state.timeSignature || "4/4";
@@ -1008,7 +1856,7 @@
                 }
                 // 2ª voz armónica si está activa
                 if (m.harmonyInterval) {
-                  const hm = StudioTheory.getHarmonyMidiNote(n.midi, m.harmonyInterval);
+                  const hm = StudioTheory.getHarmonyMidiNote(n.midi, m.harmonyInterval, m.chord);
                   if (hm) {
                     const hp = midiToTreblePos(hm);
                     const hy = yBottom - hp.step * (gap / 2);
@@ -1091,29 +1939,29 @@
             } else {
               m.drumHits.forEach(dh => {
                 const nx = bx + 13 + (dh.step16 / m.barSteps) * (barW - 22);
-                // Bombo (espacio 1, plica hacia abajo)
-                if (dh.kick) {
-                  const ky = yBottom - 1 * (gap / 2);
+                // Bombo / Tom (espacio inferior, plica hacia abajo)
+                if (dh.kick || dh.tom) {
+                  const ky = yBottom - (dh.kick ? 1 : 3) * (gap / 2);
                   svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ky.toFixed(1)}" rx="4.2" ry="3.1" fill="#0f172a"/>`;
                   svg += `<line x1="${(nx - 3.8).toFixed(1)}" y1="${ky.toFixed(1)}" x2="${(nx - 3.8).toFixed(1)}" y2="${(ky + 16).toFixed(1)}" stroke="#0f172a" stroke-width="1.15"/>`;
                 }
-                // Caja (espacio 3) + Hi-Hat / Open Hat / Ride (× arriba, plica hacia arriba)
+                // Caja / Clap / Rim + Hi-Hat / Open Hat / Ride / Crash (× arriba, plica hacia arriba)
                 let topY = null;
-                if (dh.snare) {
+                if (dh.snare || dh.clap || dh.rim) {
                   const sy = yBottom - 5 * (gap / 2);
                   topY = sy;
                   svg += `<ellipse cx="${nx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="4.2" ry="3.1" fill="#0f172a"/>`;
                 }
-                if (dh.hat || dh.openHat || dh.ride) {
-                  const hy = yBottom - (dh.ride ? 8 : 9) * (gap / 2);
+                if (dh.hat || dh.openHat || dh.ride || dh.crash) {
+                  const hy = yBottom - (dh.crash ? 10 : (dh.ride ? 8 : 9)) * (gap / 2);
                   topY = topY !== null ? Math.min(topY, hy) : hy;
                   svg += `<text x="${nx.toFixed(1)}" y="${(hy + 3.2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">×</text>`;
-                  if (dh.openHat) {
+                  if (dh.openHat || dh.crash) {
                     svg += `<circle cx="${nx.toFixed(1)}" cy="${(hy - 7).toFixed(1)}" r="2.6" fill="none" stroke="#0f172a" stroke-width="1.1"/>`;
                   }
                 }
                 if (topY !== null) {
-                  const bottomUp = dh.snare ? (yBottom - 5 * (gap / 2)) : topY;
+                  const bottomUp = (dh.snare || dh.clap || dh.rim) ? (yBottom - 5 * (gap / 2)) : topY;
                   svg += `<line x1="${(nx + 3.8).toFixed(1)}" y1="${bottomUp.toFixed(1)}" x2="${(nx + 3.8).toFixed(1)}" y2="${(topY - 15).toFixed(1)}" stroke="#0f172a" stroke-width="1.1"/>`;
                 }
               });
@@ -1229,7 +2077,7 @@
         if (dur16 > 0) {
           const noteMidis = [n.midi];
           if (m.harmonyInterval) {
-            const hm = StudioTheory.getHarmonyMidiNote(n.midi, m.harmonyInterval);
+            const hm = StudioTheory.getHarmonyMidiNote(n.midi, m.harmonyInterval, m.chord);
             if (hm) noteMidis.push(hm);
           }
           xml += pitchedXml(noteMidis, dur16);
@@ -1298,8 +2146,9 @@
         const [dVal, dType, dDot] = splitDiv4(dur)[0];
         const voices = [];
         if (dh.kick) voices.push(["F", 4, "normal"]);
-        if (dh.snare) voices.push(["C", 5, "normal"]);
-        if (dh.hat || dh.openHat || dh.ride) voices.push([dh.ride ? "F" : "G", 5, "x"]);
+        if (dh.tom) voices.push(["A", 4, "normal"]);
+        if (dh.snare || dh.clap || dh.rim) voices.push(["C", 5, "normal"]);
+        if (dh.hat || dh.openHat || dh.ride || dh.crash) voices.push([dh.ride ? "F" : "G", 5, "x"]);
         voices.forEach(([ds, doct, head], vi) => {
           xml += `<note>${vi > 0 ? "<chord/>" : ""}<unpitched><display-step>${ds}</display-step><display-octave>${doct}</display-octave></unpitched><duration>${dVal}</duration><type>${dType}</type>${dDot ? "<dot/>" : ""}${head === "x" ? "<notehead>x</notehead>" : ""}</note>`;
         });
@@ -1385,6 +2234,8 @@
   function renderAllCompose() {
     if (isComposePaneActive("paneArrange")) {
       renderDrumEditor();
+    } else {
+      syncDrumMetaAnd3D();
     }
     const labDet = document.getElementById("labCollapsible");
     if ((!labDet || labDet.open) && isComposePaneActive("paneLabHarmony")) {
@@ -1399,11 +2250,11 @@
     const pedalSel = document.getElementById("sectionPedalSelect");
     if (pedalSel && sec) {
       const curP = typeof sec.pedalTone === "number" ? String(sec.pedalTone) : "";
-      pedalSel.innerHTML = `<option value="">Pedal: OFF</option>`;
+      pedalSel.innerHTML = `<option value="">OFF</option>`;
       for (let r = 0; r < 12; r++) {
         const opt = document.createElement("option");
         opt.value = String(r);
-        opt.textContent = `Pedal: ${getNoteLabel(r)}`;
+        opt.textContent = getNoteLabel(r);
         if (curP === String(r)) opt.selected = true;
         pedalSel.appendChild(opt);
       }
@@ -1439,18 +2290,82 @@
       showToast(state.openVoicing ? "Open Voicing (Drop-2) activado" : "Voicing cerrado estándar");
     });
 
-    // Batería: Fill automático y restaurar preset
+    // Batería: Fill automático, Estilos, Preview, Cristal 3D y restaurar preset
+    const onDrumStyleChange = (e) => applyDrumStylePreset(e.target.value);
+    document.getElementById("drumStyleSelect")?.addEventListener("change", onDrumStyleChange);
+    document.getElementById("drumStyleSelect2d")?.addEventListener("change", onDrumStyleChange);
+    document.getElementById("btnDrumPreview")?.addEventListener("click", toggleDrumPreview);
+    document.getElementById("btnDrum3dPreview")?.addEventListener("click", toggleDrumPreview);
+    document.getElementById("btnJumpDrum3d")?.addEventListener("click", () => {
+      const card = document.getElementById("drumSectionCard");
+      if (card && card.offsetParent === null && typeof setWorkspaceMode === "function") {
+        setWorkspaceMode("all");
+      }
+      requestAnimationFrame(() => {
+        document.getElementById("drumSectionCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        startDrum3dLoop();
+      });
+    });
+    document.getElementById("btnDrum3dClearVoice")?.addEventListener("click", () => {
+      ensureSelectionValid();
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) return;
+      if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+      if (!sec.customDrums) sec.customDrums = getEffectiveDrumsForSection(sec);
+      sec.customDrums[drumSelectedVoice] = [];
+      drumVoiceRot[drumSelectedVoice] = 0;
+      renderDrumEditor();
+      renderSheetMusic();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopDrumPreview();
+        stopDrum3dLoop();
+      } else {
+        startDrum3dLoop();
+      }
+    });
     document.getElementById("chkSectionDrumFill")?.addEventListener("change", (e) => {
       const sec = state.sections[state.selectedSectionIdx];
       if (sec) sec.drumFill = e.target.checked;
     });
-    document.getElementById("btnResetDrums")?.addEventListener("click", () => {
+    const resetDrumsAction = () => {
       const sec = state.sections[state.selectedSectionIdx];
       if (!sec) return;
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
       sec.customDrums = null;
+      delete sec.drumStyleKey;
+      drumVoiceRot = {};
       renderDrumEditor();
+      renderSheetMusic();
       showToast("Batería restaurada al patrón del estilo");
+    };
+    document.getElementById("btnResetDrums")?.addEventListener("click", resetDrumsAction);
+    document.getElementById("btnDrum3dReset")?.addEventListener("click", resetDrumsAction);
+    document.getElementById("btnDrum3dAutoSpin")?.addEventListener("click", (e) => {
+      drum3dAutoSpin = !drum3dAutoSpin;
+      e.currentTarget.classList.toggle("active", drum3dAutoSpin);
+      if (drum3dAutoSpin) startDrum3dLoop();
+    });
+    document.getElementById("btnDrum3dResetView")?.addEventListener("click", () => {
+      drum3dRotX = 0.56;
+      drum3dRotY = -0.34;
+      drum3dVelX = 0;
+      drum3dVelY = 0;
+      startDrum3dLoop();
+    });
+    document.getElementById("btnDrum3dViewMode")?.addEventListener("click", () => {
+      setDrumViewMode(drumViewMode === "3d" ? "2d" : "3d");
+    });
+    document.getElementById("btnDrum3dApply")?.addEventListener("click", () => {
+      ensureSelectionValid();
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) return;
+      if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+      sec.customDrums = getEffectiveDrumsForSection(sec);
+      renderDrumEditor();
+      renderSheetMusic();
+      showToast(`🥁 Patrón aplicado a Batería (${sec.title || ("Sección " + (state.selectedSectionIdx + 1))})`);
     });
 
     // Piano Roll: 2ª Voz, Grabación en vivo, Micrófono y Reharmonizer
@@ -1483,7 +2398,15 @@
     // Exportar Stems WAV
     document.getElementById("btnExportStems")?.addEventListener("click", exportStemsWAV);
 
+    // Asegurar partitura actualizada antes de imprimir aunque la pestaña estuviera oculta
+    window.addEventListener("beforeprint", () => { if (sheetDirty) renderSheetMusic(true); });
+
     renderAllCompose();
+    requestAnimationFrame(() => {
+      ensureDrum3dCanvas();
+      renderDrum3dSidebar();
+      startDrum3dLoop();
+    });
   }
 
   window.StudioCompose = {
@@ -1498,6 +2421,9 @@
     toggleMicPitchCapture,
     renderReharmonizerOptions,
     renderDrumEditor,
+    startDrum3dLoop,
+    setDrumViewMode,
+    stopDrumPreview,
     renderLyricsMetrics,
     renderSheetMusic,
     exportMusicXML,

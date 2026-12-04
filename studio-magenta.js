@@ -116,7 +116,7 @@
         if (raw > 0) {
           const isStrong = ((cursor + localPos) % 4 === 0);
           const targetPool = [];
-          for (let m = 60; m <= 79; m++) {
+          for (let m = 57; m <= 81; m++) {
             const pc = mod12(m);
             if (isStrong ? chordPcs.includes(pc) : (chordPcs.includes(pc) || scaleSet.has(pc))) {
               targetPool.push(m);
@@ -138,7 +138,11 @@
     });
 
     return window.StudioTheory && StudioTheory.refineMelodyMusically
-      ? StudioTheory.refineMelodyMusically(notes, chords, scalePcs)
+      ? StudioTheory.refineMelodyMusically(notes, chords, scalePcs, {
+          timeSignature: (typeof state !== "undefined" && state.timeSignature) || "4/4",
+          mode: (typeof state !== "undefined" && state.mode) || "major",
+          sectionTitle: sec && sec.title
+        })
       : notes;
   }
 
@@ -228,7 +232,11 @@
       });
 
       generatedNotes = (window.StudioTheory && StudioTheory.refineMelodyMusically)
-        ? StudioTheory.refineMelodyMusically(rawNotes, sec.chords, scalePcs)
+        ? StudioTheory.refineMelodyMusically(rawNotes, sec.chords, scalePcs, {
+            timeSignature: (typeof state !== "undefined" && state.timeSignature) || "4/4",
+            mode: (typeof state !== "undefined" && state.mode) || "major",
+            sectionTitle: sec && sec.title
+          })
         : rawNotes;
 
       if (generatedNotes.length < 3) {

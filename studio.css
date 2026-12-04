@@ -1326,8 +1326,8 @@ body.theme-light .seq-toast {
 /* Secuenciador Euclidiano */
 .euc-layout {
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 14px;
   align-items: center;
 }
 
@@ -1340,8 +1340,8 @@ body.theme-light .seq-toast {
 
 .euc-wheel-host svg {
   display: block;
-  width: 168px;
-  height: 168px;
+  width: 204px;
+  height: 204px;
 }
 
 .euc-controls {
@@ -1856,8 +1856,6 @@ body {
   z-index: 95;
   width: min(1080px, calc(100vw - 20px));
   background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 16px;
   box-shadow: 0 14px 38px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.12);
@@ -2133,7 +2131,8 @@ body.theme-light .ai-public-card {
   }
 }
 
-.ai-cfg-grid label {
+.ai-cfg-grid label,
+.ai-cfg-grid .ai-cfg-field {
   display: flex;
   flex-direction: column;
   gap: 4px;

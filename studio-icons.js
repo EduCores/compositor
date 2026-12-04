@@ -107,6 +107,18 @@
   const STRIP_OPTION_RE = new RegExp(`(?:${ESCAPED.join("|")})\\s*`, "g");
 
   const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE", "PRE", "SVG", "NOSCRIPT"]);
+  const SKIP_CONTAINER_SEL = "#melodyRollGrid, #bassRollGrid, #circleSvg, #sheetMusicHost, #scaleNeckHost, #bassNeckHost, #pianoKeys, #fretboardHost, #drumGridHost, #tensionCurveHost, #labTensionCurveHost, #eucWheelHost, #appAmbientBg";
+
+  function shouldSkipMutationNode(node) {
+    if (!node) return true;
+    if (typeof SVGElement !== "undefined" && node instanceof SVGElement) return true;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el) return true;
+    if (el.classList && (el.classList.contains("roll-cell") || el.classList.contains("drum-pad") || el.classList.contains("piano-key") || el.classList.contains("roll-marquee-box"))) {
+      return true;
+    }
+    return !!(el.closest && el.closest(SKIP_CONTAINER_SEL));
+  }
 
   let applying = false;
   let observer = null;
@@ -219,11 +231,13 @@
       if (applying) return;
       for (let i = 0; i < records.length; i++) {
         const r = records[i];
+        if (shouldSkipMutationNode(r.target)) continue;
         if (r.type === "characterData" && r.target) {
           pendingNodes.add(r.target);
         } else if (r.addedNodes && r.addedNodes.length) {
           for (let j = 0; j < r.addedNodes.length; j++) {
             const node = r.addedNodes[j];
+            if (shouldSkipMutationNode(node)) continue;
             if (node.nodeType === 1 && !SKIP_TAGS.has(node.tagName) && !node.classList.contains("material-symbols-rounded")) {
               pendingNodes.add(node);
             } else if (node.nodeType === 3) {
@@ -323,9 +337,35 @@
     playMode(0);
   }
 
+  // Sincronizar posición visual del riel oscuro/plateado en todos los faders (Ajustes, Euclidiano, Overdub)
+  function initFaderSliders() {
+    const syncRange = (el) => {
+      const min = Number(el.min) || 0;
+      const max = Number(el.max) || 100;
+      const val = Number(el.value);
+      const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 50;
+      el.style.setProperty("--fader-pct", `${pct.toFixed(1)}%`);
+    };
+    const syncAll = () => {
+      document.querySelectorAll('input[type="range"]').forEach((el) => {
+        syncRange(el);
+        if (el.dataset.faderBound !== "1") {
+          el.dataset.faderBound = "1";
+          el.addEventListener("input", () => syncRange(el));
+          el.addEventListener("change", () => syncRange(el));
+        }
+      });
+    };
+    syncAll();
+    document.querySelectorAll("[data-euc-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => requestAnimationFrame(syncAll));
+    });
+  }
+
   function initIcons() {
     enhanceUtilityButtons();
     initLogoEqualizer();
+    initFaderSliders();
     iconizeSubtree(document.body);
     startObserver();
   }

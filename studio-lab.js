@@ -323,6 +323,17 @@
           : { root: ivTarget, quality: "min", duration: 2, inversion: 0, bass: null },
         { root: vTarget, quality: "7", duration: 2, inversion: 0, bass: null }
       ];
+    } else if (strat === "mediant" || strat === "modal" || strat === "neoriemann") {
+      const paths = (window.StudioTheory && StudioTheory.getModulationPathways)
+        ? StudioTheory.getModulationPathways(srcTonic, !!state.isMinorCenter, targetRoot, !!state.isMinorCenter)
+        : [];
+      const found = paths.find(p => p.id === strat);
+      bridgeChords = found
+        ? found.chords.slice(0, 2).map(c => ({ ...c }))
+        : [
+            { root: mod12(targetRoot + 8), quality: "maj7", duration: 2, inversion: 0, bass: null },
+            { root: vTarget, quality: "7", duration: 2, inversion: 0, bass: null }
+          ];
     } else {
       bridgeChords = [
         { root: vTarget, quality: "sus4", duration: 2, inversion: 0, bass: null },
@@ -333,6 +344,7 @@
     const bridgeSec = {
       id: `sec-${nextSectionUid++}`,
       title: `Puente → ${getNoteLabel(targetRoot)}`,
+      tonicRoot: targetRoot,
       repeat: 1,
       variation: sec.variation || 1,
       dynamics: "f",
@@ -354,6 +366,7 @@
       const modChorus = {
         id: `sec-${nextSectionUid++}`,
         title: `${sec.title || "Estribillo"} (${getNoteLabel(targetRoot)})`,
+        tonicRoot: targetRoot,
         repeat: sec.repeat || 1,
         variation: Math.min(4, (sec.variation || 1) + 1),
         dynamics: "ff",
@@ -508,12 +521,409 @@
   let eucPreviewTimer = null;
   let eucPreviewStep = 0;
   let eucPreviewActive = false;
+  let eucMode = "3d"; // "3d" (Cristal 3D estilo Octaedro) | "2d"
+  let eucActiveStep = -1;
+  let eucPatCache = null;
+  let eucCanvas = null;
+  let eucCtx = null;
+  let eucRafId = null;
+  let eucInViewport = true;
+  let eucRotX = 0.56;
+  let eucRotY = -0.45;
+  let eucVelX = 0;
+  let eucVelY = 0;
+  let eucDragging = false;
+  let eucLastX = 0;
+  let eucLastY = 0;
+  let eucAutoSpin = true;
+
+  const EUC_RINGS_STYLE = [
+    { key: "hat",   r: 0.90, y:  0.28, apexY:  0.04, rgb: [109, 40, 217], stroke: "#c4b5fd", glow: "rgba(167, 139, 250, 0.70)", hex: "#a78bfa" },
+    { key: "snare", r: 0.68, y:  0.00, apexY: -0.22, rgb: [180, 83, 9],   stroke: "#fbbf24", glow: "rgba(251, 191, 36, 0.68)",  hex: "#f59e0b" },
+    { key: "kick",  r: 0.46, y: -0.28, apexY: -0.58, rgb: [2, 132, 199],  stroke: "#38e8ff", glow: "rgba(56, 232, 255, 0.72)",  hex: "#38bdf8" }
+  ];
+
+  function isEuc3dVisible() {
+    if (eucMode !== "3d" || !eucCanvas || !eucInViewport || document.hidden) return false;
+    if (eucCanvas.offsetParent === null) return false;
+    return true;
+  }
+
+  function stopEuc3dLoop() {
+    if (eucRafId) {
+      cancelAnimationFrame(eucRafId);
+      eucRafId = null;
+    }
+  }
+
+  function startEuc3dLoop() {
+    if (!eucRafId && isEuc3dVisible()) {
+      eucRafId = requestAnimationFrame(renderEuc3dFrame);
+    }
+  }
+
+  function projectEucPt(pt, rx, ry, cx, cy, scale) {
+    const cy1 = Math.cos(ry), sy1 = Math.sin(ry);
+    const x1 = pt[0] * cy1 + pt[2] * sy1;
+    const z1 = -pt[0] * sy1 + pt[2] * cy1;
+    const cx1 = Math.cos(rx), sx1 = Math.sin(rx);
+    const y2 = pt[1] * cx1 - z1 * sx1;
+    const z2 = pt[1] * sx1 + z1 * cx1;
+    const persp = 3.2 / (3.2 - z2 * 0.65);
+    return {
+      x: cx + x1 * scale * persp,
+      y: cy + y2 * scale * persp,
+      z: z2,
+      wx: x1,
+      wy: y2,
+      wz: z2
+    };
+  }
+
+  function renderEuc3dFrame() {
+    eucRafId = null;
+    if (!isEuc3dVisible()) return;
+    const pat = eucPatCache || getEuclideanPatterns();
+    const n = Math.max(1, pat.n);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = Math.max(260, eucCanvas.clientWidth || 390);
+    const cssH = Math.max(260, eucCanvas.clientHeight || 390);
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (eucCanvas.width !== targetW || eucCanvas.height !== targetH) {
+      eucCanvas.width = targetW;
+      eucCanvas.height = targetH;
+    }
+    const ctx = eucCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!eucDragging) {
+      const idleSpin = (eucAutoSpin && !reduceMotion) ? 0.0028 : 0;
+      eucRotY += eucVelY + idleSpin;
+      eucRotX = Math.max(-1.25, Math.min(1.25, eucRotX + eucVelX));
+      eucVelX *= 0.92;
+      eucVelY *= 0.92;
+    }
+
+    const cx = cssW * 0.5;
+    const cy = cssH * 0.53;
+    const scale = Math.min(cssW, cssH) * 0.40;
+    const lx = -0.35, ly = -0.65, lz = 0.67;
+
+    // 1) Anillos orbitales base (guías sutiles)
+    EUC_RINGS_STYLE.forEach(ring => {
+      ctx.save();
+      ctx.beginPath();
+      const segs = Math.max(24, n * 2);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2 - Math.PI / 2;
+        const p = projectEucPt([ring.r * Math.cos(a), ring.y, ring.r * Math.sin(a)], eucRotX, eucRotY, cx, cy, scale);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 2) Rayo de cursor vivo en 3D
+    if (eucActiveStep >= 0) {
+      const pAng = ((eucActiveStep % n) / n) * Math.PI * 2 - Math.PI / 2;
+      const topP = projectEucPt([0, -0.58, 0], eucRotX, eucRotY, cx, cy, scale);
+      const outP = projectEucPt([0.96 * Math.cos(pAng), 0.28, 0.96 * Math.sin(pAng)], eucRotX, eucRotY, cx, cy, scale);
+      const inP = projectEucPt([0.46 * Math.cos(pAng), -0.28, 0.46 * Math.sin(pAng)], eucRotX, eucRotY, cx, cy, scale);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(topP.x, topP.y);
+      ctx.lineTo(inP.x, inP.y);
+      ctx.lineTo(outP.x, outP.y);
+      ctx.strokeStyle = "rgba(56, 232, 255, 0.62)";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3) Caras cristalinas 3D por cada capa Euclidiana (estilo Octaedro)
+    const facets = [];
+    const nodes = [];
+    EUC_RINGS_STYLE.forEach(ring => {
+      const hits = pat[ring.key] || [];
+      const hitPts3d = hits.map(idx => {
+        const a = (idx / n) * Math.PI * 2 - Math.PI / 2;
+        return { idx, p: projectEucPt([ring.r * Math.cos(a), ring.y, ring.r * Math.sin(a)], eucRotX, eucRotY, cx, cy, scale) };
+      });
+      const apex = projectEucPt([0, ring.apexY, 0], eucRotX, eucRotY, cx, cy, scale);
+
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const p = projectEucPt([ring.r * Math.cos(a), ring.y, ring.r * Math.sin(a)], eucRotX, eucRotY, cx, cy, scale);
+        const isHit = hits.includes(i);
+        const isNow = eucActiveStep >= 0 && i === (eucActiveStep % n);
+        nodes.push({ p, ring, isHit, isNow });
+      }
+
+      if (hitPts3d.length >= 3) {
+        for (let i = 0; i < hitPts3d.length; i++) {
+          const a = apex;
+          const b = hitPts3d[i].p;
+          const c = hitPts3d[(i + 1) % hitPts3d.length].p;
+          const ux = b.wx - a.wx, uy = b.wy - a.wy, uz = b.wz - a.wz;
+          const vx = c.wx - a.wx, vy = c.wy - a.wy, vz = c.wz - a.wz;
+          const nx = uy * vz - uz * vy;
+          const ny = uz * vx - ux * vz;
+          const nz = ux * vy - uy * vx;
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          const dot = Math.abs((nx * lx + ny * ly + nz * lz) / nLen);
+          const isPulse = eucActiveStep >= 0 && (hitPts3d[i].idx === (eucActiveStep % n) || hitPts3d[(i + 1) % hitPts3d.length].idx === (eucActiveStep % n));
+          facets.push({
+            pts: [a, b, c],
+            avgZ: (a.z + b.z + c.z) / 3,
+            light: dot,
+            ring,
+            isPulse
+          });
+        }
+      } else if (hitPts3d.length === 2) {
+        facets.push({
+          pts: [apex, hitPts3d[0].p, hitPts3d[1].p],
+          avgZ: (apex.z + hitPts3d[0].p.z + hitPts3d[1].p.z) / 3,
+          light: 0.72,
+          ring,
+          isPulse: eucActiveStep >= 0 && hitPts3d.some(h => h.idx === (eucActiveStep % n))
+        });
+      }
+    });
+
+    facets.sort((a, b) => a.avgZ - b.avgZ);
+
+    for (const f of facets) {
+      const [p0, p1, p2] = f.pts;
+      const [cr, cg, cb] = f.ring.rgb;
+      const shade = 0.62 + f.light * 0.46;
+      const r = Math.min(255, Math.round(cr * shade));
+      const g = Math.min(255, Math.round(cg * shade));
+      const b = Math.min(255, Math.round(cb * shade));
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${f.isPulse ? 0.48 : 0.30})`;
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+
+      // Bisel triangular interior luminoso (idéntico al Octaedro 3D)
+      const cxTri = (p0.x + p1.x + p2.x) / 3;
+      const cyTri = (p0.y + p1.y + p2.y) / 3;
+      const shrink = 0.12;
+      const ip = f.pts.map(pt => ({
+        x: pt.x + (cxTri - pt.x) * shrink,
+        y: pt.y + (cyTri - pt.y) * shrink
+      }));
+      ctx.beginPath();
+      ctx.moveTo(ip[0].x, ip[0].y);
+      ctx.lineTo(ip[1].x, ip[1].y);
+      ctx.lineTo(ip[2].x, ip[2].y);
+      ctx.closePath();
+
+      ctx.strokeStyle = f.ring.glow;
+      ctx.lineWidth = f.isPulse ? 4.2 : 3.0;
+      ctx.globalAlpha = f.isPulse ? 0.36 : 0.18;
+      ctx.stroke();
+
+      ctx.strokeStyle = f.ring.stroke;
+      ctx.lineWidth = f.isPulse ? 1.65 : 1.05;
+      ctx.globalAlpha = f.isPulse ? 0.96 : 0.68;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4) Nodos de paso ordenados por profundidad
+    nodes.sort((a, b) => a.p.z - b.p.z);
+    for (const nd of nodes) {
+      const rad = nd.isNow ? (nd.isHit ? 5.2 : 3.0) : (nd.isHit ? 3.5 : 1.5);
+      ctx.save();
+      if (nd.isHit && nd.isNow) {
+        ctx.beginPath();
+        ctx.arc(nd.p.x, nd.p.y, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = nd.ring.glow;
+        ctx.globalAlpha = 0.45;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(nd.p.x, nd.p.y, rad, 0, Math.PI * 2);
+      ctx.globalAlpha = nd.isHit ? 0.95 : (nd.isNow ? 0.85 : 0.35);
+      ctx.fillStyle = nd.isHit ? nd.ring.stroke : (nd.isNow ? "#f8fafc" : "#64748b");
+      ctx.fill();
+      if (nd.isNow) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const keepSpin = (eucAutoSpin && !reduceMotion) || eucDragging || eucPreviewActive || Math.abs(eucVelX) > 0.0005 || Math.abs(eucVelY) > 0.0005;
+    if (keepSpin) {
+      eucRafId = requestAnimationFrame(renderEuc3dFrame);
+    } else {
+      eucRafId = null;
+    }
+  }
+
+  function renderEuclideanWheel2D(host, pat, activeStep) {
+    const n = pat.n;
+    const cx = 102, cy = 102;
+    const rings = [
+      { key: "hat",   r: 82, color: "#c4b5fd", glow: "rgba(167, 139, 250, 0.62)", grad: "eucGlassHat",   hits: pat.hat },
+      { key: "snare", r: 60, color: "#fbbf24", glow: "rgba(251, 191, 36, 0.62)",  grad: "eucGlassSnare", hits: pat.snare },
+      { key: "kick",  r: 38, color: "#38e8ff", glow: "rgba(56, 232, 255, 0.68)",  grad: "eucGlassKick",  hits: pat.kick }
+    ];
+
+    let svg = `<svg viewBox="0 0 204 204" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<defs>
+      <linearGradient id="eucGlassHub" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#1b2336" stop-opacity="0.62"/>
+        <stop offset="100%" stop-color="#0b0f1a" stop-opacity="0.74"/>
+      </linearGradient>
+      <linearGradient id="eucGlassHat" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#6d28d9" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="eucGlassSnare" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="#b45309" stop-opacity="0.20"/>
+      </linearGradient>
+      <linearGradient id="eucGlassKick" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.36"/>
+        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.24"/>
+      </linearGradient>
+    </defs>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="94" fill="url(#eucGlassHub)" stroke="rgba(255,255,255,0.12)" stroke-width="1.1"/>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="89" fill="none" stroke="rgba(56,232,255,0.22)" stroke-width="1"/>`;
+
+    if (activeStep >= 0 && n > 0) {
+      const pAng = ((activeStep % n) / n) * Math.PI * 2 - Math.PI / 2;
+      const lx = cx + 88 * Math.cos(pAng);
+      const ly = cy + 88 * Math.sin(pAng);
+      svg += `<line x1="${cx}" y1="${cy}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(56, 232, 255, 0.55)" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+
+    rings.forEach(ring => {
+      svg += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="0.95"/>`;
+      const rawPts = [];
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const px = cx + ring.r * Math.cos(ang);
+        const py = cy + ring.r * Math.sin(ang);
+        if (ring.hits.includes(i)) rawPts.push({ x: px, y: py });
+      }
+      if (rawPts.length >= 2) {
+        const ptsStr = rawPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        svg += `<polygon points="${ptsStr}" fill="url(#${ring.grad})" stroke="rgba(255,255,255,0.12)" stroke-width="0.9"/>`;
+        if (rawPts.length >= 3) {
+          const insetStr = rawPts.map(p => {
+            const ix = p.x + (cx - p.x) * 0.08;
+            const iy = p.y + (cy - p.y) * 0.08;
+            return `${ix.toFixed(1)},${iy.toFixed(1)}`;
+          }).join(" ");
+          svg += `<polygon points="${insetStr}" fill="none" stroke="${ring.glow}" stroke-width="3.6" opacity="0.24"/>`;
+          svg += `<polygon points="${insetStr}" fill="none" stroke="${ring.color}" stroke-width="1.35" opacity="0.88"/>`;
+        } else {
+          svg += `<polygon points="${ptsStr}" fill="none" stroke="${ring.color}" stroke-width="1.4" opacity="0.88"/>`;
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const px = cx + ring.r * Math.cos(ang);
+        const py = cy + ring.r * Math.sin(ang);
+        const isHit = ring.hits.includes(i);
+        const isNow = activeStep >= 0 && i === (activeStep % n);
+        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isNow ? (isHit ? 6.0 : 3.6) : (isHit ? 4.2 : 1.9)}" fill="${isHit ? ring.color : (isNow ? "#f8fafc" : "#475569")}"${isNow ? ' stroke="#ffffff" stroke-width="1.3"' : ""}/>`;
+      }
+    });
+    svg += `</svg>`;
+    const oldSvg = host.querySelector("svg");
+    if (oldSvg) oldSvg.outerHTML = svg;
+    else host.insertAdjacentHTML("afterbegin", svg);
+  }
+
+  function ensureEucHostChrome(host, n) {
+    let nPill = host.querySelector(".euc-n-pill");
+    if (!nPill) {
+      nPill = document.createElement("span");
+      nPill.className = "euc-n-pill";
+      host.appendChild(nPill);
+    }
+    nPill.textContent = `n=${n}`;
+
+    let overlay = host.querySelector(".poly3d-overlay-top");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.className = "poly3d-overlay-top";
+      overlay.innerHTML = `
+        <button type="button" class="info-icon-btn info-tip-down-left"
+          title="Arrastra 3D · Ajusta k o Rotar en los faders"
+          aria-label="Arrastra 3D · Ajusta k o Rotar en los faders"><span class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
+        <div class="poly3d-mini-btns">
+          <button type="button" id="btnEucAutoSpin" class="chip-btn active" title="Rotación automática suave">↻ Giro</button>
+          <button type="button" id="btnEucResetView" class="chip-btn" title="Restablecer vista 3D">⟲</button>
+          <button type="button" id="btnEucViewMode" class="chip-btn" title="Alternar vista Cristal 3D / 2D">3D</button>
+        </div>`;
+      host.appendChild(overlay);
+
+      overlay.querySelector("#btnEucAutoSpin")?.addEventListener("click", () => {
+        eucAutoSpin = !eucAutoSpin;
+        overlay.querySelector("#btnEucAutoSpin")?.classList.toggle("active", eucAutoSpin);
+        if (eucAutoSpin) startEuc3dLoop();
+      });
+      overlay.querySelector("#btnEucResetView")?.addEventListener("click", () => {
+        eucRotX = 0.56;
+        eucRotY = -0.45;
+        eucVelX = 0;
+        eucVelY = 0;
+        startEuc3dLoop();
+      });
+      overlay.querySelector("#btnEucViewMode")?.addEventListener("click", () => {
+        eucMode = eucMode === "3d" ? "2d" : "3d";
+        host.innerHTML = "";
+        eucCanvas = null;
+        eucCtx = null;
+        stopEuc3dLoop();
+        renderEuclideanWheel(eucActiveStep);
+      });
+    }
+    const spinBtn = overlay.querySelector("#btnEucAutoSpin");
+    const resetBtn = overlay.querySelector("#btnEucResetView");
+    const viewBtn = overlay.querySelector("#btnEucViewMode");
+    if (spinBtn) {
+      spinBtn.style.display = eucMode === "3d" ? "" : "none";
+      spinBtn.classList.toggle("active", eucAutoSpin);
+    }
+    if (resetBtn) resetBtn.style.display = eucMode === "3d" ? "" : "none";
+    if (viewBtn) viewBtn.textContent = eucMode === "3d" ? "3D" : "2D";
+  }
 
   function renderEuclideanWheel(activeStep = -1) {
     const host = document.getElementById("eucWheelHost");
     if (!host) return;
     const pat = getEuclideanPatterns();
     const n = pat.n;
+    eucPatCache = pat;
+    eucActiveStep = activeStep;
 
     // Actualizar límites de sliders según compás activo
     ["eucKickK", "eucSnareK", "eucHatK"].forEach(id => {
@@ -525,44 +935,57 @@
       if (el) el.max = String(Math.max(0, n - 1));
     });
 
-    const cx = 84, cy = 84;
-    const rings = [
-      { key: "hat",   r: 68, color: "#a78bfa", hits: pat.hat },
-      { key: "snare", r: 50, color: "#f59e0b", hits: pat.snare },
-      { key: "kick",  r: 32, color: "#38bdf8", hits: pat.kick }
-    ];
+    if (eucMode === "3d") {
+      const oldSvg = host.querySelector("svg");
+      if (oldSvg) oldSvg.remove();
+      if (!eucCanvas || !host.contains(eucCanvas)) {
+        eucCanvas = document.createElement("canvas");
+        eucCanvas.className = "euc-3d-canvas";
+        eucCanvas.setAttribute("aria-label", "Ritmo Euclidiano 3D interactivo (arrastra para rotar)");
+        eucCtx = eucCanvas.getContext("2d");
 
-    let svg = `<svg viewBox="0 0 168 168" xmlns="http://www.w3.org/2000/svg">`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="78" fill="#0b1224" stroke="#334155" stroke-width="1.2"/>`;
+        eucCanvas.addEventListener("pointerdown", (ev) => {
+          eucDragging = true;
+          eucLastX = ev.clientX;
+          eucLastY = ev.clientY;
+          eucVelX = 0;
+          eucVelY = 0;
+          eucCanvas.setPointerCapture?.(ev.pointerId);
+          startEuc3dLoop();
+        });
+        eucCanvas.addEventListener("pointermove", (ev) => {
+          if (!eucDragging) return;
+          const dx = ev.clientX - eucLastX;
+          const dy = ev.clientY - eucLastY;
+          eucLastX = ev.clientX;
+          eucLastY = ev.clientY;
+          eucVelY = dx * 0.011;
+          eucVelX = dy * 0.011;
+          eucRotY += eucVelY;
+          eucRotX = Math.max(-1.25, Math.min(1.25, eucRotX + eucVelX));
+        });
+        const stopDrag = () => { eucDragging = false; };
+        eucCanvas.addEventListener("pointerup", stopDrag);
+        eucCanvas.addEventListener("pointercancel", stopDrag);
 
-    // Rayo de cursor vivo mientras suena el preview Euclidiano
-    if (activeStep >= 0 && n > 0) {
-      const pAng = ((activeStep % n) / n) * Math.PI * 2 - Math.PI / 2;
-      const lx = cx + 74 * Math.cos(pAng);
-      const ly = cy + 74 * Math.sin(pAng);
-      svg += `<line x1="${cx}" y1="${cy}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(248, 250, 252, 0.55)" stroke-width="2" stroke-linecap="round"/>`;
+        if (typeof IntersectionObserver !== "undefined") {
+          const io = new IntersectionObserver((entries) => {
+            eucInViewport = entries.some(en => en.isIntersecting);
+            if (eucInViewport) startEuc3dLoop();
+            else stopEuc3dLoop();
+          }, { threshold: 0.05 });
+          io.observe(eucCanvas);
+        }
+        host.prepend(eucCanvas);
+      }
+      ensureEucHostChrome(host, n);
+      startEuc3dLoop();
+    } else {
+      stopEuc3dLoop();
+      if (eucCanvas) { eucCanvas.remove(); eucCanvas = null; eucCtx = null; }
+      renderEuclideanWheel2D(host, pat, activeStep);
+      ensureEucHostChrome(host, n);
     }
-
-    rings.forEach(ring => {
-      svg += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>`;
-      const hitPts = [];
-      for (let i = 0; i < n; i++) {
-        const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
-        const px = cx + ring.r * Math.cos(ang);
-        const py = cy + ring.r * Math.sin(ang);
-        const isHit = ring.hits.includes(i);
-        const isNow = activeStep >= 0 && i === (activeStep % n);
-        if (isHit) hitPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
-        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isNow ? (isHit ? 6.2 : 3.6) : (isHit ? 4.4 : 2.1)}" fill="${isHit ? ring.color : (isNow ? "#f8fafc" : "#334155")}"${isNow ? ' stroke="#ffffff" stroke-width="1.4"' : ""}/>`;
-      }
-      if (hitPts.length >= 2) {
-        svg += `<polygon points="${hitPts.join(" ")}" fill="${ring.color}" fill-opacity="0.14" stroke="${ring.color}" stroke-width="1.4"/>`;
-      }
-    });
-
-    svg += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e2e8f0">n=${n}</text>`;
-    svg += `</svg>`;
-    host.innerHTML = svg;
   }
 
   function updateEucPreviewBtnUI() {
@@ -615,96 +1038,17 @@
     else startEuclideanPreview();
   }
 
-  // ============================================================
-  // 7. LÍNEAS DE BAJO INTELIGENTES (UI + PREVIEW)
-  // ============================================================
+  // 7. LÍNEAS DE BAJO (delegado al módulo Pro StudioBass en #paneBass)
   function renderBassStylePanel() {
-    const sel = document.getElementById("sectionBassStyleSelect");
-    const lbl = document.getElementById("bassStyleSectionLbl");
-    const box = document.getElementById("bassLinePreviewText");
-    if (!sel || !box) return;
-
-    ensureSelectionValid();
-    const sec = state.sections[state.selectedSectionIdx];
-    if (!sec) return;
-    if (lbl) lbl.textContent = sec.title || `Sección ${state.selectedSectionIdx + 1}`;
-    sel.value = sec.bassStyle || "style";
-
-    const chord = sec.chords[state.selectedChordIdx] || sec.chords[0];
-    if (!chord) { box.textContent = "Sin acorde seleccionado."; return; }
-    const nextChord = sec.chords[(Math.max(0, state.selectedChordIdx) + 1) % sec.chords.length] || chord;
-    const pat = STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"];
-    const events = StudioAudio.getSmartBassEvents(sec.bassStyle || "style", state.timeSignature || "4/4", chord, nextChord.root, pat);
-    const baseMidi = 36 + mod12(typeof chord.bass === "number" ? chord.bass : chord.root);
-    const names = events.map(([, off]) => {
-      const m = baseMidi + (typeof chord.bass === "number" ? 0 : off);
-      return `${getNoteLabel(mod12(m))}${Math.floor(m / 12) - 1}`;
-    });
-    const nextName = getNoteLabel(nextChord.root);
-    box.innerHTML = `Línea sobre <strong>${StudioTheory.formatFullChordParts(chord).fullText}</strong> → <strong>${nextName}</strong>:<br>${names.join("  →  ")}`;
-  }
-
-  let bassPreviewTimer = null;
-  let bassPreviewActive = false;
-
-  function updateBassPreviewBtnUI() {
-    const btn = document.getElementById("btnPreviewBassLine");
-    if (!btn) return;
-    btn.textContent = bassPreviewActive ? "■ Detener" : "▶ Escuchar bajo";
-    btn.classList.toggle("danger", bassPreviewActive);
+    if (window.StudioBass && typeof window.StudioBass.renderBassStudio === "function") {
+      window.StudioBass.renderBassStudio();
+    }
   }
 
   function stopBassPreview() {
-    clearTimeout(bassPreviewTimer);
-    bassPreviewTimer = null;
-    bassPreviewActive = false;
-    updateBassPreviewBtnUI();
-  }
-
-  function toggleBassPreview() {
-    if (bassPreviewActive) {
-      stopBassPreview();
-      return;
+    if (window.StudioBass && typeof window.StudioBass.stopBassPreview === "function") {
+      window.StudioBass.stopBassPreview();
     }
-    stopEuclideanPreview();
-    stopBassPreview();
-    if (state.isPlaying && typeof stopPlayback === "function") {
-      stopPlayback();
-    }
-    ensureSelectionValid();
-    const sec = state.sections[state.selectedSectionIdx];
-    const chord = sec && (sec.chords[state.selectedChordIdx] || sec.chords[0]);
-    if (!chord) return;
-    const nextChord = sec.chords[(Math.max(0, state.selectedChordIdx) + 1) % sec.chords.length] || chord;
-    const pat = STYLE_PATTERNS[state.style] || STYLE_PATTERNS["Pop 1"];
-    const barSteps = StudioAudio.getBarSteps(state.timeSignature || "4/4");
-    const events = StudioAudio.getSmartBassEvents(sec.bassStyle || "style", state.timeSignature || "4/4", chord, nextChord.root, pat);
-    const baseMidi = 36 + mod12(typeof chord.bass === "number" ? chord.bass : chord.root);
-    const stepSec = (60 / state.bpm) / 4;
-    const stepMs = Math.max(45, stepSec * 1000);
-
-    bassPreviewActive = true;
-    updateBassPreviewBtnUI();
-    let step = 0;
-
-    const tick = () => {
-      if (!bassPreviewActive) return;
-      if (step >= barSteps) {
-        stopBassPreview();
-        return;
-      }
-      const ev = events.find(e => e[0] === step);
-      if (ev) {
-        const [, off, lenS, vel] = ev;
-        const ctx = getAudioCtx();
-        const mixer = StudioAudio.getMixer(ctx, state.fx);
-        const m = baseMidi + (typeof chord.bass === "number" ? 0 : off);
-        StudioAudio.playBassHybrid(ctx, mixer.bassIn, m, ctx.currentTime + 0.015, Math.max(stepSec, (lenS || 4) * stepSec * 0.92), vel || 0.88);
-      }
-      step++;
-      bassPreviewTimer = setTimeout(tick, stepMs);
-    };
-    tick();
   }
 
   function stopAllLabPreviews() {
@@ -1341,10 +1685,65 @@
       if (String(r) === prev || (!prev && diff === 2)) opt.selected = true;
       sel.appendChild(opt);
     }
+    renderModulationPathways();
+  }
+
+  function renderModulationPathways() {
+    const host = document.getElementById("modPathwaysList");
+    const targetSel = document.getElementById("modTargetKey");
+    if (!host || !targetSel || !window.StudioTheory || !StudioTheory.getModulationPathways) return;
+    const srcTonic = StudioTheory.getActiveTonicRoot();
+    const dstTonic = parseInt(targetSel.value, 10);
+    if (!Number.isFinite(dstTonic) || dstTonic === srcTonic) {
+      host.innerHTML = "";
+      return;
+    }
+    const pathways = StudioTheory.getModulationPathways(srcTonic, !!state.isMinorCenter, dstTonic, !!state.isMinorCenter);
+    host.innerHTML = "";
+    pathways.forEach(pw => {
+      const row = document.createElement("div");
+      row.className = "mod-pathway-row";
+      row.innerHTML = `
+        <div class="mod-pathway-info">
+          <strong>${pw.name}</strong>
+          <small>${pw.preview}</small>
+        </div>
+        <div class="mod-pathway-actions">
+          <button type="button" class="chip-btn" title="Escuchar ruta de modulación">▶</button>
+          <button type="button" class="chip-btn primary" title="Insertar ruta en la canción">+ Usar</button>
+        </div>
+      `;
+      const [btnPlay, btnUse] = row.querySelectorAll("button");
+      btnPlay.addEventListener("click", () => {
+        pw.chords.forEach((ch, idx) => {
+          setTimeout(() => {
+            if (typeof playChordSound === "function") playChordSound(ch.root, ch.quality, 0.75, ch.bass, ch.inversion);
+          }, idx * 520);
+        });
+      });
+      btnUse.addEventListener("click", () => {
+        const stratSel = document.getElementById("modStrategy");
+        if (stratSel) {
+          if (![...stratSel.options].some(o => o.value === pw.id)) {
+            const opt = document.createElement("option");
+            opt.value = pw.id;
+            opt.textContent = pw.name;
+            stratSel.appendChild(opt);
+          }
+          stratSel.value = pw.id;
+        }
+        applyModulationBridge();
+      });
+      host.appendChild(row);
+    });
   }
 
   function renderLabAll() {
     renderCircleTrajectory();
+    const eucHost = document.getElementById("eucWheelHost");
+    if (eucHost && eucHost.offsetParent !== null) {
+      renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
+    }
     const labDet = document.getElementById("labCollapsible");
     if (labDet && !labDet.open) return;
 
@@ -1359,11 +1758,13 @@
       axisInfo.setAttribute("aria-label", axisMsg);
     }
     populateModulationKeys();
-    renderTensionCurve();
-    if (window.StudioCompose && typeof window.StudioCompose.renderTensionCurve === "function") {
-      window.StudioCompose.renderTensionCurve();
+    const harmPane = document.getElementById("paneLabHarmony");
+    if (harmPane && harmPane.classList.contains("active")) {
+      renderTensionCurve();
+      if (window.StudioCompose && typeof window.StudioCompose.renderTensionCurve === "function") {
+        window.StudioCompose.renderTensionCurve();
+      }
     }
-    renderEuclideanWheel();
     renderBassStylePanel();
   }
 
@@ -1377,10 +1778,18 @@
   }
 
   function initLab() {
-    // Colapsable del Laboratorio: al cerrar detiene previews; al abrir refresca SVGs
+    // Colapsable del Laboratorio: al cerrar detiene previews del lab; al abrir refresca SVGs
     document.getElementById("labCollapsible")?.addEventListener("toggle", (e) => {
       if (e.currentTarget.open) renderLabAll();
       else stopAllLabPreviews();
+    });
+
+    document.querySelector('[data-tab="paneLabHarmony"]')?.addEventListener("click", () => {
+      requestAnimationFrame(() => renderTensionCurve());
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopEuc3dLoop();
+      else startEuc3dLoop();
     });
 
     // Trayectoria viva toggle
@@ -1392,6 +1801,7 @@
       btn.addEventListener("click", () => applyMoodMorph(btn.dataset.mood));
     });
     document.getElementById("btnApplyModulation")?.addEventListener("click", applyModulationBridge);
+    document.getElementById("modTargetKey")?.addEventListener("change", renderModulationPathways);
 
     // Secuenciador Euclidiano
     const bindEuc = (id, key, valId) => {
@@ -1443,7 +1853,18 @@
       if (!sec) return;
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
       const pat = getEuclideanPatterns();
-      sec.customDrums = { kick: pat.kick, snare: pat.snare, hat: pat.hat, openHat: [] };
+      sec.customDrums = {
+        crash: [],
+        ride: [],
+        openHat: [],
+        hat: pat.hat,
+        clap: [],
+        rim: [],
+        tom: [],
+        snare: pat.snare,
+        kick: pat.kick
+      };
+      sec.drumStyleKey = "euclidean";
       if (window.StudioCompose) {
         window.StudioCompose.renderDrumEditor();
         window.StudioCompose.renderSheetMusic();
@@ -1451,18 +1872,7 @@
       showToast(`⭕ Ritmo Euclidiano aplicado a ${sec.title || ("Sección " + (state.selectedSectionIdx + 1))}`);
     });
 
-    // Líneas de Bajo Inteligentes
-    document.getElementById("sectionBassStyleSelect")?.addEventListener("change", (e) => {
-      ensureSelectionValid();
-      const sec = state.sections[state.selectedSectionIdx];
-      if (!sec) return;
-      if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-      sec.bassStyle = e.target.value;
-      renderBassStylePanel();
-      if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
-      showToast(`🎸 Bajo de sección cambiado a: ${e.target.options[e.target.selectedIndex].text}`);
-    });
-    document.getElementById("btnPreviewBassLine")?.addEventListener("click", toggleBassPreview);
+    // Líneas de Bajo Inteligentes delegadas a StudioBass (#paneBass)
 
     // Kaoss Pad XY
     initKaossPad();
@@ -1519,12 +1929,14 @@
     document.getElementById("btnEarReplay")?.addEventListener("click", () => playEarChallenge(earState.current));
 
     renderLabAll();
+    requestAnimationFrame(() => renderEuclideanWheel(-1));
   }
 
   window.StudioLab = {
     initLab,
     renderLabAll,
     renderCircleTrajectory,
+    renderEuclideanWheel,
     reflectChordNegative,
     computeChordTension,
     euclideanRhythm,

@@ -75,6 +75,16 @@
     });
   }
 
+  function setDawStatus(el, msg) {
+    if (!el) return;
+    if (el.classList && el.classList.contains("info-icon-btn")) {
+      el.setAttribute("title", msg);
+      el.setAttribute("aria-label", msg);
+    } else {
+      el.textContent = msg;
+    }
+  }
+
   function refreshMidiOutList() {
     const sel = document.getElementById("midiOutSelect");
     const status = document.getElementById("dawBridgeStatus");
@@ -83,7 +93,7 @@
     if (isJuceHost()) {
       sel.innerHTML = `<option value="__juce__" selected>VST3 Host MIDI Out (Nativo)</option>`;
       sel.disabled = true;
-      if (status) status.textContent = "🎛️ Ejecutando dentro de DAW (VST3 Nativo) · Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería";
+      setDawStatus(status, "🎛️ Ejecutando dentro de DAW (VST3 Nativo) · Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería");
       return;
     }
 
@@ -93,7 +103,7 @@
     if (!outs.length) {
       sel.innerHTML = `<option value="">Sin salidas MIDI (usa loopMIDI / IAC)</option>`;
       selectedOutput = null;
-      if (status) status.textContent = "Pulsa \"Detectar puertos\" con loopMIDI (Windows) o IAC Driver (macOS) activo.";
+      setDawStatus(status, "Pulsa \"Detectar puertos\" con loopMIDI (Windows) o IAC Driver (macOS) activo.");
       return;
     }
 
@@ -105,8 +115,8 @@
       sel.appendChild(opt);
     });
     selectedOutput = outs.find(o => o.id === sel.value) || outs[0] || null;
-    if (status && selectedOutput) {
-      status.textContent = `Salida lista: ${selectedOutput.name} · Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería`;
+    if (selectedOutput) {
+      setDawStatus(status, `Salida lista: ${selectedOutput.name} · Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería`);
     }
   }
 

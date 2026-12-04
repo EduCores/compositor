@@ -19,6 +19,13 @@
   const ES_TO_EN = {
     // Header
     "Estudio Interactivo": "Interactive Studio",
+    "Todo": "All",
+    "Crear": "Create",
+    "Componer": "Compose",
+    "Arreglo": "Arrange",
+    "Compás 2D": "2D Bar Grid",
+    "Cristal 3D": "3D Crystal",
+    "🥁 Editor de Batería": "🥁 Drum Editor",
     "Ocultar armaduras": "Hide key signatures",
     "Mostrar armaduras": "Show key signatures",
     "Clave de sol": "Treble clef",
@@ -48,6 +55,7 @@
     "Descargar WAV": "Download WAV",
     "Avanzado": "Advanced",
     "Más opciones": "More options",
+    "Rotar:": "Rotate:",
     "✨ Generar con IA": "✨ Generate with AI",
     "📋 Copiar Prompt (sin API)": "📋 Copy Prompt (no API)",
     "⚙ Configurar Modelo / Proveedor (Gemini · OpenAI · OpenRouter · Ollama · Proxy)": "⚙ Configure Model / Provider (Gemini · OpenAI · OpenRouter · Ollama · Proxy)",
@@ -62,7 +70,7 @@
 
     // Círculo de Quintas y Leyenda
     "Círculo de Quintas": "Circle of Fifths",
-    "Trayectoria viva": "Live trajectory",
+    "Movimiento": "Movement",
     "Tónica / Mayor": "Tonic / Major",
     "Grados Mayores (IV, V)": "Major Degrees (IV, V)",
     "Relativa / Menor": "Relative / Minor",
@@ -72,8 +80,8 @@
 
     // Panel de Teoría
     "Tonalidad": "Key",
-    "Tonalidad relativa": "Relative key",
-    "Tonalidad paralela": "Parallel key",
+    "Relativa": "Relative key",
+    "Paralela": "Parallel key",
     "Modo / Escala:": "Mode / Scale:",
     "Mayor (Jónico)": "Major (Ionian)",
     "Menor Natural (Eólico)": "Natural Minor (Aeolian)",
@@ -118,6 +126,8 @@
     "Descargar MP3": "Download MP3",
     "Transp.": "Transp.",
     "📋 Pegar acordes": "📋 Paste chords",
+    "📋 Importar": "📋 Import",
+    "Importar": "Import",
     "Aleatorizar acordes": "Randomize chords",
     "+ Añadir sección": "+ Add section",
     "Duplicar": "Duplicate",
@@ -241,11 +251,10 @@
 
     // Studio Dock 3 (Laboratorio Experimental)
     "🧪 Laboratorio Experimental y Performance": "🧪 Experimental & Performance Lab",
-    "Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído": "Experimental Harmony · Euclidean & Bass · Kaoss XY & Overdub · Jam, Stage & Ear",
+    "Armonía Experimental · Kaoss XY & Overdub · Jam, Escenario & Oído": "Experimental Harmony · Kaoss XY & Overdub · Jam, Stage & Ear",
     "Mostrar ▾": "Show ▾",
     "Ocultar ▴": "Hide ▴",
     "🧪 Armonía Experimental": "🧪 Experimental Harmony",
-    "🥁 Euclidiano & Bajo": "🥁 Euclidean & Bass",
     "🎛️ Kaoss XY, FX & Overdub": "🎛️ Kaoss XY, FX & Overdub",
     "🎸 Jam Vivo, Escenario & Oído": "🎸 Live Jam, Stage & Ear",
     "🪞 Armonía Negativa & Mood Morph": "🪞 Negative Harmony & Mood Morph",
@@ -345,7 +354,7 @@
     "Alternar entre modo Humano (compacto) e IA (expandido)": "Toggle between Human (compact) and AI (expanded) mode",
     "Alternar entre modo Humano (ocultar IA) e IA (mostrar panel IA)": "Toggle between Human (hide AI) and AI (show AI panel) mode",
     "Acordes de la escala": "Scale chords",
-    "💎 Poliedro 3D": "💎 3D Polyhedron",
+    "💎 Octaedro 3D": "💎 3D Octahedron",
     "📋 Tabla": "📋 Table",
     "Arrastra 3D · Clic suena · Doble clic añade": "Drag 3D · Click plays · Double-click adds",
     "↻ Giro": "↻ Spin",
@@ -515,7 +524,7 @@
   function setLanguage(lang, silent = false) {
     const next = lang === "en" ? "en" : "es";
     currentLang = next;
-    try { localStorage.setItem(LANG_KEY, next); } catch (_) {}
+    try { localStorage.setItem(LANG_KEY, next); } catch (_) { }
     updateLangButton();
     if (next === "es") stopObserver();
     translateSubtree(document.body, next);
@@ -534,7 +543,7 @@
     try {
       const s = localStorage.getItem(LANG_KEY);
       if (s === "en" || s === "es") saved = s;
-    } catch (_) {}
+    } catch (_) { }
 
     document.getElementById("btnLangToggle")?.addEventListener("click", () => {
       setLanguage(currentLang === "es" ? "en" : "es");

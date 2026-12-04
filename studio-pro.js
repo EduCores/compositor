@@ -932,7 +932,10 @@
   }
 
   function onStudioUpdated() {
-    renderScaleFretboard();
+    const instPane = document.getElementById("paneInstruments");
+    if (!instPane || instPane.classList.contains("active")) {
+      renderScaleFretboard();
+    }
     scheduleAutoSave();
   }
 

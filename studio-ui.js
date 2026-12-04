@@ -103,6 +103,9 @@
         ch.root = mod12(ch.root + semitones);
         if (typeof ch.bass === "number") ch.bass = mod12(ch.bass + semitones);
       });
+      if (typeof sec.pedalTone === "number") {
+        sec.pedalTone = mod12(sec.pedalTone + semitones);
+      }
       if (Array.isArray(sec.melody)) {
         sec.melody.forEach(n => {
           n.midi = Math.max(48, Math.min(84, n.midi + semitones));
@@ -212,11 +215,36 @@
     KeyQ: 60, Digit2: 61, KeyW: 62, Digit3: 63, KeyE: 64, KeyR: 65, Digit5: 66,
     KeyT: 67, Digit6: 68, KeyY: 69, Digit7: 70, KeyU: 71, KeyI: 72, Digit9: 73, KeyO: 74, Digit0: 75, KeyP: 76
   };
+  const QWERTY_CHORD_KEYS = ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM"];
+  let qwertyChordMode = false;
   const qwertyDown = new Set();
 
   document.addEventListener("keydown", (e) => {
     if (!qwertyEnabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+
+    if (qwertyChordMode) {
+      const degIdx = QWERTY_CHORD_KEYS.indexOf(e.code);
+      if (degIdx >= 0) {
+        e.preventDefault();
+        const dia = StudioTheory.getModeDiatonicChords ? StudioTheory.getModeDiatonicChords() : [];
+        const ch = dia[degIdx];
+        if (!ch) return;
+        const chordObj = { root: ch.root, quality: ch.quality, duration: 4, inversion: 0, bass: null };
+        playChordSound(ch.root, ch.quality, 0.9);
+        renderPiano(chordObj);
+        renderFretboard(chordObj);
+        if (window.StudioPoly3D && typeof window.StudioPoly3D.focusFace === "function" && degIdx < 7) {
+          window.StudioPoly3D.focusFace(degIdx, false);
+        }
+        if (e.shiftKey && typeof addChordToActiveSection === "function") {
+          pushUndoSnapshot();
+          addChordToActiveSection({ root: ch.root, quality: ch.quality, duration: 4 });
+        }
+        return;
+      }
+    }
+
     const midi = QWERTY_MAP[e.code];
     if (!midi) return;
     e.preventDefault();
@@ -257,8 +285,8 @@
   // ============================================================
   // 5. PIANO ROLL DE MELODÍA POR SECCIÓN
   // ============================================================
-  const ROLL_HIGH = 79; // G5
-  const ROLL_LOW = 60;  // C4
+  const ROLL_HIGH = 81; // A5
+  const ROLL_LOW = 57;  // A3
 
   function getChordAtEighthStep(section, eighthStep) {
     let cursor = 0;
@@ -272,6 +300,261 @@
     return { chord: section.chords[0] || { root: 0, quality: "maj" }, isStart: false };
   }
 
+  const selectedMelNotes = new Set();
+
+  function syncMelSelectionBtn() {
+    const btn = document.getElementById("btnDeleteMelSel");
+    if (!btn) return;
+    const count = selectedMelNotes.size;
+    btn.style.display = count > 0 ? "inline-flex" : "none";
+    btn.textContent = count > 0 ? `🗑 Borrar (${count})` : "🗑 Borrar sel.";
+  }
+
+  function deleteSelectedMelNotes() {
+    if (!selectedMelNotes.size) return;
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec || !Array.isArray(sec.melody)) return;
+    pushUndoSnapshot();
+    const nDel = selectedMelNotes.size;
+    sec.melody = sec.melody.filter(n => !selectedMelNotes.has(n));
+    selectedMelNotes.clear();
+    syncMelSelectionBtn();
+    renderPianoRoll();
+    if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
+    showToast(`🗑 ${nDel} nota${nDel === 1 ? "" : "s"} eliminada${nDel === 1 ? "" : "s"}`);
+  }
+
+  function nudgeSelectedMelNotes(dStep, dMidi) {
+    if (!selectedMelNotes.size) return;
+    ensureSelectionValid();
+    const sec = state.sections[state.selectedSectionIdx];
+    if (!sec || !Array.isArray(sec.melody)) return;
+    const totalEighths = Math.max(8, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
+    pushUndoSnapshot();
+    selectedMelNotes.forEach(n => {
+      const len = n.len || 1;
+      n.step = Math.max(0, Math.min(totalEighths - len, n.step + dStep));
+      n.midi = Math.max(ROLL_LOW, Math.min(ROLL_HIGH, n.midi + dMidi));
+    });
+    renderPianoRoll();
+    if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
+  }
+
+  function bindMelodyRollDelegation(grid) {
+    if (!grid || grid.dataset.rollDelegated === "1") return;
+    grid.dataset.rollDelegated = "1";
+    let dragState = null;
+
+    const clearMovePreviews = () => {
+      grid.querySelectorAll(".roll-cell.is-move-preview").forEach(c => c.classList.remove("is-move-preview"));
+    };
+
+    const showMovePreview = (notes, dStep, dMidi, maxSteps) => {
+      clearMovePreviews();
+      notes.forEach(n => {
+        const len = n.len || 1;
+        const ns = Math.max(0, Math.min(maxSteps - len, n.step + dStep));
+        const nm = Math.max(ROLL_LOW, Math.min(ROLL_HIGH, n.midi + dMidi));
+        for (let k = 0; k < len; k++) {
+          const target = grid.querySelector(`.roll-cell[data-step="${ns + k}"][data-midi="${nm}"]`);
+          if (target) target.classList.add("is-move-preview");
+        }
+      });
+    };
+
+    const onRollPointerMove = (ev) => {
+      if (!dragState) return;
+      const dx = ev.clientX - dragState.startX;
+      const dy = ev.clientY - dragState.startY;
+      if (!dragState.moved && Math.hypot(dx, dy) > 5) {
+        dragState.moved = true;
+        if (dragState.type === "marquee") {
+          const box = document.createElement("div");
+          box.className = "roll-marquee-box";
+          grid.appendChild(box);
+          dragState.box = box;
+          dragState.gRect = grid.getBoundingClientRect();
+          const mel = dragState.sec.melody || [];
+          dragState.noteRects = [];
+          grid.querySelectorAll(".roll-cell.has-note, .roll-cell.has-note-tail").forEach(c => {
+            const cs = parseInt(c.dataset.step, 10);
+            const cm = parseInt(c.dataset.midi, 10);
+            const noteObj = mel.find(n => n.midi === cm && cs >= n.step && cs < n.step + (n.len || 1));
+            if (noteObj) dragState.noteRects.push({ el: c, rect: c.getBoundingClientRect(), note: noteObj });
+          });
+        }
+      }
+      if (!dragState.moved) return;
+
+      if (dragState.type === "marquee" && dragState.box) {
+        const gRect = dragState.gRect || grid.getBoundingClientRect();
+        const x1 = Math.min(dragState.startX, ev.clientX) - gRect.left;
+        const y1 = Math.min(dragState.startY, ev.clientY) - gRect.top;
+        const x2 = Math.max(dragState.startX, ev.clientX) - gRect.left;
+        const y2 = Math.max(dragState.startY, ev.clientY) - gRect.top;
+        dragState.box.style.left = `${x1}px`;
+        dragState.box.style.top = `${y1}px`;
+        dragState.box.style.width = `${Math.max(2, x2 - x1)}px`;
+        dragState.box.style.height = `${Math.max(2, y2 - y1)}px`;
+
+        const rx1 = Math.min(dragState.startX, ev.clientX);
+        const ry1 = Math.min(dragState.startY, ev.clientY);
+        const rx2 = Math.max(dragState.startX, ev.clientX);
+        const ry2 = Math.max(dragState.startY, ev.clientY);
+        if (!ev.shiftKey) selectedMelNotes.clear();
+        dragState.noteRects.forEach(item => {
+          const cr = item.rect;
+          if (!(cr.right < rx1 || cr.left > rx2 || cr.bottom < ry1 || cr.top > ry2)) {
+            selectedMelNotes.add(item.note);
+          }
+        });
+        dragState.noteRects.forEach(item => {
+          item.el.classList.toggle("is-selected", selectedMelNotes.has(item.note));
+        });
+        syncMelSelectionBtn();
+      } else if (dragState.type === "move") {
+        const dStep = Math.round(dx / Math.max(12, dragState.cellW));
+        const dMidi = Math.round(-dy / Math.max(12, dragState.cellH));
+        if (dStep !== dragState.dStep || dMidi !== dragState.dMidi) {
+          dragState.dStep = dStep;
+          dragState.dMidi = dMidi;
+          showMovePreview(dragState.notes, dStep, dMidi, dragState.totalEighths);
+        }
+      }
+    };
+
+    const onRollPointerUp = (ev) => {
+      if (!dragState) return;
+      const st = dragState;
+      dragState = null;
+      window.removeEventListener("pointermove", onRollPointerMove);
+      window.removeEventListener("pointerup", onRollPointerUp);
+      window.removeEventListener("pointercancel", onRollPointerUp);
+      if (st.box) st.box.remove();
+      clearMovePreviews();
+
+      const sec = st.sec;
+      const totalEighths = st.totalEighths;
+      if (st.type === "move") {
+        if (st.moved && (st.dStep !== 0 || st.dMidi !== 0)) {
+          pushUndoSnapshot();
+          st.notes.forEach(n => {
+            const len = n.len || 1;
+            n.step = Math.max(0, Math.min(totalEighths - len, n.step + st.dStep));
+            n.midi = Math.max(ROLL_LOW, Math.min(ROLL_HIGH, n.midi + st.dMidi));
+          });
+          const sample = st.notes[0];
+          if (sample) {
+            const ctx = getAudioCtx();
+            const mixer = StudioAudio.getMixer(ctx, state.fx);
+            StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, sample.midi, ctx.currentTime, 0.35, 0.85, state.melodyTimbre || "piano");
+          }
+          renderPianoRoll();
+          if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
+        } else if (!st.moved) {
+          if (ev.shiftKey) {
+            if (selectedMelNotes.has(st.hitNote)) selectedMelNotes.delete(st.hitNote);
+            else selectedMelNotes.add(st.hitNote);
+            syncMelSelectionBtn();
+            renderPianoRoll();
+          } else {
+            pushUndoSnapshot();
+            const idx = sec.melody.indexOf(st.hitNote);
+            if (idx >= 0) sec.melody.splice(idx, 1);
+            selectedMelNotes.delete(st.hitNote);
+            syncMelSelectionBtn();
+            renderPianoRoll();
+            if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
+          }
+        }
+      } else if (st.type === "marquee") {
+        if (!st.moved) {
+          if (selectedMelNotes.size > 0) {
+            selectedMelNotes.clear();
+            syncMelSelectionBtn();
+            renderPianoRoll();
+          } else {
+            pushUndoSnapshot();
+            const drawLen = Math.min(state.melodyNoteLen || 1, totalEighths - st.step);
+            if (!state.polyphonicRoll) {
+              sec.melody = sec.melody.filter(n => (n.step + (n.len || 1) <= st.step) || (n.step >= st.step + drawLen));
+            } else {
+              sec.melody = sec.melody.filter(n => n.midi !== st.midi || (n.step + (n.len || 1) <= st.step) || (n.step >= st.step + drawLen));
+            }
+            sec.melody.push({ step: st.step, midi: st.midi, len: drawLen, vel: 0.88 });
+            const ctx = getAudioCtx();
+            const mixer = StudioAudio.getMixer(ctx, state.fx);
+            const durSec = (60 / state.bpm) * 0.5 * drawLen;
+            StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, st.midi, ctx.currentTime, durSec, 0.88, state.melodyTimbre || "piano");
+            renderPianoRoll();
+            if (window.StudioCompose) window.StudioCompose.renderSheetMusic();
+          }
+        } else {
+          syncMelSelectionBtn();
+        }
+      }
+    };
+
+    grid.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      const lbl = ev.target.closest(".roll-row-label");
+      if (lbl && lbl.dataset.midi) {
+        const midi = parseInt(lbl.dataset.midi, 10);
+        const ctx = getAudioCtx();
+        const mixer = StudioAudio.getMixer(ctx, state.fx);
+        StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, midi, ctx.currentTime, 0.55, 0.88, state.melodyTimbre || "piano");
+        return;
+      }
+      const cell = ev.target.closest(".roll-cell");
+      if (!cell || !cell.dataset.step) return;
+      ev.preventDefault();
+      ensureSelectionValid();
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) return;
+      if (!Array.isArray(sec.melody)) sec.melody = [];
+      const totalEighths = Math.max(8, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
+      const s = parseInt(cell.dataset.step, 10);
+      const midi = parseInt(cell.dataset.midi, 10);
+      const activeNote = sec.melody.find(n => n.midi === midi && s >= n.step && s < n.step + (n.len || 1)) || null;
+      const cRect = cell.getBoundingClientRect();
+
+      if (activeNote) {
+        dragState = {
+          type: "move",
+          sec,
+          totalEighths,
+          hitNote: activeNote,
+          notes: selectedMelNotes.has(activeNote) ? [...selectedMelNotes] : [activeNote],
+          startX: ev.clientX,
+          startY: ev.clientY,
+          cellW: cRect.width,
+          cellH: cRect.height,
+          dStep: 0,
+          dMidi: 0,
+          moved: false
+        };
+      } else {
+        dragState = {
+          type: "marquee",
+          sec,
+          totalEighths,
+          step: s,
+          midi,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          moved: false,
+          box: null,
+          gRect: null,
+          noteRects: []
+        };
+      }
+      window.addEventListener("pointermove", onRollPointerMove);
+      window.addEventListener("pointerup", onRollPointerUp);
+      window.addEventListener("pointercancel", onRollPointerUp);
+    });
+  }
+
   function renderPianoRoll() {
     const grid = document.getElementById("melodyRollGrid");
     const info = document.getElementById("rollSectionInfo");
@@ -281,6 +564,7 @@
     const sec = state.sections[state.selectedSectionIdx];
     if (!sec) return;
     if (!Array.isArray(sec.melody)) sec.melody = [];
+    bindMelodyRollDelegation(grid);
 
     const totalBeats = sec.chords.reduce((a, c) => a + c.duration, 0);
     const totalEighths = Math.max(8, totalBeats * 2);
@@ -293,86 +577,88 @@
       info.textContent = `${sec.title || ("Sección " + (state.selectedSectionIdx + 1))} · ${totalBeats} tiempos (${totalEighths} corcheas)`;
     }
 
-    grid.innerHTML = "";
     grid.style.gridTemplateColumns = `56px repeat(${totalEighths}, minmax(26px, 1fr))`;
 
-    // Cabecera de acordes/pasos
+    const frag = document.createDocumentFragment();
     const corner = document.createElement("div");
     corner.className = "roll-header-cell";
     corner.textContent = "Nota";
-    grid.appendChild(corner);
+    frag.appendChild(corner);
 
     const stepChordCache = [];
+    const stepChordPcs = [];
     for (let s = 0; s < totalEighths; s++) {
       const infoStep = getChordAtEighthStep(sec, s);
       stepChordCache.push(infoStep);
+      const q = getQualityObj(infoStep.chord.quality);
+      stepChordPcs.push(new Set(q.intervals.map(iv => mod12(infoStep.chord.root + iv))));
       const hc = document.createElement("div");
       hc.className = "roll-header-cell" + (infoStep.isStart ? " chord-start" : "");
-      hc.textContent = infoStep.isStart ? StudioTheory.formatFullChordParts(infoStep.chord).fullText : (s % 2 === 0 ? `${Math.floor(s / 2) + 1}` : "·");
-      grid.appendChild(hc);
+      if (infoStep.isStart) {
+        hc.innerHTML = `<span class="roll-chord-tag">${StudioTheory.formatFullChordParts(infoStep.chord).fullText}</span>`;
+      } else {
+        hc.textContent = s % 2 === 0 ? `${Math.floor(s / 2) + 1}` : "·";
+      }
+      frag.appendChild(hc);
     }
 
-    // Filas de notas (de agudo a grave)
+    [...selectedMelNotes].forEach(n => { if (!sec.melody.includes(n)) selectedMelNotes.delete(n); });
+    syncMelSelectionBtn();
+
+    const harmIv = sec.harmonyInterval || 0;
+    const noteCellMap = new Map();
+    const harmCellSet = new Set();
+    sec.melody.forEach(n => {
+      const len = n.len || 1;
+      for (let k = 0; k < len; k++) {
+        const st = n.step + k;
+        if (st >= 0 && st < totalEighths) {
+          noteCellMap.set(`${st}:${n.midi}`, {
+            head: k === 0,
+            tail: k > 0,
+            note: n,
+            hasTailNext: k === 0 && len > 1,
+            isTailEnd: k > 0 && k === len - 1
+          });
+          if (harmIv) {
+            const hm = StudioTheory.getHarmonyMidiNote(n.midi, harmIv, stepChordCache[st].chord);
+            if (hm) harmCellSet.add(`${st}:${hm}`);
+          }
+        }
+      }
+    });
+
     for (let midi = ROLL_HIGH; midi >= ROLL_LOW; midi--) {
       const pc = mod12(midi);
       const oct = Math.floor(midi / 12) - 1;
       const lbl = document.createElement("div");
       lbl.className = "roll-row-label" + (BLACK_PCS.has(pc) ? " is-black" : "") + (pc === tonicPc ? " is-tonic" : "");
+      lbl.dataset.midi = String(midi);
       lbl.innerHTML = `<span>${getNoteLabel(pc)}</span><small>${oct}</small>`;
-      lbl.addEventListener("click", () => {
-        const ctx = getAudioCtx();
-        const mixer = StudioAudio.getMixer(ctx, state.fx);
-        StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, midi, ctx.currentTime, 0.55, 0.88, state.melodyTimbre || "piano");
-      });
-      grid.appendChild(lbl);
+      frag.appendChild(lbl);
 
+      const inScalePc = scalePcs.has(pc);
       for (let s = 0; s < totalEighths; s++) {
         const cell = document.createElement("div");
-        const ch = stepChordCache[s].chord;
-        const q = getQualityObj(ch.quality);
-        const chordPcs = new Set(q.intervals.map(iv => mod12(ch.root + iv)));
-        const headNote = sec.melody.find(n => n.step === s && n.midi === midi);
-        const tailNote = !headNote && sec.melody.find(n => n.midi === midi && s > n.step && s < n.step + (n.len || 1));
-        const harmIv = sec.harmonyInterval || 0;
-        const isHarmony = !headNote && !tailNote && harmIv && sec.melody.some(n =>
-          s >= n.step && s < n.step + (n.len || 1) && StudioTheory.getHarmonyMidiNote(n.midi, harmIv) === midi
-        );
+        const key = `${s}:${midi}`;
+        const entry = noteCellMap.get(key);
+        const isSel = !!(entry && selectedMelNotes.has(entry.note));
+        const isHarmony = !entry && harmIv && harmCellSet.has(key);
 
         cell.className = "roll-cell"
           + (s % eighthsPerBar === 0 ? " bar-start" : "")
-          + (chordPcs.has(pc) ? " in-chord" : (scalePcs.has(pc) ? " in-scale" : ""))
-          + (headNote ? " has-note" : "")
-          + (tailNote ? " has-note-tail" : "")
+          + (stepChordPcs[s].has(pc) ? " in-chord" : (inScalePc ? " in-scale" : ""))
+          + (entry ? (entry.head ? " has-note" : " has-note-tail") : "")
+          + (entry && entry.hasTailNext ? " is-note-joined-right" : "")
+          + (entry && entry.isTailEnd ? " is-note-tail-end" : "")
+          + (isSel ? " is-selected" : "")
           + (isHarmony ? " has-harmony" : "");
         cell.dataset.step = String(s);
         cell.dataset.midi = String(midi);
-
-        cell.addEventListener("click", () => {
-          pushUndoSnapshot();
-          const hitIdx = sec.melody.findIndex(n => n.midi === midi && s >= n.step && s < n.step + (n.len || 1));
-          if (hitIdx >= 0) {
-            sec.melody.splice(hitIdx, 1);
-            renderPianoRoll();
-          } else {
-            const drawLen = Math.min(state.melodyNoteLen || 2, totalEighths - s);
-            if (!state.polyphonicRoll) {
-              // Modo monofónico: evitar solapamiento en los pasos ocupados
-              sec.melody = sec.melody.filter(n => (n.step + (n.len || 1) <= s) || (n.step >= s + drawLen));
-            } else {
-              // Modo polifónico: solo evitar duplicado en la misma altura MIDI
-              sec.melody = sec.melody.filter(n => n.midi !== midi || (n.step + (n.len || 1) <= s) || (n.step >= s + drawLen));
-            }
-            sec.melody.push({ step: s, midi, len: drawLen, vel: 0.88 });
-            renderPianoRoll();
-            const ctx = getAudioCtx();
-            const mixer = StudioAudio.getMixer(ctx, state.fx);
-            const durSec = (60 / state.bpm) * 0.5 * drawLen;
-            StudioAudio.triggerMelodyNote(ctx, mixer.melodyIn, midi, ctx.currentTime, durSec, 0.88, state.melodyTimbre || "piano");
-          }
-        });
-        grid.appendChild(cell);
+        frag.appendChild(cell);
       }
     }
+    grid.replaceChildren(frag);
   }
 
   // Generador melódico musical con motivos, fraseo natural, notas guía y resolución
@@ -477,7 +763,14 @@
       });
     }
 
-    sec.melody = melody;
+    sec.melody = (window.StudioTheory && StudioTheory.refineMelodyMusically)
+      ? StudioTheory.refineMelodyMusically(melody, sec.chords, scalePcs, {
+          timeSignature: state.timeSignature || "4/4",
+          mode: state.mode || (state.isMinorCenter ? "minor" : "major"),
+          tonicPc,
+          sectionTitle: sec.title
+        })
+      : melody;
     renderPianoRoll();
     showToast("Melodía musical generada con fraseo y notas guía");
   }
@@ -748,6 +1041,7 @@
       renderFretboard();
     }
     if (isPaneActive("paneMelody")) renderPianoRoll();
+    if (isPaneActive("paneBass") && window.StudioBass) window.StudioBass.renderBassStudio();
     if (isPaneActive("paneLyrics")) renderLyricsEditor();
     if (isPaneActive("paneMidiProjects")) renderProjectsList();
     updateUndoButtons();
@@ -758,6 +1052,7 @@
   function onLivePlaybackChord(activeItem, eighthStepInSection) {
     const instOpen = isPaneActive("paneInstruments");
     const melOpen = isPaneActive("paneMelody");
+    const bassOpen = isPaneActive("paneBass");
     const sheetOpen = isPaneActive("paneSheet");
     if (!activeItem) {
       if (lastLiveChord !== null) {
@@ -766,6 +1061,7 @@
         if (sheetOpen && window.StudioPro) window.StudioPro.highlightLiveSheetBar(null, -1);
       }
       if (melOpen) highlightRollPlayhead(-1, -1);
+      if (bassOpen && window.StudioBass) window.StudioBass.highlightBassPlayhead(-1, -1);
       return;
     }
     const sig = `${activeItem.secIdx}:${activeItem.chordIdx}`;
@@ -784,6 +1080,7 @@
       }
     }
     if (melOpen) highlightRollPlayhead(activeItem.secIdx, eighthStepInSection);
+    if (bassOpen && window.StudioBass) window.StudioBass.highlightBassPlayhead(activeItem.secIdx, eighthStepInSection);
     if (sheetOpen && window.StudioPro) window.StudioPro.highlightLiveSheetBar(activeItem, eighthStepInSection);
   }
 
@@ -799,8 +1096,9 @@
         scope.querySelectorAll(".studio-tab").forEach(t => t.classList.toggle("active", t === tab));
         scope.querySelectorAll(".studio-pane").forEach(p => p.classList.toggle("active", p.id === target));
         if (target === "paneMelody") renderPianoRoll();
+        if (target === "paneBass" && window.StudioBass) window.StudioBass.renderBassStudio();
         if (target === "paneLyrics") { renderLyricsEditor(); if (window.StudioCompose) window.StudioCompose.renderLyricsMetrics(); }
-        if (target === "paneInstruments") { renderPiano(); renderFretboard(); }
+        if (target === "paneInstruments") { renderPiano(); renderFretboard(); if (window.StudioPro) window.StudioPro.renderScaleFretboard(); }
         if (target === "paneArrange" && window.StudioCompose) { window.StudioCompose.renderDrumEditor(); }
         if (target === "paneLabHarmony" && window.StudioCompose) { window.StudioCompose.renderTensionCurve(); }
         if (target === "paneSheet" && window.StudioCompose) window.StudioCompose.renderSheetMusic();
@@ -810,6 +1108,23 @@
 
     // Selector de Modo / Escala
     const modeSel = document.getElementById("modeSelect");
+    document.getElementById("btnDeleteMelSel")?.addEventListener("click", deleteSelectedMelNotes);
+    document.addEventListener("keydown", (ev) => {
+      if (!isPaneActive("paneMelody") || !selectedMelNotes.size) return;
+      const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (ev.key === "Delete" || ev.key === "Backspace") {
+        ev.preventDefault();
+        deleteSelectedMelNotes();
+      } else if (ev.key === "Escape") {
+        selectedMelNotes.clear();
+        syncMelSelectionBtn();
+        renderPianoRoll();
+      } else if (ev.key === "ArrowUp") { ev.preventDefault(); nudgeSelectedMelNotes(0, 1); }
+      else if (ev.key === "ArrowDown") { ev.preventDefault(); nudgeSelectedMelNotes(0, -1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); nudgeSelectedMelNotes(-1, 0); }
+      else if (ev.key === "ArrowRight") { ev.preventDefault(); nudgeSelectedMelNotes(1, 0); }
+    });
     if (modeSel) {
       modeSel.addEventListener("change", (e) => {
         state.mode = e.target.value;
@@ -930,7 +1245,21 @@
       qwertyEnabled = !qwertyEnabled;
       e.currentTarget.classList.toggle("active", qwertyEnabled);
       e.currentTarget.textContent = qwertyEnabled ? "Teclado PC: ON" : "Teclado PC: OFF";
-      showToast(qwertyEnabled ? "Toca el piano con teclas Z–M y Q–P" : "Teclado PC desactivado");
+      showToast(qwertyEnabled
+        ? (qwertyChordMode ? "Modo Acordes activo: Z–M tocan grados I–vii° (Shift+tecla añade)" : "Toca el piano con teclas Z–M y Q–P")
+        : "Teclado PC desactivado");
+    });
+
+    document.getElementById("btnQwertyChordMode")?.addEventListener("click", (e) => {
+      qwertyChordMode = !qwertyChordMode;
+      e.currentTarget.classList.toggle("active", qwertyChordMode);
+      e.currentTarget.textContent = qwertyChordMode ? "Acordes Z–M: ON" : "Acordes Z–M: OFF";
+      if (qwertyChordMode && !qwertyEnabled) {
+        qwertyEnabled = true;
+        const qBtn = document.getElementById("btnQwertyToggle");
+        if (qBtn) { qBtn.classList.add("active"); qBtn.textContent = "Teclado PC: ON"; }
+      }
+      showToast(qwertyChordMode ? "Z–M disparan acordes I–vii° (Shift+tecla añade al secuenciador)" : "Z–M vuelven a notas individuales");
     });
 
     // Guitarra / Ukelele switch y posición

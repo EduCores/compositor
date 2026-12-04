@@ -87,9 +87,9 @@ export default {
 
       const requestedModel = String(payload.model || DEFAULT_GEMINI_MODEL).trim();
       const model = GEMINI_MODEL_RE.test(requestedModel) ? requestedModel : DEFAULT_GEMINI_MODEL;
-      const systemPrompt = String(payload.systemPrompt || "").slice(0, 14000);
-      const userPrompt = String(payload.userPrompt || "").slice(0, 18000);
-      const temperature = Math.max(0.1, Math.min(1.2, Number(payload.temperature) || 0.8));
+      const systemPrompt = String(payload.systemPrompt || "").slice(0, 18000);
+      const userPrompt = String(payload.userPrompt || "").slice(0, 24000);
+      const temperature = Math.max(0.1, Math.min(1.2, Number(payload.temperature) || 0.68));
 
       if (!userPrompt) {
         return jsonResp({ error: "Falta userPrompt" }, 400, headers);
@@ -115,7 +115,8 @@ export default {
       }
 
       const gData = await gRes.json();
-      const text = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parts = gData?.candidates?.[0]?.content?.parts || [];
+      const text = parts.filter(pt => !pt.thought && typeof pt.text === "string").map(pt => pt.text).join("") || parts[0]?.text || "";
       return jsonResp({ text, model }, 200, headers);
     }
 

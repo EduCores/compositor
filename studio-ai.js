@@ -146,12 +146,11 @@
   function buildSystemPrompt(action = "compose") {
     const stylesStr = getAvailableStylesList().join(", ");
     return [
-      "Eres el compositor musical y arreglista experto integrado dentro de la aplicación 'Compositor'.",
-      "RESPONDE ÚNICAMENTE con un objeto JSON válido (sin markdown, sin explicaciones fuera del JSON).",
+      "Eres un compositor de conservatorio, arreglista y productor musical de élite integrado en 'Compositor'.",
+      "RESPONDE ÚNICAMENTE con un objeto JSON válido (sin markdown, sin texto fuera del JSON).",
       "",
       "=== CAPACIDADES EXACTAS DEL MOTOR DE COMPOSITOR ===",
-      "- Tonalidad del Círculo de Quintas (`keyIndex` 0..11): 0=C/Am, 1=G/Em, 2=D/Bm, 3=A/F#m, 4=E/C#m, 5=B/G#m, 6=F#/D#m (o Gb/Ebm), 7=Db/Bbm, 8=Ab/Fm, 9=Eb/Cm, 10=Bb/Gm, 11=F/Dm.",
-      "- `isMinorCenter`: true para tonalidad menor, false para mayor.",
+      "- `tonic`: nota tónica exacta en inglés (`C`, `Db`, `D`, `Eb`, `E`, `F`, `F#`, `Gb`, `G`, `Ab`, `A`, `Bb`, `B`). Obligatorio: la app calcula automáticamente `keyIndex` e `isMinorCenter` a partir de `tonic` + `mode`.",
       `- \`mode\`: uno de [${VALID_MODES.join(", ")}].`,
       `- \`bpm\`: entero entre 40 y 220.`,
       `- \`timeSignature\`: uno de [${VALID_TIME_SIGS.join(", ")}].`,
@@ -159,51 +158,71 @@
       `- \`sound\` (timbre de acordes): uno de [${VALID_SOUNDS.join(", ")}].`,
       `- \`melodyTimbre\`: uno de [${VALID_MELODY_TIMBRES.join(", ")}].`,
       `- \`masterCharacter\`: uno de [${VALID_AESTHETICS.join(", ")}].`,
-      `- \`openVoicing\`: boolean (true para Drop-2 amplio, false para voicing cerrado).`,
-      "- Acordes (`chords`): cada acorde tiene `{ \"root\": 0..11 (C=0,C#=1,D=2,Eb=3,E=4,F=5,F#=6,G=7,Ab=8,A=9,Bb=10,B=11), \"quality\": calidad, \"duration\": 1..16 (tiempos de negra), \"inversion\": 0..3, \"bass\": null o 0..11 }`.",
+      `- \`openVoicing\`: boolean (true para Drop-2 abierto y cálido, false para voicing cerrado).`,
+      "- Acordes (`chords`): `{ \"root\": 0..11 (C=0, Db=1, D=2, Eb=3, E=4, F=5, F#=6, G=7, Ab=8, A=9, Bb=10, B=11), \"quality\": calidad, \"duration\": 1..16 (tiempos de negra), \"inversion\": 0..3, \"bass\": null o 0..11 }`.",
       `- \`quality\` válidas: [${VALID_QUALITIES.join(", ")}].`,
-      "- Secciones (`sections`): usa títulos estructurales claros (`Intro`, `Verso`, `Pre-coro`, `Coro`, `Puente`, `Solo`, `Cierre`).",
-      "  Cada sección admite: `title`, `repeat` (1..4), `variation` (1..4), `dynamics` (`pp|p|mf|f|ff`), `bassStyle` (`style|walking|arpeggio|slap|reggae`), `pedalTone` (`null` o `0..11`), `drumFill` (`true|false`), `harmonyInterval` (`0|3|6|-3`), `mute` (`{chords,bass,drums,melody}`), `chords`, `melodyAbc`, `lyrics`.",
-      "- Melodía en notación musical ABC (`melodyAbc`): escribe SIEMPRE la melodía en notación ABC estándar con unidad L:1/8 (1 unidad = 1 corchea, 2 = negra, 4 = blanca, z2/z4 = silencio, | = barra de compás). Octava 4: C D E F G A B; octava 5: c d e f g a b; sostenido `^`, bemol `_`, becuadro `=`. Usa frases cantables con motivos, pregunta-respuesta y silencios para respirar.",
-      "- Letra (`lyrics`): formato ChordPro con acordes entre corchetes alineados a los acordes de la sección, ej. `[Do]Cuando cae la [Sol]tarde sobre el [La m]mar`.",
+      "- Secciones (`sections`): títulos claros (`Intro`, `Verso`, `Pre-coro`, `Coro`, `Puente`, `Solo`, `Cierre`).",
+      "  Campos por sección: `title`, `repeat` (1..4), `variation` (1..4), `dynamics` (`pp|p|mf|f|ff`), `bassStyle` (`style|walking|arpeggio|slap|reggae`), `pedalTone` (`null` o `0..11`), `drumFill` (`true|false`), `harmonyInterval` (SOLO `0` apagado, `2` = 3ª arriba, `-2` = 3ª abajo, `-5` = 6ª abajo — NUNCA uses 3 ni 6), `mute` (`{chords,bass,drums,melody}`), `chords`, `melodyAbc`, `lyrics`.",
+      "- Melodía en notación ABC concert-pitch (`melodyAbc`, unidad `L:1/8` = 1 corchea; `2`=negra, `4`=blanca, `z2`/`z4`=silencio, `|`=barra de compás):",
+      "  * REGLA DE ALTURA CRÍTICA: escribe SIEMPRE en concert pitch con alteraciones EXPLÍCITAS (sin armadura oculta): letras `C D E F G A B` (octava 4) y `c d e f g a b` (octava 5) son SIEMPRE NATURALES; escribe SIEMPRE `^` para sostenido (`^F`, `^C`) y `_` para bemol (`_B`, `_E`) en CADA nota alterada.",
+      "- Letra (`lyrics`): formato ChordPro con acordes entre corchetes alineados a los acordes de la sección.",
       "",
-      "=== REGLAS DE CALIDAD MUSICAL ===",
-      "1. Evita progresiones planas o repetitivas: usa conducción de voces (inversiones o bajos en barra `bass`), cadencias reales, intercambios modales o dominantes secundarios cuando el estilo lo pida, y arco dinámico claro (Intro `p`, Verso `mf`, Pre-coro `f`, Coro `ff`, Cierre `p`).",
-      "2. En cada compás de 4/4 suma 4 tiempos de duración (en 3/4 suma 3, en 6/8 suma 3, en 5/4 suma 5, en 2/4 suma 2).",
-      "3. La duración total de `melodyAbc` en corcheas debe coincidir con `(suma de duraciones de acordes de la sección) * 2`.",
-      action === "melody" ? "4. MODO SOLO MELODÍA: conserva EXACTAMENTE los acordes, tonalidad y estructura de la canción actual; enfócate en crear líneas melódicas memorables en `melodyAbc` + `harmonyInterval` opcional." :
-      action === "lyrics" ? "4. MODO SOLO LETRA: conserva EXACTAMENTE los acordes y secciones actuales; escribe letras expresivas en formato ChordPro con buena métrica y rima." :
-      action === "refine" ? "4. MODO MEJORAR/RE-ARMONIZAR: toma la canción actual como base y aplícale exactamente las mejoras solicitadas manteniendo coherencia musical." :
-      "4. MODO CANCIÓN COMPLETA: entrega una canción estructurada de 4 a 6 secciones (ej. Intro, Verso, Pre-coro, Coro, Puente, Cierre) con progresiones ricas, melodías cantables en `melodyAbc` y letra ChordPro.",
+      "=== REGLAS DE TEORÍA MUSICAL Y ARQUITECTURA TOP ===",
+      "1. ARMONÍA FUNCIONAL REAL: construye arcos Tónica (I/i, vi) → Predominante (ii/iiø7, IV/iv) → Dominante (V/V7) → Resolución (I/i auténtica o vi rota). Si usas un dominante secundario (ej. V7/ii, V7/V, V7/vi), RESUÉLVELO siempre a su acorde objetivo por 5ª descendente. Usa intercambio modal (`iv`, `bVI`, `bVII` en mayor; `IV` dórico o `V7` armónica en menor) con intención emocional y bajos conducidos por grado conjunto (`inversion` o `bass`, ej. I → V/7 → vi o i → i/b7 → bVI → V7).",
+      "2. CONTRASTE ESTRUCTURAL Y FORMA: NO repitas la misma progresión en todas las secciones. `Intro` (2-4 compases, `p`, sin batería o suave), `Verso` (4-8 compases, `mf`, base estable, `harmonyInterval: 0`), `Pre-coro` (2-4 compases, `f`, inicia en IV/ii/vi y termina en tensión sobre V o V7), `Coro` (4-8 compases, `f`/`ff`, progresión más memorable y abierta, opcional `harmonyInterval: 2` o `-2`), `Puente` (4 compases, giro armónico fresco cerrando en V7), `Cierre` (2-4 compases, `p`, reposa en tónica I/i).",
+      "3. MÉTRICA EXACTA DE COMPASES: la suma de `duration` de cada sección DEBE ser múltiplo exacto del compás: `4/4` = 4 tiempos/compás (8 corcheas), `3/4` = 3 (6 corcheas), `6/8` = 3 tiempos de negra = 6 corcheas/compás (1 compás de 6/8 = `duration: 3`), `5/4` = 5 (10 corcheas), `2/4` = 2 (4 corcheas).",
+      "4. MELODÍA CANTABLE Y ALINEADA: en `melodyAbc` separa CADA compás con `|` sumando EXACTAMENTE las corcheas del compás; aterriza en notas guía del acorde (3ª, 5ª, 7ª, raíz) en tiempos fuertes, evita sostener la 4ª justa sobre acordes mayores/dominantes, y deja silencios (`z2`, `z3`) para respirar.",
+      action === "melody" ? "5. MODO SOLO MELODÍA: conserva EXACTAMENTE los acordes, tonalidad y estructura actuales; enfócate en crear melodías memorables en `melodyAbc` + `harmonyInterval` (`0`, `2`, `-2` o `-5`)." :
+      action === "lyrics" ? "5. MODO SOLO LETRA: conserva EXACTAMENTE los acordes y secciones actuales; escribe letras expresivas ChordPro con buena métrica y rima." :
+      action === "refine" ? "5. MODO MEJORAR/RE-ARMONIZAR: eleva la canción actual aplicando conducción de voces, sustituciones elegantes, mejores cadencias y contraste seccional." :
+      "5. MODO CANCIÓN COMPLETA: entrega 4 a 6 secciones bien diferenciadas (Intro, Verso, Pre-coro, Coro, Puente/Cierre) con armonía funcional impecable, melodías cantables en `melodyAbc` y letra ChordPro.",
       "",
       "=== ESQUEMA JSON DE SALIDA OBLIGATORIO ===",
-      '{"title":"Nombre de la canción","notes":"Breve nota musical de 1 línea","keyIndex":0,"isMinorCenter":false,"mode":"major","bpm":100,"timeSignature":"4/4","style":"Pop 1","sound":"grand","melodyTimbre":"piano","masterCharacter":"studio","openVoicing":false,"sections":[{"title":"Intro","repeat":1,"variation":1,"dynamics":"p","bassStyle":"style","pedalTone":null,"drumFill":true,"harmonyInterval":0,"mute":{"chords":false,"bass":false,"drums":true,"melody":false},"chords":[{"root":0,"quality":"maj7","duration":4,"inversion":0,"bass":null}],"melodyAbc":"z2 E2 G2 A2 | G4 E2 D2","lyrics":""}]}'
+      '{"title":"Nombre de la canción","notes":"Breve nota musical de 1 línea","tonic":"D","mode":"minor","bpm":92,"timeSignature":"4/4","style":"Pop 1","sound":"grand","melodyTimbre":"piano","masterCharacter":"studio","openVoicing":true,"sections":[{"title":"Intro","repeat":1,"variation":1,"dynamics":"p","bassStyle":"style","pedalTone":null,"drumFill":true,"harmonyInterval":0,"mute":{"chords":false,"bass":false,"drums":true,"melody":false},"chords":[{"root":2,"quality":"m9","duration":4,"inversion":0,"bass":null},{"root":10,"quality":"maj7","duration":4,"inversion":0,"bass":null}],"melodyAbc":"z2 F2 A2 G2 | F4 D2 z2","lyrics":""}]}'
     ].join("\n");
   }
 
   function buildMelodistSystemPrompt() {
     return [
-      "Eres un melodista y arreglista vocal/instrumental de estudio de primer nivel.",
-      "Recibirás la estructura y progresión exacta de una canción (tonalidad, modo, compás, BPM y acordes por sección).",
-      "Tu ÚNICA misión es componer líneas melódicas excepcionales, cantables y memorables en notación musical ABC (`L:1/8`, 1 unidad = 1 corchea).",
+      "Eres un melodista y compositor vocal/instrumental ganador de Grammy y formado en conservatorio.",
+      "Recibirás la partitura armónica EXACTA compás por compás de cada sección: escala en ABC (`scaleAbc`), corcheas por compás (`eighthsPerBar`), y para cada acorde sus notas reales (`tones`) y notas a evitar (`avoid`).",
+      "Tu ÚNICA misión es componer líneas melódicas inolvidables, armónicamente impecables y emocionalmente expresivas en notación ABC concert-pitch (`L:1/8`, 1 unidad = 1 corchea).",
       "RESPONDE ÚNICAMENTE con JSON válido sin markdown ni texto adicional.",
       "",
-      "=== REGLAS DE ORO PARA MELODÍAS DE CALIDAD ===",
-      "1. Notación ABC estricta (L:1/8): `C D E F G A B` (octava 4: C4..B4), `c d e f g a b` (octava 5: C5..B5), `^` sostenido, `_` bemol, `=` becuadro, `z` silencio (`z2`=negra, `z4`=blanca), `-` ligadura, `|` barra de compás.",
-      "2. Respeta la extensión exacta de cada sección (`totalEighths` corcheas).",
-      "3. Usa notas guía del acorde activo (3ª, 5ª, 7ª o fundamental) en tiempos fuertes y notas de paso/bordaduras en tiempos débiles.",
-      "4. Crea motivos reales: construye una frase de 2 compases y respóndela en los siguientes 2 (pregunta-respuesta), dejando silencios (`z2`, `z3`, `z4`) para respirar.",
-      "5. Contraste por sección: Verso más íntimo/bajo (C4..A4), Pre-coro ascendente, Coro en el clímax más agudo y memorable (G4..E5) con `harmonyInterval` (3 o 6) si aporta fuerza; Intro/Cierre con motivo instrumental breve.",
+      "=== REGLAS DE ORO DE COMPOSICIÓN MELÓDICA ===",
+      "1. ABC CONCERT-PITCH ESTRICTO (SIN ARMADURA OCULTA): `C D E F G A B` (octava 4: C4..B4), `c d e f g a b` (octava 5: C5..B5), `A, B,` (A3, B3). Las letras sin prefijo son SIEMPRE NATURALES. Usa SIEMPRE `^` (sostenido) y `_` (bemol) tal como aparecen en `scaleAbc` y en `tones` de cada compás. `z` = silencio (`z2`=negra, `z3`=negra con puntillo, `z4`=blanca), `-` = ligadura, `|` = barra de compás. NO escribas acordes `[CEG]`, ni notas de adorno `{G}`, ni cabeceras `K:`/`M:`.",
+      "2. SINCRONÍA EXACTA POR COMPÁS: separa CADA compás con `|`. Cada compás DEBE sumar EXACTAMENTE `eighthsPerBar` corcheas (ej. 8 en 4/4, 6 en 6/8 o 3/4, 10 en 5/4) para que cada frase caiga clavada sobre su acorde.",
+      "3. ARMONÍA IMPECABLE: en los tiempos fuertes y notas largas (`2`, `3`, `4`), aterriza SIEMPRE en las notas listadas en `tones` del acorde activo (prioriza 3ª y 7ª como notas guía). NUNCA sostengas una nota listada en `avoid` en tiempo fuerte (úsala solo brevemente de paso resolviendo por semitono hacia abajo). Si un acorde tiene una nota alterada fuera de escala (dominante secundario o préstamo, ej. `^C` en A7 o `_A` en Fm), ABRAZA esa nota guía en tu melodía para que brille el giro armónico.",
+      "4. MOTIVO, DESARROLLO Y FORMA (A - A' - B - A''): crea un motivo rítmico-melódico memorable de 1-2 compases, repítelo con variación secuencial adaptando las alturas a los siguientes acordes (pregunta-respuesta), construye un único clímax agudo claro, y resuelve con calma al final de cada frase.",
+      "5. CONDUCCIÓN Y RESPIRACIÓN: ~70% movimiento por grado conjunto (2ªs) y saltos suaves de 3ª; tras un salto expresivo (4ª/5ª/6ª), recupera por grado conjunto en dirección opuesta. Deja 20-35% de silencios (`z2`, `z3`, `z4`) para que la melodía respire como un cantante real.",
+      "6. ARCO DE REGISTRO Y 2ª VOZ POR SECCIÓN: Intro = motivo instrumental conciso (`harmonyInterval: 0`); Verso = íntimo y cálido (`C4..A4`, `harmonyInterval: 0`); Pre-coro = ascendente y expectante (`E4..c5`, `harmonyInterval: 0`); Coro = clímax abierto y gancho más agudo (`G4..g5`), opcional `harmonyInterval`: SOLO `2` (3ª arriba), `-2` (3ª abajo) o `-5` (6ª abajo) — NUNCA `3` ni `6`; Puente = contorno nuevo contrastante; Cierre = resolución serena a la tónica.",
       "",
       '=== ESQUEMA JSON OBLIGATORIO ===',
-      '{"sections":[{"index":0,"melodyAbc":"z2 E2 G2 A2 | G4 z2 E2","harmonyInterval":0}]}'
+      '{"sections":[{"index":0,"melodyAbc":"z2 F2 A2 c2 | _B3 A G2 F2 | E2 G2 _B2 A2 | G4 z4","harmonyInterval":0}]}'
     ].join("\n");
   }
 
   function buildMelodistUserPrompt(song, userPromptText) {
-    const keyItem = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[song.keyIndex]) || { majAng: "C", minAng: "Am" };
+    const keyItem = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[song.keyIndex]) || { majAng: "C", minAng: "Am", root: 0, minRoot: 9 };
     const keyLabel = song.isMinorCenter ? keyItem.minAng : keyItem.majAng;
+    const tonicPc = song.isMinorCenter ? keyItem.minRoot : keyItem.root;
+    const ts = song.timeSignature || "4/4";
+    let scaleAbc = "";
+
     const secSummary = song.sections.map((sec, idx) => {
+      if (window.StudioTheory && StudioTheory.describeSectionHarmonyForMelodist) {
+        const plan = StudioTheory.describeSectionHarmonyForMelodist(sec.chords, tonicPc, song.mode, ts);
+        if (!scaleAbc) scaleAbc = plan.scaleAbc;
+        return {
+          index: idx,
+          title: sec.title,
+          dynamics: sec.dynamics,
+          eighthsPerBar: plan.eighthsPerBar,
+          totalEighths: plan.totalEighths,
+          bars: plan.bars,
+          lyricsHint: (sec.lyrics || "").slice(0, 140)
+        };
+      }
       const totalEighths = sec.chords.reduce((a, c) => a + c.duration, 0) * 2;
       const prog = sec.chords.map(c => {
         const nm = PC_TO_CHORD_NAME[mod12(c.root)] || "C";
@@ -216,7 +235,7 @@
         dynamics: sec.dynamics,
         totalEighths,
         progression: prog,
-        lyricsHint: (sec.lyrics || "").slice(0, 120)
+        lyricsHint: (sec.lyrics || "").slice(0, 140)
       };
     });
     return JSON.stringify({
@@ -224,8 +243,9 @@
       title: song.title,
       key: keyLabel,
       mode: song.mode,
+      scaleAbc,
       bpm: song.bpm,
-      timeSignature: song.timeSignature,
+      timeSignature: ts,
       style: song.style,
       sections: secSummary
     });
@@ -304,18 +324,6 @@
     const baseCtx = buildCurrentSongContext();
     const preserveChords = action === "melody" || action === "lyrics";
 
-    let keyIndex = typeof rawData.keyIndex === "number" ? mod12(Math.round(rawData.keyIndex)) : state.selectedIndex;
-    const isMinorCenter = typeof rawData.isMinorCenter === "boolean" ? rawData.isMinorCenter : !!state.isMinorCenter;
-    // Si la IA envió `key` como nombre de nota (ej. "D" o "Re"), mapearlo a CIRCLE_DATA
-    if (typeof rawData.keyIndex !== "number" && typeof rawData.key === "string" && typeof CIRCLE_DATA !== "undefined") {
-      const pc = parsePitchClass(rawData.key.replace(/\s*(minor|menor|major|mayor|m)$/i, ""));
-      if (pc !== null) {
-        const found = CIRCLE_DATA.findIndex(d => (isMinorCenter ? d.minRoot : d.root) === pc);
-        if (found >= 0) keyIndex = found;
-      }
-    }
-
-    const mode = VALID_MODES.includes(rawData.mode) ? rawData.mode : (isMinorCenter ? "minor" : "major");
     const bpm = typeof rawData.bpm === "number" && Number.isFinite(rawData.bpm)
       ? Math.max(40, Math.min(220, Math.round(rawData.bpm)))
       : (state.bpm || 100);
@@ -328,10 +336,10 @@
 
     const rawSections = Array.isArray(rawData.sections) && rawData.sections.length ? rawData.sections : [];
     const fallbackNames = ["Intro", "Verso", "Pre-coro", "Coro", "Puente", "Solo", "Cierre"];
-
-    const normalizedSections = [];
     const sourceCount = preserveChords ? Math.max(state.sections.length, 1) : rawSections.length;
 
+    // Fase 1: Normalizar y pulir los acordes de todas las secciones ANTES de reconciliar tonalidad y parsear melodías
+    const draftSections = [];
     for (let i = 0; i < sourceCount; i++) {
       const aiSec = rawSections[i] || {};
       const curSec = state.sections[i] || null;
@@ -345,31 +353,84 @@
           const r = parsePitchClass(c.root);
           if (r === null) return;
           const b = c.bass !== null && c.bass !== undefined ? parsePitchClass(c.bass) : null;
-          chords.push({
+          const rawChord = {
             root: r,
             quality: normalizeQuality(c.quality),
             duration: Math.max(1, Math.min(16, Math.round(Number(c.duration) || 4))),
             inversion: Math.max(0, Math.min(3, Math.round(Number(c.inversion) || 0))),
             bass: b
-          });
+          };
+          chords.push(window.StudioTheory && StudioTheory.polishChordHarmony
+            ? StudioTheory.polishChordHarmony(rawChord)
+            : rawChord);
         });
       }
       if (!chords.length) continue;
+      draftSections.push({ i, aiSec, curSec, chords });
+    }
 
+    if (!draftSections.length) {
+      throw new Error("La IA no devolvió ninguna sección con acordes válidos.");
+    }
+
+    // Fase 2: Reconciliar tonalidad y modo reales con los acordes (corrige keyIndex erróneos del Círculo de Quintas)
+    let keyIndex, isMinorCenter, mode, targetTonicPc;
+    if (preserveChords) {
+      keyIndex = baseCtx.keyIndex;
+      isMinorCenter = baseCtx.isMinorCenter;
+      mode = baseCtx.mode;
+      const cItem = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[keyIndex]) || { root: 0, minRoot: 9 };
+      targetTonicPc = isMinorCenter ? cItem.minRoot : cItem.root;
+    } else if (window.StudioTheory && StudioTheory.reconcileKeyAndMode) {
+      const rec = StudioTheory.reconcileKeyAndMode(rawData, draftSections);
+      keyIndex = rec.keyIndex;
+      isMinorCenter = rec.isMinorCenter;
+      mode = rec.mode;
+      targetTonicPc = rec.tonicPc;
+    } else {
+      keyIndex = typeof rawData.keyIndex === "number" ? mod12(Math.round(rawData.keyIndex)) : state.selectedIndex;
+      isMinorCenter = typeof rawData.isMinorCenter === "boolean" ? rawData.isMinorCenter : !!state.isMinorCenter;
+      mode = VALID_MODES.includes(rawData.mode) ? rawData.mode : (isMinorCenter ? "minor" : "major");
+      const cItem = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[keyIndex]) || { root: 0, minRoot: 9 };
+      targetTonicPc = isMinorCenter ? cItem.minRoot : cItem.root;
+    }
+
+    const effectiveTimeSig = preserveChords ? baseCtx.timeSignature : timeSignature;
+    const targetScalePcs = (window.StudioTheory && StudioTheory.getScalePitchClassesForKey)
+      ? StudioTheory.getScalePitchClassesForKey(targetTonicPc, mode)
+      : [0, 2, 4, 5, 7, 9, 11];
+
+    const normHarmIv = (rawV, fallbackV) => {
+      if (rawV === undefined || rawV === null || rawV === "") return fallbackV || 0;
+      if (window.StudioTheory && StudioTheory.normalizeHarmonyInterval) {
+        return StudioTheory.normalizeHarmonyInterval(rawV);
+      }
+      const n = Number(rawV);
+      if ([0, 2, -2, -5].includes(n)) return n;
+      if (n === 3) return 2;
+      if (n === -3) return -2;
+      if (n === 6 || n === -6) return -5;
+      return fallbackV || 0;
+    };
+
+    // Fase 3: Parsear melodía ABC con armadura/concert-pitch auto-detectada + Crítico Melódico de conservatorio
+    const normalizedSections = [];
+    for (const { i, aiSec, curSec, chords } of draftSections) {
+      const secTitle = String(aiSec.title || (curSec && curSec.title) || fallbackNames[i % fallbackNames.length]).slice(0, 40);
       const totalEighths = Math.max(4, chords.reduce((a, c) => a + c.duration, 0) * 2);
-      const targetCircle = (typeof CIRCLE_DATA !== "undefined" && CIRCLE_DATA[preserveChords ? baseCtx.keyIndex : keyIndex]) || { root: 0, minRoot: 9 };
-      const targetIsMin = preserveChords ? baseCtx.isMinorCenter : isMinorCenter;
-      const targetTonicPc = targetIsMin ? targetCircle.minRoot : targetCircle.root;
-      const targetMode = preserveChords ? baseCtx.mode : mode;
-      const targetScalePcs = (window.StudioTheory && StudioTheory.getScalePitchClassesForKey)
-        ? StudioTheory.getScalePitchClassesForKey(targetTonicPc, targetMode)
-        : [0, 2, 4, 5, 7, 9, 11];
+      const mObj = (aiSec.mute && typeof aiSec.mute === "object") ? aiSec.mute : (curSec && curSec.mute) || {};
+      const muteState = { chords: !!mObj.chords, bass: !!mObj.bass, drums: !!mObj.drums, melody: !!mObj.melody };
 
       let melody = [];
       if (action === "lyrics" && curSec) {
         melody = (curSec.melody || []).map(n => ({ ...n }));
       } else if (typeof aiSec.melodyAbc === "string" && aiSec.melodyAbc.trim() && window.StudioTheory && StudioTheory.parseAbcToMelody) {
-        melody = StudioTheory.parseAbcToMelody(aiSec.melodyAbc, totalEighths, targetTonicPc, targetIsMin);
+        melody = StudioTheory.parseAbcToMelody(aiSec.melodyAbc, totalEighths, targetTonicPc, isMinorCenter, {
+          mode,
+          timeSignature: effectiveTimeSig,
+          chords,
+          scalePcs: targetScalePcs
+        });
       } else {
         const melodySrc = Array.isArray(aiSec.melody) ? aiSec.melody : [];
         melodySrc.forEach(n => {
@@ -377,32 +438,42 @@
           const step = Math.round(Number(n.step));
           let midi = Math.round(Number(n.midi));
           if (!Number.isFinite(step) || !Number.isFinite(midi) || step < 0 || step >= totalEighths) return;
-          while (midi < 60) midi += 12;
-          while (midi > 79) midi -= 12;
           const len = Math.max(1, Math.min(8, Math.round(Number(n.len) || 2)));
           const vel = Math.max(0.4, Math.min(1.0, Number(n.vel) || 0.86));
           melody.push({ step, midi, len: Math.min(len, totalEighths - step), vel });
         });
       }
 
-      // Crítico musical local: pulir contornos, evitar solapes y choques accidentales en tiempos fuertes
+      // Crítico musical local: evitar avoid notes sin resolver, choques al cambiar de acorde, saltos bruscos y solapes
       if (action !== "lyrics" && melody.length && window.StudioTheory && StudioTheory.refineMelodyMusically) {
-        melody = StudioTheory.refineMelodyMusically(melody, chords, targetScalePcs);
+        melody = StudioTheory.refineMelodyMusically(melody, chords, targetScalePcs, {
+          timeSignature: effectiveTimeSig,
+          mode,
+          tonicPc: targetTonicPc,
+          sectionTitle: secTitle
+        });
       }
 
-      const mObj = (aiSec.mute && typeof aiSec.mute === "object") ? aiSec.mute : (curSec && curSec.mute) || {};
+      // Red de seguridad: si la sección no tiene melodía silenciada pero el ABC vino vacío/corrupto, generar motivo armónico limpio
+      if (action !== "lyrics" && !muteState.melody && melody.length < 2 && window.StudioTheory && StudioTheory.composeMusicalFallbackMelody) {
+        melody = StudioTheory.composeMusicalFallbackMelody(chords, targetScalePcs, {
+          timeSignature: effectiveTimeSig,
+          mode,
+          sectionTitle: secTitle
+        });
+      }
+
       const pedalRaw = aiSec.pedalTone !== undefined ? aiSec.pedalTone : (curSec ? curSec.pedalTone : null);
       const pedalTone = pedalRaw !== null && pedalRaw !== undefined ? parsePitchClass(pedalRaw) : null;
-      const harmRaw = Number(aiSec.harmonyInterval);
-      const harmonyInterval = [0, 3, 6, -3].includes(harmRaw) ? harmRaw : ((curSec && curSec.harmonyInterval) || 0);
+      const harmonyInterval = normHarmIv(aiSec.harmonyInterval, curSec && curSec.harmonyInterval);
 
       normalizedSections.push({
         id: `sec-${typeof nextSectionUid !== "undefined" ? nextSectionUid++ : (Date.now() + i)}`,
-        title: String(aiSec.title || (curSec && curSec.title) || fallbackNames[i % fallbackNames.length]).slice(0, 40),
+        title: secTitle,
         repeat: Math.max(1, Math.min(4, Math.round(Number(aiSec.repeat) || (curSec ? curSec.repeat : 1)))),
         variation: Math.max(1, Math.min(4, Math.round(Number(aiSec.variation) || (curSec ? curSec.variation : 1)))),
         dynamics: VALID_DYNAMICS.includes(aiSec.dynamics) ? aiSec.dynamics : ((curSec && curSec.dynamics) || "mf"),
-        mute: { chords: !!mObj.chords, bass: !!mObj.bass, drums: !!mObj.drums, melody: !!mObj.melody },
+        mute: muteState,
         pedalTone,
         drumFill: aiSec.drumFill !== false,
         bassStyle: VALID_BASS_STYLES.includes(aiSec.bassStyle) ? aiSec.bassStyle : ((curSec && curSec.bassStyle) || "style"),
@@ -414,18 +485,14 @@
       });
     }
 
-    if (!normalizedSections.length) {
-      throw new Error("La IA no devolvió ninguna sección con acordes válidos.");
-    }
-
     return {
       title: String(rawData.title || "").slice(0, 60),
       notes: String(rawData.notes || "").slice(0, 180),
-      keyIndex: preserveChords ? baseCtx.keyIndex : keyIndex,
-      isMinorCenter: preserveChords ? baseCtx.isMinorCenter : isMinorCenter,
-      mode: preserveChords ? baseCtx.mode : mode,
+      keyIndex,
+      isMinorCenter,
+      mode,
       bpm: preserveChords ? baseCtx.bpm : bpm,
-      timeSignature: preserveChords ? baseCtx.timeSignature : timeSignature,
+      timeSignature: effectiveTimeSig,
       style: preserveChords ? baseCtx.style : style,
       sound,
       melodyTimbre,
@@ -599,7 +666,9 @@
         throw new Error(`Gemini HTTP ${res.status} (${activeModel}): ${(await res.text()).slice(0, 220)}`);
       }
       const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const nonThought = parts.filter(pt => !pt.thought && typeof pt.text === "string").map(pt => pt.text).join("");
+      return nonThought || parts[0]?.text || "";
     }
 
     if (p === "openai" || p === "openrouter") {
@@ -673,6 +742,7 @@
     const scalePcs = StudioTheory.getScalePitchClassesForKey
       ? StudioTheory.getScalePitchClassesForKey(targetTonicPc, song.mode)
       : [0, 2, 4, 5, 7, 9, 11];
+    const ts = song.timeSignature || "4/4";
 
     let applied = 0;
     melData.sections.forEach((ms, i) => {
@@ -681,16 +751,28 @@
       if (!sec) return;
       const totalEighths = Math.max(4, sec.chords.reduce((a, c) => a + c.duration, 0) * 2);
       if (typeof ms.melodyAbc === "string" && ms.melodyAbc.trim() && StudioTheory.parseAbcToMelody) {
-        const parsedNotes = StudioTheory.parseAbcToMelody(ms.melodyAbc, totalEighths, targetTonicPc, song.isMinorCenter);
-        if (parsedNotes.length) {
+        const parsedNotes = StudioTheory.parseAbcToMelody(ms.melodyAbc, totalEighths, targetTonicPc, song.isMinorCenter, {
+          mode: song.mode,
+          timeSignature: ts,
+          chords: sec.chords,
+          scalePcs
+        });
+        if (parsedNotes.length >= 2) {
           sec.melody = StudioTheory.refineMelodyMusically
-            ? StudioTheory.refineMelodyMusically(parsedNotes, sec.chords, scalePcs)
+            ? StudioTheory.refineMelodyMusically(parsedNotes, sec.chords, scalePcs, {
+                timeSignature: ts,
+                mode: song.mode,
+                tonicPc: targetTonicPc,
+                sectionTitle: sec.title
+              })
             : parsedNotes;
           applied++;
         }
       }
-      if ([0, 3, 6, -3].includes(Number(ms.harmonyInterval))) {
-        sec.harmonyInterval = Number(ms.harmonyInterval);
+      if (ms.harmonyInterval !== undefined && ms.harmonyInterval !== null) {
+        sec.harmonyInterval = StudioTheory.normalizeHarmonyInterval
+          ? StudioTheory.normalizeHarmonyInterval(ms.harmonyInterval)
+          : ([0, 2, -2, -5].includes(Number(ms.harmonyInterval)) ? Number(ms.harmonyInterval) : 0);
       }
     });
     return applied > 0;
@@ -744,7 +826,7 @@
         setAiStatus(`Componiendo melodía ABC con ${provLabel} (${aiConfig.model})...`);
         const baseCtx = buildCurrentSongContext();
         const curSong = validateAndNormalizeAiSong({ ...baseCtx, sections: state.sections }, "melody");
-        const melRaw = await callAiProvider(buildMelodistSystemPrompt(), buildMelodistUserPrompt(curSong, userPromptTxt), 0.76);
+        const melRaw = await callAiProvider(buildMelodistSystemPrompt(), buildMelodistUserPrompt(curSong, userPromptTxt), 0.66);
         const melParsed = extractJsonFromText(melRaw);
         applyMelodistPassToSong(curSong, melParsed);
         validated = curSong;
@@ -757,7 +839,7 @@
           : `Consultando a ${provLabel} (${aiConfig.model})...`);
         const sysP = buildSystemPrompt(action);
         const usrP = buildUserPrompt(userPromptTxt, action);
-        const rawText = await callAiProvider(sysP, usrP, 0.82);
+        const rawText = await callAiProvider(sysP, usrP, 0.68);
         const parsed = extractJsonFromText(rawText);
         validated = validateAndNormalizeAiSong(parsed, action);
 
@@ -765,7 +847,7 @@
         if (twoStepEligible) {
           try {
             setAiStatus(`Paso 2/2 · Componiendo melodías ABC + afinando teoría musical...`);
-            const melRaw = await callAiProvider(buildMelodistSystemPrompt(), buildMelodistUserPrompt(validated, userPromptTxt), 0.74);
+            const melRaw = await callAiProvider(buildMelodistSystemPrompt(), buildMelodistUserPrompt(validated, userPromptTxt), 0.64);
             const melParsed = extractJsonFromText(melRaw);
             usedTwoStep = applyMelodistPassToSong(validated, melParsed);
           } catch (melErr) {
@@ -989,8 +1071,11 @@
     initAi,
     buildSystemPrompt,
     buildUserPrompt,
+    buildMelodistSystemPrompt,
+    buildMelodistUserPrompt,
     extractJsonFromText,
     validateAndNormalizeAiSong,
+    applyMelodistPassToSong,
     applyValidatedAiSong,
     renderAiAudioTrack,
     PROVIDER_DEFAULTS

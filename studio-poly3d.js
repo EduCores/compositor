@@ -143,6 +143,7 @@
   let pulseFace = -1;
   let pulseAmt = 0;
   let autoSpin = true;
+  let lastIdleTs = 0;
   let lastClickTime = 0;
   let lastClickFace = -1;
 
@@ -171,10 +172,11 @@
       };
     }
     const tonic = chords[0] || { root: 0, quality: "maj", label: "Do", deg: "I", degName: "Tónica" };
+    const isMinorTonic = tonic.deg === "i" || /^(min|m7|m9|m6|m11|mMaj7)/.test(tonic.quality || "");
     return {
       isCrest: true,
       chord: tonic,
-      deg: "★",
+      deg: isMinorTonic ? "viii" : "VIII",
       label: tonic.label,
       degName: keyTitle,
       style: resolveDegreeStyle(tonic, true)
@@ -234,12 +236,13 @@
       return;
     }
 
-    // Garantizar tamaño y centrado exacto en móvil, notebook y desktop
-    const cw = Math.round(canvas.clientWidth);
-    const ch = Math.round(canvas.clientHeight);
-    if (cw > 40 && ch > 40 && (cw !== cachedW || ch !== cachedH)) {
-      resizeCanvas();
+    const isIdleSpin = !isDragging && targetRotX === null && hoverFace === -1 && pulseAmt <= 0.005 && Math.abs(velX) < 0.0012 && Math.abs(velY) < 0.0012;
+    if (isIdleSpin && now - lastIdleTs < 32) {
+      rafId = requestAnimationFrame(renderFrame);
+      return;
     }
+    lastIdleTs = now;
+
     const w = cachedW;
     const h = cachedH;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -271,34 +274,8 @@
     rotX = Math.max(-1.38, Math.min(1.38, rotX));
     if (pulseAmt > 0.005) pulseAmt *= 0.91; else pulseAmt = 0;
 
-    // Fondo cacheado (solo recalcula si cambia tamaño o tema)
-    const bgKey = `${w}x${h}:${isLight ? 1 : 0}`;
-    if (!cachedBgGrad || cachedBgKey !== bgKey) {
-      cachedBgKey = bgKey;
-      cachedBgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 16, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
-      if (isLight) {
-        cachedBgGrad.addColorStop(0, "rgba(224, 242, 254, 0.55)");
-        cachedBgGrad.addColorStop(0.6, "rgba(241, 245, 252, 0.90)");
-        cachedBgGrad.addColorStop(1, "rgba(226, 232, 240, 0.96)");
-      } else {
-        cachedBgGrad.addColorStop(0, "rgba(38, 44, 60, 0.38)");
-        cachedBgGrad.addColorStop(0.55, "rgba(13, 15, 21, 0.92)");
-        cachedBgGrad.addColorStop(1, "rgba(8, 10, 14, 0.98)");
-      }
-    }
-    ctx.fillStyle = cachedBgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Partículas discretas flotantes
-    const tSec = (now || 0) * 0.001;
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      const alpha = s.a * (0.6 + 0.4 * Math.sin(tSec * 1.4 + s.phase));
-      ctx.fillStyle = isLight ? `rgba(14, 116, 144, ${alpha * 0.55})` : `rgba(215, 232, 255, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Lienzo transparente sin fondo ni partículas flotantes
+    ctx.clearRect(0, 0, w, h);
 
     // Proyección 3D perspectiva centrada ópticamente (+25% tamaño, comp. barra superior)
     const cx = w * 0.5;
@@ -504,7 +481,7 @@
     pulseFace = faceIdx;
     pulseAmt = 1;
     if (data.chord && typeof window.playChordSound === "function") {
-      window.playChordSound(data.chord.root, data.chord.quality);
+      window.playChordSound(data.chord.root, data.chord.quality, 1.05, null, 0, data.isCrest ? -1 : 0);
     }
   }
 
@@ -517,7 +494,7 @@
       window.StudioUI.pushUndoSnapshot();
     }
     if (typeof window.playChordSound === "function") {
-      window.playChordSound(data.chord.root, data.chord.quality);
+      window.playChordSound(data.chord.root, data.chord.quality, 1.05, null, 0, data.isCrest ? -1 : 0);
     }
     if (typeof window.addChordToActiveSection === "function") {
       window.addChordToActiveSection({ root: data.chord.root, quality: data.chord.quality, duration: 4 });
@@ -551,6 +528,13 @@
     if (chipsHost) {
       chipsHost.querySelectorAll("[data-poly-face]").forEach(btn => {
         btn.classList.toggle("active", Number(btn.dataset.polyFace) === selectedFace);
+      });
+    }
+
+    const tableBody = document.getElementById("chordTableBody");
+    if (tableBody) {
+      tableBody.querySelectorAll(".play-chord-btn[data-chord-idx]").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.chordIdx) === selectedFace);
       });
     }
   }

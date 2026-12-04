@@ -4,14 +4,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#232734" />
+  <meta name="theme-color" content="#141926" />
   <title>Compositor</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg?v=46" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap" />
-  <link rel="stylesheet" href="./studio.css?v=32" />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap"
+    media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap" />
+  </noscript>
+  <link rel="stylesheet" href="./studio.css?v=35" />
   <style>
     :root {
       --bg: #0f172a;
@@ -156,6 +162,7 @@
     }
 
     main>*,
+    .left-col,
     .right-col,
     .card {
       min-width: 0;
@@ -207,10 +214,13 @@
 
     .sector {
       cursor: pointer;
+    }
+
+    .sector:not(.cof-facet) {
       transition: filter 0.14s ease;
     }
 
-    .sector:hover {
+    .sector:not(.cof-facet):hover {
       filter: brightness(1.22);
     }
 
@@ -252,6 +262,13 @@
       flex-shrink: 0;
     }
 
+    /* Columna Izquierda (Círculo + Euclidiano) */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
     /* Columna Derecha */
     .right-col {
       display: flex;
@@ -267,10 +284,10 @@
     }
 
     .rel-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 4px 10px;
       min-width: 0;
       overflow-wrap: break-word;
     }
@@ -500,7 +517,7 @@
       align-items: center;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 4px;
       padding: 0 10px 0 4px;
       height: 42px;
       gap: 4px;
@@ -1020,7 +1037,7 @@
       min-width: 34px;
       height: 100%;
       padding: 0;
-      border-radius: 10px;
+      border-radius: 4px;
       border: 2px dashed var(--border);
       background: rgba(30, 41, 59, 0.55);
       color: var(--primary);
@@ -1084,7 +1101,7 @@
     }
 
     .chip-btn {
-      padding: 5px 10px;
+      padding: 10px 10px;
       font-size: 0.8rem;
       border-radius: 7px;
       background: var(--panel);
@@ -1364,16 +1381,166 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=68" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=125" />
 </head>
 
 <body>
+  <!-- Dynamic Ambient Background -->
+  <div class="app-ambient-bg" id="appAmbientBg" aria-hidden="true">
+    <div class="ambient-base"></div>
+    <div class="ambient-orb ambient-orb--1"></div>
+    <div class="ambient-orb ambient-orb--2"></div>
+    <div class="ambient-orb ambient-orb--3"></div>
+    <div class="ambient-orb ambient-orb--4"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+  <script>
+    (function initAmbientRoam() {
+      const container = document.getElementById("appAmbientBg");
+      if (!container || !Element.prototype.animate) return;
+      const orbs = Array.from(container.querySelectorAll(".ambient-orb"));
+      if (!orbs.length) return;
+
+      const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      const opacityRanges = [
+        [0.56, 0.96],
+        [0.54, 0.96],
+        [0.56, 0.96],
+        [0.28, 0.78],
+        [0.26, 0.74],
+        [0.52, 0.94],
+        [0.24, 0.68],
+        [0.26, 0.74]
+      ];
+
+      const zones = [
+        [4, 30, 4, 32], [36, 64, 4, 30], [70, 96, 4, 34],
+        [4, 30, 36, 66], [70, 96, 36, 66],
+        [4, 34, 68, 96], [36, 66, 68, 96], [68, 96, 66, 96]
+      ];
+      for (let i = zones.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [zones[i], zones[j]] = [zones[j], zones[i]];
+      }
+
+      const activeAnims = new Map();
+      let running = false;
+
+      const toFrame = (s) => ({
+        transform: `translate3d(${s.x.toFixed(2)}vw, ${s.y.toFixed(2)}vh, 0) translate(-50%, -50%) scale(${s.sx.toFixed(3)}, ${s.sy.toFixed(3)}) rotate(${s.rot.toFixed(1)}deg)`,
+        opacity: Number(s.op.toFixed(3))
+      });
+
+      const pickNext = (cur, range) => {
+        let nx = rand(-6, 106);
+        let ny = rand(-6, 106);
+        for (let tries = 0; tries < 10; tries++) {
+          const dist = Math.hypot(nx - cur.x, ny - cur.y);
+          if (dist >= 38 && dist <= 94) break;
+          nx = rand(-6, 106);
+          ny = rand(-6, 106);
+        }
+        return {
+          x: nx,
+          y: ny,
+          sx: rand(0.84, 1.32),
+          sy: rand(0.84, 1.32),
+          rot: cur.rot + rand(-42, 42),
+          op: rand(range[0], range[1])
+        };
+      };
+
+      const makeMid = (a, b, range) => {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const curve = rand(-22, 22);
+        return {
+          x: clamp((a.x + b.x) * 0.5 + (-dy / len) * curve, -10, 110),
+          y: clamp((a.y + b.y) * 0.5 + (dx / len) * curve, -10, 110),
+          sx: clamp((a.sx + b.sx) * 0.5 + rand(-0.1, 0.1), 0.82, 1.36),
+          sy: clamp((a.sy + b.sy) * 0.5 + rand(-0.1, 0.1), 0.82, 1.36),
+          rot: (a.rot + b.rot) * 0.5 + rand(-12, 12),
+          op: clamp((a.op + b.op) * 0.5 + rand(-0.08, 0.08), range[0], range[1])
+        };
+      };
+
+      const roamOrb = (orb, idx, state) => {
+        if (!running) return;
+        const range = opacityRanges[idx % opacityRanges.length];
+        const next = pickNext(state, range);
+        const mid = makeMid(state, next, range);
+        const dist = Math.hypot(next.x - state.x, next.y - state.y);
+        // Ultra-slow organic drift (~24s to 46s per leg scaled by travel distance)
+        const duration = Math.round(clamp(dist * 460 + rand(8000, 16000), 22000, 48000));
+
+        const prevAnim = activeAnims.get(orb);
+        const anim = orb.animate(
+          [toFrame(state), toFrame(mid), toFrame(next)],
+          {
+            duration,
+            easing: "cubic-bezier(0.37, 0, 0.63, 1)",
+            fill: "forwards"
+          }
+        );
+        activeAnims.set(orb, anim);
+        if (prevAnim) prevAnim.cancel();
+        if (document.hidden) anim.pause();
+
+        anim.onfinish = () => roamOrb(orb, idx, next);
+      };
+
+      const start = () => {
+        if (running || reduceMq.matches) return;
+        running = true;
+        container.classList.add("is-roaming");
+        orbs.forEach((orb, idx) => {
+          const z = zones[idx % zones.length];
+          const range = opacityRanges[idx % opacityRanges.length];
+          const initial = {
+            x: rand(z[0], z[1]),
+            y: rand(z[2], z[3]),
+            sx: rand(0.9, 1.24),
+            sy: rand(0.9, 1.24),
+            rot: rand(-25, 25),
+            op: rand(range[0], range[1])
+          };
+          roamOrb(orb, idx, initial);
+        });
+      };
+
+      const stop = () => {
+        running = false;
+        activeAnims.forEach((anim) => anim.cancel());
+        activeAnims.clear();
+        container.classList.remove("is-roaming");
+      };
+
+      document.addEventListener("visibilitychange", () => {
+        if (!running) return;
+        activeAnims.forEach((anim) => (document.hidden ? anim.pause() : anim.play()));
+      });
+
+      if (reduceMq.addEventListener) {
+        reduceMq.addEventListener("change", (e) => (e.matches ? stop() : start()));
+      }
+
+      if (typeof window.requestAnimationFrame === "function") {
+        requestAnimationFrame(() => setTimeout(start, 250));
+      } else {
+        setTimeout(start, 250);
+      }
+    })();
+  </script>
 
   <header>
     <div class="header-top-row">
       <h1>
-        <svg id="appLogoSvg" class="app-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"
-          width="36" height="36" role="img" aria-label="Logo Compositor"
+        <svg id="appLogoSvg" class="app-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="36"
+          height="36" role="img" aria-label="Logo Compositor"
           title="Compositor — clic para cambiar animación del ecualizador (Groove / Onda / Drop)">
           <defs>
             <linearGradient id="logoBarGrad" gradientUnits="userSpaceOnUse" x1="34" y1="60" x2="478" y2="452">
@@ -1409,11 +1576,22 @@
         <button id="btnInstallPwa" class="primary" style="display:none;">📲 Instalar App</button>
       </div>
     </div>
+    <nav class="workspace-mode-bar" id="workspaceModeBar" aria-label="Modo de espacio de trabajo">
+      <button type="button" class="chip-btn" data-ws-mode="browse">Armonización</button>
+      <button type="button" class="chip-btn" data-ws-mode="create">Composición</button>
+      <button type="button" class="chip-btn" data-ws-mode="arrange">Arreglo</button>
+      <button type="button" class="chip-btn active" data-ws-mode="all">Todo</button>
+    </nav>
   </header>
 
   <main>
     <!-- Panel Superior Público: Estudio de Composición con IA -->
     <section class="card ai-public-card" id="aiStudioPanel" aria-label="Composición con IA">
+      <div class="panel-ambient-layer" aria-hidden="true">
+        <div class="panel-ambient-orb panel-ambient-orb--ocean"></div>
+        <div class="panel-ambient-orb panel-ambient-orb--violet"></div>
+        <div class="panel-ambient-orb panel-ambient-orb--plum"></div>
+      </div>
       <div class="ai-public-body" id="aiStudioBody">
         <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
           <button type="button" class="chip-btn"
@@ -1455,13 +1633,17 @@
 
         <div class="ai-neural-bar" aria-label="Herramientas neuronales y Audio IA">
           <button type="button" class="chip-btn" id="btnMagentaMelody"
-            title="Improvisa una melodía humana sobre los acordes de la sección activa usando Google Magenta ImprovRNN en tu navegador (gratis, sin API Key)">🧠 Improvisar Melodía (Sin API)</button>
+            title="Improvisa una melodía humana sobre los acordes de la sección activa usando Google Magenta ImprovRNN en tu navegador (gratis, sin API Key)">🧠
+            Improvisar Melodía (Sin API)</button>
           <button type="button" class="chip-btn" id="btnMagentaDrums"
-            title="Genera un groove de batería humano para la sección activa usando Google Magenta DrumsRNN en tu navegador (gratis, sin API Key)">🥁 Groove Neuronal (Sin API)</button>
+            title="Genera un groove de batería humano para la sección activa usando Google Magenta DrumsRNN en tu navegador (gratis, sin API Key)">🥁
+            Groove Neuronal (Sin API)</button>
           <button type="button" class="chip-btn" id="btnAiRenderAudio"
-            title="Streaming de audio estéreo 48 kHz en vivo con Google Lyria RealTime (usa tu API Key de Gemini, sincronizado con tonalidad y BPM) + descarga .WAV">🎧 Audio IA (Lyria)</button>
+            title="Streaming de audio estéreo 48 kHz en vivo con Google Lyria RealTime (usa tu API Key de Gemini, sincronizado con tonalidad y BPM) + descarga .WAV">🎧
+            Audio IA (Lyria)</button>
           <button type="button" class="chip-btn" id="btnLyriaSteer" style="display:none;"
-            title="Envía al instante el prompt, tonalidad y BPM actuales mientras Lyria suena en vivo">🎛 Actualizar en vivo</button>
+            title="Envía al instante el prompt, tonalidad y BPM actuales mientras Lyria suena en vivo">🎛 Actualizar en
+            vivo</button>
         </div>
 
         <div class="ai-audio-result-wrap" id="aiAudioResultWrap" style="display:none;">
@@ -1475,8 +1657,8 @@
           <details class="ai-config-details">
             <summary>⚙ Configurar Modelo</summary>
             <div class="ai-cfg-grid">
-              <label>
-                <span>Proveedor:</span>
+              <div class="ai-cfg-field">
+                <label for="aiProviderSelect">Proveedor:</label>
                 <select id="aiProviderSelect" class="slash-select">
                   <option value="gemini">Google Gemini (capa gratis)</option>
                   <option value="openai">OpenAI (GPT-4o)</option>
@@ -1484,7 +1666,7 @@
                   <option value="ollama">Ollama Local (sin internet / sin Key)</option>
                   <option value="proxy">Proxy Propio (Cloudflare Worker)</option>
                 </select>
-              </label>
+              </div>
               <label>
                 <span>Modelo:</span>
                 <input type="text" id="aiModelInput" class="project-name-input" placeholder="gemini-3.8-flash" />
@@ -1535,29 +1717,89 @@
       <button id="btnPdf">Guardar PDF</button>
     </div>
 
-    <!-- Panel Izquierdo: Círculo Grande -->
-    <section class="card circle-card">
-      <div class="card-title" style="width:100%;">
-        <span>Círculo de Quintas</span>
-        <label class="circle-traj-toggle" title="Mostrar flechas de la progresión sobre el Círculo">
-          <input type="checkbox" id="chkCircleTrajectory" /> Trayectoria viva
-        </label>
-      </div>
-      <svg id="circleSvg" viewBox="0 0 720 720"></svg>
-      <div class="legend">
-        <span><i class="dot" style="background:#0284c7;"></i> Tónica / Mayor</span>
-        <span><i class="dot" style="background:#0c4a6e; border:1px solid #38bdf8;"></i> Grados Mayores (IV, V)</span>
-        <span><i class="dot" style="background:#6d28d9;"></i> Relativa / Menor</span>
-        <span><i class="dot" style="background:#770077; border:1px solid #e879f9;"></i> Disminuido (vii° / ii°)</span>
-      </div>
-    </section>
+    <!-- Panel Izquierdo: Círculo Grande + Ritmos Euclidianos -->
+    <div class="left-col">
+      <section class="card circle-card">
+        <div class="card-title" style="width:100%;">
+          <span>Círculo de Quintas</span>
+          <label class="circle-traj-toggle" title="Mostrar flechas de la progresión sobre el Círculo">
+            <input type="checkbox" id="chkCircleTrajectory" /> Movimiento
+          </label>
+        </div>
+        <svg id="circleSvg" viewBox="0 0 720 720"></svg>
+        <div class="legend">
+          <span><i class="dot dot-tonic"></i> Tónica / Mayor</span>
+          <span><i class="dot dot-maj"></i> Grados Mayores (IV, V)</span>
+          <span><i class="dot dot-min"></i> Relativa / Menor</span>
+          <span><i class="dot dot-dim"></i> Disminuido (vii° / ii°)</span>
+        </div>
+      </section>
+
+      <section class="card drum-circle-card" id="drumSectionCard" aria-label="Editor de Batería 3D">
+        <div class="card-title" style="width:100%;">
+          <span>🥁 Editor de Batería</span>
+          <div class="euc-head-actions">
+            <button type="button" class="chip-btn" id="btnDrum3dPreview">▶ Probar</button>
+            <button type="button" class="chip-btn primary" id="btnDrum3dApply">✓ Aplicar a Batería</button>
+            <button type="button" class="chip-btn" id="btnDrum3dReset">Restaurar</button>
+          </div>
+        </div>
+        <div class="drum-3d-stage drum-3d-stage--flat" id="drum3dHost">
+          <canvas id="drum3dCanvas" class="drum-3d-canvas"
+            aria-label="Editor de Batería 3D interactivo (clic en nodo o arrastra para rotar)"></canvas>
+          <div id="drum2dRadialHost" class="drum-2d-radial-host" style="display:none;"
+            aria-label="Editor de Batería 2D radial interactivo"></div>
+          <div class="poly3d-overlay-top">
+            <button type="button" class="info-icon-btn info-tip-down-left"
+              title="Arrastra 3D · Clic en nodo activa/quita golpes"
+              aria-label="Arrastra 3D · Clic en nodo activa/quita golpes"><span class="material-symbols-rounded ms-icon"
+                aria-hidden="true">info</span></button>
+            <div class="poly3d-mini-btns">
+              <button type="button" id="btnDrum3dAutoSpin" class="chip-btn active" title="Rotación automática suave">↻
+                Giro</button>
+              <button type="button" id="btnDrum3dResetView" class="chip-btn" title="Restablecer vista 3D">⟲</button>
+              <button type="button" id="btnDrum3dViewMode" class="chip-btn"
+                title="Alternar vista Cristal 3D / Rueda 2D">3D</button>
+            </div>
+          </div>
+          <span class="euc-n-pill" id="drum3dStepsPill">n=16</span>
+          <div class="drum-3d-tooltip" id="drum3dTooltip" aria-hidden="true"></div>
+        </div>
+        <div class="drum-3d-style-row">
+          <select id="drumStyleSelect" class="slash-select" title="Elegir estilo rítmico de batería"
+            aria-label="Estilo de batería">
+            <option value="">Estilo de canción (Auto)</option>
+            <option value="pop">Pop Moderno</option>
+            <option value="rock">Rock Clásico</option>
+            <option value="funk">Funk Sincopado</option>
+            <option value="reggaeton">Reggaetón / Dembow</option>
+            <option value="trap">Trap / Hip-Hop</option>
+            <option value="house">House / Club (4/4)</option>
+            <option value="disco">Disco / Nu-Disco</option>
+            <option value="rnb">R&amp;B / Neo-Soul</option>
+            <option value="jazz">Jazz Swing</option>
+            <option value="bossa">Bossa Nova</option>
+            <option value="afrobeat">Afrobeat / Cumbia</option>
+            <option value="dnb">Drum &amp; Bass</option>
+            <option value="lofi">Lo-Fi Chill</option>
+            <option value="metal">Metal / Doble Bombo</option>
+          </select>
+          <button type="button" class="chip-btn" id="btnDrum3dClearVoice"
+            title="Limpiar pasos de la pieza seleccionada">Limpiar pieza</button>
+        </div>
+        <div class="drum-3d-sidebar">
+          <div class="drum-3d-voice-list euc-controls" id="drum3dVoiceList"></div>
+          <div class="drum-3d-hint">Clic en cada nodo 3D o faders (k / Rotar) para editar golpes · Arrastra el cristal
+            para rotar</div>
+        </div>
+      </section>
+    </div>
 
     <!-- Panel Derecho: Teoría Exacta + Compositor -->
     <div class="right-col">
       <section class="card">
         <div class="card-title">
           <span id="selectedKeyTitle">Tonalidad: Do mayor</span>
-          <span id="sigLabel" style="font-size:0.8rem; color:var(--accent);">0 alteraciones</span>
         </div>
 
         <div class="key-relations">
@@ -1566,11 +1808,11 @@
             <strong id="relCurrent">Do mayor</strong>
           </div>
           <div class="rel-box">
-            <small>Tonalidad relativa</small>
+            <small>Relativa</small>
             <strong id="relRelative">La menor</strong>
           </div>
           <div class="rel-box">
-            <small>Tonalidad paralela</small>
+            <small>Paralela</small>
             <strong id="relParallel">Do menor</strong>
           </div>
         </div>
@@ -1598,10 +1840,10 @@
         <div class="chord-view-bar">
           <span class="chord-view-label">Acordes de la escala</span>
           <div class="chord-view-switch" role="group" aria-label="Modo de visualización de acordes">
+            <button type="button" id="btnViewPoly3d" class="chip-btn active" aria-pressed="true"
+              title="Visualización poligonal 3D interactiva">💎 Octaedro 3D</button>
             <button type="button" id="btnViewChordTable" class="chip-btn" aria-pressed="false"
               title="Visualización tradicional en tabla">📋 Tabla</button>
-            <button type="button" id="btnViewPoly3d" class="chip-btn active" aria-pressed="true"
-              title="Visualización poligonal 3D interactiva">💎 Poliedro 3D</button>
           </div>
         </div>
 
@@ -1612,8 +1854,8 @@
             <div class="poly3d-overlay-top">
               <button type="button" class="info-icon-btn info-tip-down-left"
                 title="Arrastra 3D · Clic suena · Doble clic añade"
-                aria-label="Arrastra 3D · Clic suena · Doble clic añade"><span
-                  class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
+                aria-label="Arrastra 3D · Clic suena · Doble clic añade"><span class="material-symbols-rounded ms-icon"
+                  aria-hidden="true">info</span></button>
               <div class="poly3d-mini-btns">
                 <button type="button" id="btnPolyAutoSpin" class="chip-btn active" title="Rotación automática suave">↻
                   Giro</button>
@@ -1636,7 +1878,7 @@
             </div>
           </div>
 
-          <div class="poly3d-deg-chips" id="polyDegreeChips" aria-label="Saltar a grado en el poliedro 3D"></div>
+          <div class="poly3d-deg-chips" id="polyDegreeChips" aria-label="Saltar a grado en el octaedro 3D"></div>
         </div>
 
         <div class="table-wrap" id="chordTableWrap" style="display:none;">
@@ -1660,6 +1902,47 @@
           <a href="#generador-acordes">Ir al Generador ↓</a>
         </div>
       </section>
+
+      <section class="card euc-circle-card" id="eucSectionCard" aria-label="Ritmos Euclidianos E(k, n)">
+        <div class="card-title" style="width:100%;">
+          <span>⭕ Ritmos Euclidianos E(k, n)</span>
+          <div class="euc-head-actions">
+            <button type="button" class="chip-btn" id="btnEucPreview">▶ Probar</button>
+            <button type="button" class="chip-btn primary" id="btnEucApply">✓ Aplicar a Batería</button>
+          </div>
+        </div>
+        <div class="euc-layout euc-layout--stacked">
+          <div id="eucWheelHost" class="euc-wheel-host"></div>
+          <div class="euc-controls">
+            <div class="euc-row">
+              <span class="euc-tag kick">Bombo</span>
+              <label>k: <input type="range" id="eucKickK" min="0" max="16" value="5" /><b id="eucKickKVal">5</b></label>
+              <label>Rotar: <input type="range" id="eucKickR" min="0" max="15" value="0" /><b
+                  id="eucKickRVal">0</b></label>
+            </div>
+            <div class="euc-row">
+              <span class="euc-tag snare">Caja</span>
+              <label>k: <input type="range" id="eucSnareK" min="0" max="16" value="2" /><b
+                  id="eucSnareKVal">2</b></label>
+              <label>Rotar: <input type="range" id="eucSnareR" min="0" max="15" value="4" /><b
+                  id="eucSnareRVal">4</b></label>
+            </div>
+            <div class="euc-row">
+              <span class="euc-tag hat">Hi-Hat</span>
+              <label>k: <input type="range" id="eucHatK" min="0" max="16" value="7" /><b id="eucHatKVal">7</b></label>
+              <label>Rotar: <input type="range" id="eucHatR" min="0" max="15" value="0" /><b
+                  id="eucHatRVal">0</b></label>
+            </div>
+            <div class="lab-btn-row" style="margin-top:6px;">
+              <button type="button" class="chip-btn" data-euc-preset="tresillo">Tresillo</button>
+              <button type="button" class="chip-btn" data-euc-preset="bossa">Bossa</button>
+              <button type="button" class="chip-btn" data-euc-preset="afro">Afrobeat</button>
+              <button type="button" class="chip-btn" data-euc-preset="cinquillo">Cinquillo</button>
+              <button type="button" class="chip-btn" data-euc-preset="math">Math-Rock</button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -1668,6 +1951,13 @@
     <div class="card sequencer-card">
       <div class="card-title">
         <span>Generador de Acordes y Secuenciador</span>
+        <div class="sketch-pad-bar" id="sketchPadBar" role="group"
+          aria-label="Variantes A/B/C de la sección (Sketch Pad)">
+          <span class="sketch-pad-lbl">Sketch Pad:</span>
+          <button type="button" class="chip-btn active" data-sketch-slot="A" title="Variante A de la sección">A</button>
+          <button type="button" class="chip-btn" data-sketch-slot="B" title="Variante B de la sección">B</button>
+          <button type="button" class="chip-btn" data-sketch-slot="C" title="Variante C de la sección">C</button>
+        </div>
         <button type="button" class="info-icon-btn"
           title="Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"
           aria-label="Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"><span
@@ -1715,24 +2005,104 @@
 
               <button type="button" class="seq-toolbar-btn" id="btnSeqSettings" aria-expanded="false">Ajustes</button>
 
+              <button type="button" class="seq-toolbar-action paste-chords-btn" id="btnOpenTextImport"
+                title="Importar canción o progresión pegando texto con estructura">📋 Importar</button>
+              <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar
+                acordes</button>
+
               <div class="seq-mini-group" title="Transponer toda la canción">
                 <span class="mini-lbl">Transp.</span>
                 <button type="button" id="btnTransDown" aria-label="Transponer -1 semitono">−1</button>
                 <button type="button" id="btnTransUp" aria-label="Transponer +1 semitono">+1</button>
               </div>
 
-              <button type="button" class="seq-toolbar-action paste-chords-btn" id="btnOpenTextImport"
-                title="Importar canción o progresión pegando texto con estructura">📋 Pegar acordes</button>
-              <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar
-                acordes</button>
+              <div class="inspector-controls">
+                <div class="dur-stepper" title="Duración del acorde en tiempos">
+                  <button type="button" id="btnDurMinus" aria-label="Reducir duración">−</button>
+                  <span id="inspectorDurLabel">4 tiempos</span>
+                  <button type="button" id="btnDurPlus" aria-label="Aumentar duración">+</button>
+                </div>
+              </div>
 
               <div class="seq-status-cluster">
                 <canvas id="vuMeterCanvas" class="vu-canvas" width="76" height="20"
                   title="Vúmetro estéreo L/R en tiempo real"></canvas>
                 <span class="audio-engine-badge" id="audioEngineBadge" title="Estado del motor de audio HD">⏳ Samples
                   HD</span>
-                <span class="autosave-pill is-saved" id="autoSavePill" title="Auto-guardado local automático">✓ Guardado</span>
-                <span class="seq-status-pill" id="seqStatusPill">1 sección · 20 tiempos</span>
+                <span class="autosave-pill is-saved" id="autoSavePill" title="Auto-guardado local automático">✓
+                  Guardado</span>
+              </div>
+            </div>
+
+            <!-- Panel de Ajustes y FX (se despliega inmediatamente debajo de .buttons) -->
+            <div class="seq-settings-drawer" id="seqSettingsDrawer">
+              <div class="setting-item">
+                <span>Acordes</span>
+                <input type="range" id="volChords" min="0" max="100" value="80" />
+              </div>
+              <div class="setting-item">
+                <span>Bajo</span>
+                <input type="range" id="volBass" min="0" max="100" value="75" />
+              </div>
+              <div class="setting-item">
+                <span>Batería</span>
+                <input type="range" id="volDrums" min="0" max="100" value="70" />
+              </div>
+              <div class="setting-item">
+                <span>Melodía</span>
+                <input type="range" id="volMelody" min="0" max="100" value="80" />
+              </div>
+              <div class="setting-item">
+                <span>Reverb</span>
+                <input type="range" id="fxReverb" min="0" max="80" value="22" />
+              </div>
+              <div class="setting-item">
+                <span>Chorus</span>
+                <input type="range" id="fxChorus" min="0" max="50" value="12" />
+              </div>
+              <div class="setting-item">
+                <span>Humanizar</span>
+                <input type="range" id="fxHumanize" min="0" max="100" value="25" />
+              </div>
+              <div class="setting-item" title="Densidad rítmica de acordes y rellenos (Motions)">
+                <span>Motion Densidad</span>
+                <input type="range" id="motionDensity" min="20" max="100" value="50" />
+              </div>
+              <div class="setting-item" title="Registro de octava de acordes (-1, 0, +1)">
+                <span>Motion Octava</span>
+                <input type="range" id="motionOctave" min="-1" max="1" step="1" value="0" />
+              </div>
+              <div class="setting-item" title="Síncopa y anticipación rítmica (Motions)">
+                <span>Motion Síncopa</span>
+                <input type="range" id="motionSyncopation" min="0" max="100" value="25" />
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkRealSamples" checked /> Samples HD reales</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkVoiceLeading" checked /> Voice Leading</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkOpenVoicing" /> Open Voicing (Drop-2)</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkAutoTranspose" /> Transponer al clicar Círculo</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkMetronome" /> Metrónomo</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkCountIn" /> Pre-cuenta (1 compás)</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkLoop" checked /> Bucle continuo</label>
+              </div>
+              <div class="setting-item">
+                <label><input type="checkbox" id="chkLoopAB" /> Loop A–B:</label>
+                <input type="number" id="loopBarA" class="loop-num" min="1" max="64" value="1"
+                  title="Compás inicio A" />
+                <span>a</span>
+                <input type="number" id="loopBarB" class="loop-num" min="1" max="64" value="4" title="Compás fin B" />
               </div>
             </div>
 
@@ -1743,29 +2113,21 @@
                   <span id="inspectorTitle">Acorde seleccionado: <strong>—</strong></span>
                 </div>
 
-                <div class="inspector-controls">
-                  <div class="dur-stepper" title="Duración del acorde en tiempos">
-                    <button type="button" id="btnDurMinus" aria-label="Reducir duración">−</button>
-                    <span id="inspectorDurLabel">4 tiempos</span>
-                    <button type="button" id="btnDurPlus" aria-label="Aumentar duración">+</button>
-                  </div>
-                </div>
-
                 <div class="inspector-combos inspector-primary-combos">
-                  <label class="inspector-combo-field">
-                    <span class="inspector-label">Diatónicos:</span>
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="diatonicChordSelect">Diatónicos:</label>
                     <select id="diatonicChordSelect" class="slash-select" aria-label="Acorde diatónico"></select>
-                  </label>
+                  </div>
 
-                  <label class="inspector-combo-field">
-                    <span class="inspector-label">Raíz:</span>
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="chromaticRootSelect">Raíz:</label>
                     <select id="chromaticRootSelect" class="slash-select" aria-label="Raíz del acorde"></select>
-                  </label>
+                  </div>
 
-                  <label class="inspector-combo-field">
-                    <span class="inspector-label">Tipo:</span>
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="chordQualitySelect">Tipo:</label>
                     <select id="chordQualitySelect" class="slash-select" aria-label="Tipo de acorde"></select>
-                  </label>
+                  </div>
                 </div>
 
                 <button type="button" class="chip-btn inspector-adv-toggle" id="btnInspectorAdvanced"
@@ -1776,29 +2138,31 @@
                 </button>
               </div>
 
+              <div class="chord-colors-bar" id="chordColorsBar" aria-label="Colores y sustituciones del acorde"></div>
+
               <div class="inspector-adv-drawer" id="inspectorAdvDrawer">
                 <div class="inspector-combos inspector-secondary-combos">
-                  <label class="inspector-combo-field">
-                    <span class="inspector-label">Inversión:</span>
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="inversionSelect">Inversión:</label>
                     <select id="inversionSelect" class="slash-select" aria-label="Inversión del acorde">
                       <option value="0">Fundamental</option>
                       <option value="1">1ª Inversión</option>
                       <option value="2">2ª Inversión</option>
                       <option value="3">3ª Inversión</option>
                     </select>
-                  </label>
+                  </div>
 
-                  <label class="inspector-combo-field">
-                    <span class="inspector-label">Bajo (Slash):</span>
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="slashBassSelect">Bajo (Slash):</label>
                     <select id="slashBassSelect" class="slash-select"
                       aria-label="Bajo independiente para acorde slash"></select>
-                  </label>
+                  </div>
 
-                  <label class="inspector-combo-field">
-                    <span class="inspector-label">Sugerencias (+):</span>
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="harmonicSuggestionsSelect">Sugerencias (+):</label>
                     <select id="harmonicSuggestionsSelect" class="slash-select"
                       aria-label="Sugerencias armónicas para añadir"></select>
-                  </label>
+                  </div>
                 </div>
 
                 <!-- Plantillas rápidas en la tonalidad actual del Círculo -->
@@ -1811,68 +2175,43 @@
                   <button type="button" data-preset="andalusian">Andaluza (i - VII - VI - V7)</button>
                 </div>
               </div>
+
+              <!-- Nivel Sección: Nota pedal y Modulación de la sección activa -->
+              <div class="inspector-section-row">
+                <div class="chord-inspector-head inspector-section-head">
+                  <span>Sección activa</span>
+                </div>
+
+                <div class="inspector-combos inspector-section-combos">
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="sectionPedalSelect">Nota pedal:</label>
+                    <select id="sectionPedalSelect" class="slash-select"
+                      title="Nota pedal fija en el bajo para esta sección"></select>
+                  </div>
+
+                  <div class="inspector-combo-field">
+                    <label class="inspector-label" for="modulateSemiSelect">Modular:</label>
+                    <select id="modulateSemiSelect" class="slash-select" aria-label="Semitonos para modular sección">
+                      <option value="2">+2 semitonos (Estribillo épico)</option>
+                      <option value="1">+1 semitono</option>
+                      <option value="5">+5 semitonos (Subdominante IV)</option>
+                      <option value="7">+7 semitonos (Dominante V)</option>
+                      <option value="-2">-2 semitonos</option>
+                      <option value="-1">-1 semitono</option>
+                    </select>
+                  </div>
+
+                  <label class="inspector-check-field">
+                    <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
+                  </label>
+                </div>
+
+                <button type="button" class="chip-btn primary inspector-section-action" id="btnModulateSection">⇄
+                  Modular</button>
+              </div>
             </div>
           </div>
         </section>
-
-        <!-- Panel de Ajustes y FX -->
-        <div class="seq-settings-drawer" id="seqSettingsDrawer">
-          <div class="setting-item">
-            <span>Acordes</span>
-            <input type="range" id="volChords" min="0" max="100" value="80" />
-          </div>
-          <div class="setting-item">
-            <span>Bajo</span>
-            <input type="range" id="volBass" min="0" max="100" value="75" />
-          </div>
-          <div class="setting-item">
-            <span>Batería</span>
-            <input type="range" id="volDrums" min="0" max="100" value="70" />
-          </div>
-          <div class="setting-item">
-            <span>Melodía</span>
-            <input type="range" id="volMelody" min="0" max="100" value="80" />
-          </div>
-          <div class="setting-item">
-            <span>Reverb</span>
-            <input type="range" id="fxReverb" min="0" max="80" value="22" />
-          </div>
-          <div class="setting-item">
-            <span>Chorus</span>
-            <input type="range" id="fxChorus" min="0" max="50" value="12" />
-          </div>
-          <div class="setting-item">
-            <span>Humanizar</span>
-            <input type="range" id="fxHumanize" min="0" max="100" value="25" />
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkRealSamples" checked /> Samples HD reales</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkVoiceLeading" checked /> Voice Leading</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkOpenVoicing" /> Open Voicing (Drop-2)</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkAutoTranspose" /> Transponer al clicar Círculo</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkMetronome" /> Metrónomo</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkCountIn" /> Pre-cuenta (1 compás)</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkLoop" checked /> Bucle continuo</label>
-          </div>
-          <div class="setting-item">
-            <label><input type="checkbox" id="chkLoopAB" /> Loop A–B:</label>
-            <input type="number" id="loopBarA" class="loop-num" min="1" max="64" value="1" title="Compás inicio A" />
-            <span>a</span>
-            <input type="number" id="loopBarB" class="loop-num" min="1" max="64" value="4" title="Compás fin B" />
-          </div>
-        </div>
 
         <!-- Stack de secciones -->
         <section class="sections-stack" id="sectionsStack"></section>
@@ -1894,10 +2233,10 @@
       <div class="studio-tabs" role="tablist">
         <button type="button" class="studio-tab active" data-tab="paneInstruments" role="tab">🎹 Piano y Guitarra /
           Ukelele</button>
-        <button type="button" class="studio-tab" data-tab="paneMelody" role="tab">🎼 Melodía (Piano Roll)</button>
-        <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🎚️ Arreglo, Tensión y
-          Batería</button>
-        <button type="button" class="chip-btn primary studio-tab-right-btn" id="btnOpenTunerModal"
+        <button type="button" class="studio-tab" data-tab="paneMelody" role="tab">🎼 Melodía</button>
+        <button type="button" class="studio-tab" data-tab="paneBass" role="tab">🎸 Bajo</button>
+        <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🥁 Batería</button>
+        <button type="button" class="chip-btn studio-tab-right-btn" id="btnOpenTunerModal"
           title="Abrir Afinador Cromático">🎯 Afinador</button>
       </div>
 
@@ -1907,8 +2246,12 @@
           <div class="inst-box">
             <div class="inst-box-head">
               <h3>Piano en vivo · <span id="pianoChordLabel" style="color:var(--primary);">Do</span></h3>
-              <button type="button" class="chip-btn" id="btnQwertyToggle"
-                title="Activar teclado del ordenador para tocar">Teclado PC: OFF</button>
+              <div style="display:inline-flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="chip-btn" id="btnQwertyChordMode"
+                  title="Teclas Z–M disparan los 7 acordes de la escala (Shift+tecla añade)">Acordes Z–M: OFF</button>
+                <button type="button" class="chip-btn" id="btnQwertyToggle"
+                  title="Activar teclado del ordenador para tocar">Teclado PC: OFF</button>
+              </div>
             </div>
             <div class="piano-scroll">
               <div class="piano-keys" id="pianoKeys"></div>
@@ -1941,8 +2284,7 @@
           <div class="inst-box">
             <div class="inst-box-head">
               <h3>Diapasón de Escala (12 trastes · clic para tocar)</h3>
-              <button type="button" class="info-icon-btn"
-                title="Ámbar: tónica · Azul: acorde actual · Violeta: escala"
+              <button type="button" class="info-icon-btn" title="Ámbar: tónica · Azul: acorde actual · Violeta: escala"
                 aria-label="Ámbar: tónica · Azul: acorde actual · Violeta: escala"><span
                   class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
             </div>
@@ -1966,8 +2308,8 @@
             <option value="lead">Melodía: Synth Lead Analógico Pro</option>
           </select>
           <select id="melodyNoteLenSelect" class="slash-select" title="Duración al dibujar notas">
-            <option value="1">Nota: 1/8 (Corchea)</option>
-            <option value="2" selected>Nota: 1/4 (Negra)</option>
+            <option value="1" selected>Nota: 1/8 (Corchea)</option>
+            <option value="2">Nota: 1/4 (Negra)</option>
             <option value="3">Nota: 3/8 (Negra c/puntillo)</option>
             <option value="4">Nota: 1/2 (Blanca)</option>
           </select>
@@ -1983,6 +2325,8 @@
           <button type="button" class="chip-btn primary" id="btnLiveRecMelody">⏺ Grabar (1-2-3-4)</button>
           <button type="button" class="chip-btn" id="btnMicMelody">🎤 Tararear (Mic)</button>
           <button type="button" class="chip-btn" id="btnReharmonize">🪄 Armonizar melodía</button>
+          <button type="button" class="chip-btn danger" id="btnDeleteMelSel" style="display:none;"
+            title="Eliminar notas seleccionadas (Supr / Backspace)">🗑 Borrar sel.</button>
           <button type="button" class="chip-btn danger" id="btnClearMelody">Limpiar</button>
           <span id="micPitchReadout" style="font-size:0.78rem; color:var(--accent); font-weight:700;"></span>
         </div>
@@ -1992,44 +2336,103 @@
         </div>
       </div>
 
-      <!-- TAB 2B: Arreglo por Sección, Modulación y Editor de Batería -->
-      <div class="studio-pane" id="paneArrange">
-        <div class="inst-box">
-          <div class="inst-box-head">
-            <h3>Arreglo, Modulación y Stems</h3>
-            <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
-          </div>
-          <div class="inspector-row">
-            <span class="inspector-label">Modular sección:</span>
-            <select id="modulateSemiSelect" class="slash-select">
-              <option value="2">+2 semitonos (Estribillo épico)</option>
-              <option value="1">+1 semitono</option>
-              <option value="5">+5 semitonos (Subdominante IV)</option>
-              <option value="7">+7 semitonos (Dominante V)</option>
-              <option value="-2">-2 semitonos</option>
-              <option value="-1">-1 semitono</option>
-            </select>
-            <label style="font-size:0.78rem; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-              <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
-            </label>
-            <button type="button" class="chip-btn primary" id="btnModulateSection">⇄ Modular</button>
-            <select id="sectionPedalSelect" class="slash-select"
-              title="Nota pedal fija en el bajo para esta sección"></select>
-          </div>
+      <!-- TAB 2A: Editor Pro de Bajo + Mástil 3D + Timbres HD / Contrabajo -->
+      <div class="studio-pane" id="paneBass">
+        <div class="roll-toolbar">
+          <strong id="bassSectionInfo" style="font-size:0.86rem; color:var(--primary);">Sección 1</strong>
+          <select id="bassTimbreSelect" class="slash-select" title="Instrumento / Timbre de bajo o contrabajo">
+            <option value="bass" selected>Bajo: Eléctrico Finger (HD)</option>
+            <option value="bass_pick">Bajo: Eléctrico Púa / Pick (HD)</option>
+            <option value="bass_fretless">Bajo: Fretless Cantabile (HD)</option>
+            <option value="bass_slap">Bajo: Slap Funk (HD)</option>
+            <option value="contrabass">Bajo: Contrabajo Acústico (HD)</option>
+            <option value="bass_synth">Bajo: Synth Bass Analógico (HD)</option>
+          </select>
+          <select id="sectionBassStyleSelect" class="slash-select" aria-label="Estilo rítmico de línea de bajo">
+            <option value="style">Estilo: Según ritmo general</option>
+            <option value="walking">Walking Bass (Jazz cromático)</option>
+            <option value="arpeggio">Arpegio en corcheas (1-3-5-8)</option>
+            <option value="slap">Slap / Funk Octavas</option>
+            <option value="reggae">Reggae / Dub Sincopado</option>
+            <option value="bossa">Bossa Nova (1–5 suave)</option>
+            <option value="motown">Motown / Soul Sincopado</option>
+            <option value="disco">Disco / Octavas (corcheas)</option>
+            <option value="rock8">Rock / Punk (corcheas driving)</option>
+            <option value="latin">Tumbao Latino / Salsa</option>
+          </select>
+          <button type="button" class="chip-btn primary" id="btnGenerateBassFromStyle"
+            title="Copia la línea inteligente del estilo actual al editor para editar nota a nota">✨ Volcar estilo al
+            editor</button>
+          <button type="button" class="chip-btn" id="btnPreviewBassLine">▶ Escuchar bajo</button>
+          <button type="button" class="chip-btn danger" id="btnDeleteBassSel" style="display:none;"
+            title="Eliminar notas seleccionadas (Supr / Backspace)">🗑 Borrar sel.</button>
+          <button type="button" class="chip-btn danger" id="btnClearBassLine"
+            title="Borrar edición manual y volver al bajo automático según estilo">↺ Modo Auto</button>
         </div>
 
-        <div class="inst-box" style="margin-top:14px;">
-          <div class="inst-box-head">
-            <h3>Editor de Batería (16 pasos) · <span id="drumSectionLabel" style="color:var(--primary);">Sección
-                1</span></h3>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <label style="font-size:0.8rem; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" id="chkSectionDrumFill" checked /> Fill automático al cambiar sección
+        <div class="bass-studio-stack">
+          <div class="inst-box bass-editor-box">
+            <div class="inst-box-head">
+              <h3>🎹 Editor de Bajo</h3>
+              <span style="font-size:0.74rem; color:var(--muted);">Clic o arrastra para escribir/borrar notas</span>
+            </div>
+            <div class="roll-scroll bass-roll-scroll">
+              <div class="roll-grid" id="bassRollGrid"></div>
+            </div>
+            <div class="lab-bass-preview" id="bassLinePreviewText"></div>
+          </div>
+
+          <div class="inst-box bass-neck-box">
+            <div class="inst-box-head">
+              <h3>Diapasón de Bajo — 5 Cuerdas (12 trastes · clic para tocar)</h3>
+              <button type="button" class="info-icon-btn"
+                title="5 cuerdas (G–D–A–E–B) · Ámbar: tónica · Azul: acorde actual · Violeta: escala"
+                aria-label="5 cuerdas (G–D–A–E–B) · Ámbar: tónica · Azul: acorde actual · Violeta: escala"><span
+                  class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
+            </div>
+            <div class="tension-scroll" id="bassNeckHost"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2B: Editor de Batería (16 pasos) y Stems -->
+      <div class="studio-pane" id="paneArrange">
+        <div class="inst-box drum-studio-box">
+          <div class="inst-box-head drum-studio-head">
+            <div class="drum-head-title">
+              <h3>🥁 Editor de Batería</h3>
+              <span class="drum-section-pill" id="drumSectionLabel">Sección 1</span>
+            </div>
+            <div class="drum-head-actions">
+              <select id="drumStyleSelect2d" class="slash-select" title="Elegir estilo rítmico de batería"
+                aria-label="Estilo de batería">
+                <option value="">Estilo de canción (Auto)</option>
+                <option value="pop">Pop Moderno</option>
+                <option value="rock">Rock Clásico</option>
+                <option value="funk">Funk Sincopado</option>
+                <option value="reggaeton">Reggaetón / Dembow</option>
+                <option value="trap">Trap / Hip-Hop</option>
+                <option value="house">House / Club (4/4)</option>
+                <option value="disco">Disco / Nu-Disco</option>
+                <option value="rnb">R&amp;B / Neo-Soul</option>
+                <option value="jazz">Jazz Swing</option>
+                <option value="bossa">Bossa Nova</option>
+                <option value="afrobeat">Afrobeat / Cumbia</option>
+                <option value="dnb">Drum &amp; Bass</option>
+                <option value="lofi">Lo-Fi Chill</option>
+                <option value="metal">Metal / Doble Bombo</option>
+              </select>
+              <button type="button" class="chip-btn" id="btnDrumPreview">▶ Probar</button>
+              <button type="button" class="chip-btn" id="btnJumpDrum3d" title="Ir al Cristal 3D de Batería">💎 Ver en
+                3D</button>
+              <label class="drum-fill-toggle">
+                <input type="checkbox" id="chkSectionDrumFill" checked /> Fill automático
               </label>
               <button type="button" class="chip-btn" id="btnResetDrums">Restaurar estilo</button>
+              <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
             </div>
           </div>
-          <div class="roll-scroll">
+          <div class="roll-scroll drum-scroll" id="drum2dWrap">
             <div class="drum-grid" id="drumGridHost"></div>
           </div>
         </div>
@@ -2145,10 +2548,14 @@
         <div class="inst-box" style="margin-top:14px;">
           <div class="inst-box-head">
             <h3>🎛️ Conexión DAW & Exportar Pistas MIDI Separadas (VST3 / loopMIDI)</h3>
-            <button type="button" class="chip-btn primary" id="btnScanMidiOut">🔄 Detectar puertos MIDI Out</button>
+            <div style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="chip-btn primary" id="btnScanMidiOut">🔄 Detectar puertos MIDI Out</button>
+              <span class="info-icon-btn" id="dawBridgeStatus" role="img" tabindex="0"
+                title="Envía las 4 pistas en tiempo real a tu DAW (Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería GM) vía loopMIDI / IAC o plugin VST3."
+                aria-label="Envía las 4 pistas en tiempo real a tu DAW (Ch1 Acordes · Ch2 Melodía · Ch3 Bajo · Ch10 Batería GM) vía loopMIDI / IAC o plugin VST3."><span
+                  class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></span>
+            </div>
           </div>
-          <p class="lab-desc" id="dawBridgeStatus">Envía las 4 pistas en tiempo real a tu DAW (Ch1 Acordes · Ch2 Melodía
-            · Ch3 Bajo · Ch10 Batería GM) vía loopMIDI / IAC o plugin VST3.</p>
           <div class="lab-mod-controls" style="margin-bottom:10px;">
             <select id="midiOutSelect" class="slash-select" aria-label="Puerto de salida MIDI hacia DAW">
               <option value="">Sin salidas MIDI (pulsa Detectar)</option>
@@ -2182,8 +2589,8 @@
           <span class="lab-summary-left">
             <span class="lab-summary-title">🧪 Laboratorio Experimental y Performance</span>
             <span class="info-icon-btn info-tip-up-left" role="img" tabindex="0"
-              title="Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído"
-              aria-label="Armonía Experimental · Euclidiano & Bajo · Kaoss XY & Overdub · Jam, Escenario & Oído"><span
+              title="Armonía Experimental · Kaoss XY & Overdub · Jam, Escenario & Oído"
+              aria-label="Armonía Experimental · Kaoss XY & Overdub · Jam, Escenario & Oído"><span
                 class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></span>
           </span>
           <span class="lab-summary-toggle"><span class="lbl-open">Mostrar ▾</span><span class="lbl-close">Ocultar
@@ -2193,7 +2600,6 @@
           <div class="studio-tabs" role="tablist" aria-label="Laboratorio Creativo Experimental">
             <button type="button" class="studio-tab active" data-tab="paneLabHarmony" role="tab">🧪 Armonía
               Experimental</button>
-            <button type="button" class="studio-tab" data-tab="paneLabGroove" role="tab">🥁 Euclidiano & Bajo</button>
             <button type="button" class="studio-tab" data-tab="paneLabSound" role="tab">🎛️ Kaoss XY, FX &
               Overdub</button>
             <button type="button" class="studio-tab" data-tab="paneLabPractice" role="tab">🎸 Jam Vivo, Escenario &
@@ -2242,9 +2648,13 @@
                     <option value="iiV">Cadencia ii–V7 hacia destino</option>
                     <option value="tritone">Sustitución tritonal (♭II7)</option>
                     <option value="pivot">Acorde pivote + Dominante</option>
+                    <option value="mediant">Mediante cromática</option>
+                    <option value="modal">Intercambio modal (♭VI–♭VII)</option>
+                    <option value="neoriemann">Neo-Riemanniano (L/R)</option>
                     <option value="direct">Subida épica (+1 semitono / +1 tono)</option>
                   </select>
                 </div>
+                <div class="mod-pathways-list" id="modPathwaysList" aria-label="Rutas de modulación"></div>
                 <div class="lab-btn-row" style="margin-top:8px;">
                   <label
                     style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
@@ -2261,7 +2671,8 @@
                 <h3>🎼 Plantillas de Canción Completa (1 clic)</h3>
               </div>
               <div class="lab-btn-row">
-                <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7 secciones)</button>
+                <button type="button" class="chip-btn primary" data-song-template="pop_full">Pop Completo (7
+                  secciones)</button>
                 <button type="button" class="chip-btn" data-song-template="ballad">Balada Cinematográfica</button>
                 <button type="button" class="chip-btn" data-song-template="rock">Rock / Indie</button>
                 <button type="button" class="chip-btn" data-song-template="jazz_aaba">Jazz Standard (AABA)</button>
@@ -2284,77 +2695,10 @@
             <div class="inst-box lab-full-box">
               <div class="inst-box-head">
                 <h3>📊 Tensión de la Sección Activa</h3>
-                <span style="font-size:0.75rem; color:var(--muted);" id="tensionSummary">Reposo ↔ Tensión por compás</span>
+                <span style="font-size:0.75rem; color:var(--muted);" id="tensionSummary">Reposo ↔ Tensión por
+                  compás</span>
               </div>
               <div class="tension-wrap" id="labTensionCurveHost"></div>
-            </div>
-          </div>
-
-          <!-- TAB LAB 2: Secuenciador Euclidiano + Walking Bass Inteligente -->
-          <div class="studio-pane" id="paneLabGroove">
-            <div class="lab-grid-2">
-              <div class="inst-box">
-                <div class="inst-box-head">
-                  <h3>⭕ Ritmos Euclidianos E(k, n)</h3>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" class="chip-btn" id="btnEucPreview">▶ Probar</button>
-                    <button type="button" class="chip-btn primary" id="btnEucApply">✓ Aplicar a Batería</button>
-                  </div>
-                </div>
-                <div class="euc-layout">
-                  <div id="eucWheelHost" class="euc-wheel-host"></div>
-                  <div class="euc-controls">
-                    <div class="euc-row">
-                      <span class="euc-tag kick">Bombo</span>
-                      <label>k: <input type="range" id="eucKickK" min="0" max="16" value="5" /><b
-                          id="eucKickKVal">5</b></label>
-                      <label>rot: <input type="range" id="eucKickR" min="0" max="15" value="0" /><b
-                          id="eucKickRVal">0</b></label>
-                    </div>
-                    <div class="euc-row">
-                      <span class="euc-tag snare">Caja</span>
-                      <label>k: <input type="range" id="eucSnareK" min="0" max="16" value="2" /><b
-                          id="eucSnareKVal">2</b></label>
-                      <label>rot: <input type="range" id="eucSnareR" min="0" max="15" value="4" /><b
-                          id="eucSnareRVal">4</b></label>
-                    </div>
-                    <div class="euc-row">
-                      <span class="euc-tag hat">Hi-Hat</span>
-                      <label>k: <input type="range" id="eucHatK" min="0" max="16" value="7" /><b
-                          id="eucHatKVal">7</b></label>
-                      <label>rot: <input type="range" id="eucHatR" min="0" max="15" value="0" /><b
-                          id="eucHatRVal">0</b></label>
-                    </div>
-                    <div class="lab-btn-row" style="margin-top:6px;">
-                      <button type="button" class="chip-btn" data-euc-preset="tresillo">Tresillo</button>
-                      <button type="button" class="chip-btn" data-euc-preset="bossa">Bossa</button>
-                      <button type="button" class="chip-btn" data-euc-preset="afro">Afrobeat</button>
-                      <button type="button" class="chip-btn" data-euc-preset="cinquillo">Cinquillo</button>
-                      <button type="button" class="chip-btn" data-euc-preset="math">Math-Rock</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="inst-box">
-                <div class="inst-box-head">
-                  <h3>🎸 Líneas de Bajo Inteligentes</h3>
-                  <span style="font-size:0.75rem; color:var(--muted);" id="bassStyleSectionLbl">Sección 1</span>
-                </div>
-                <p class="lab-desc">Genera bajos musicales con notas de paso cromáticas hacia el siguiente acorde (suena
-                  en vivo y se escribe en la partitura de Clave de Fa).</p>
-                <div class="lab-mod-controls">
-                  <select id="sectionBassStyleSelect" class="slash-select" aria-label="Estilo de línea de bajo">
-                    <option value="style">Según estilo rítmico</option>
-                    <option value="walking">Walking Bass (Jazz cromático)</option>
-                    <option value="arpeggio">Arpegio en corcheas (1-3-5-8)</option>
-                    <option value="slap">Slap / Funk Octavas</option>
-                    <option value="reggae">Reggae / Dub Sincopado</option>
-                  </select>
-                  <button type="button" class="chip-btn" id="btnPreviewBassLine">▶ Escuchar bajo</button>
-                </div>
-                <div class="lab-bass-preview" id="bassLinePreviewText"></div>
-              </div>
             </div>
           </div>
 
@@ -2508,6 +2852,11 @@
 
   <!-- TRANSPORTADOR FLOTANTE SIEMPRE VISIBLE (ESTILO SUNO / UDIO) -->
   <aside class="floating-transport" id="floatingTransport" aria-label="Transportador flotante">
+    <div class="panel-ambient-layer" aria-hidden="true">
+      <div class="panel-ambient-orb panel-ambient-orb--ocean"></div>
+      <div class="panel-ambient-orb panel-ambient-orb--violet"></div>
+      <div class="panel-ambient-orb panel-ambient-orb--plum"></div>
+    </div>
     <div class="floating-transport-inner">
       <button type="button" class="play--button" id="btnSeqPlay" aria-label="Reproducir o detener progresión"
         title="Reproducir / Detener (Espacio)">
@@ -2778,7 +3127,7 @@
       { id: "maj9", label: "maj9", suffixLat: "maj9", suffixAng: "maj9", intervals: [0, 4, 7, 11, 14] },
       { id: "m9", label: "m9", suffixLat: "m9", suffixAng: "m9", intervals: [0, 3, 7, 10, 14] },
       { id: "9", label: "9", suffixLat: "9", suffixAng: "9", intervals: [0, 4, 7, 10, 14] },
-      { id: "11", label: "11", suffixLat: "11", suffixAng: "11", intervals: [0, 4, 7, 10, 14, 17] },
+      { id: "11", label: "11", suffixLat: "11", suffixAng: "11", intervals: [0, 7, 10, 14, 17] },
       { id: "13", label: "13", suffixLat: "13", suffixAng: "13", intervals: [0, 4, 7, 10, 14, 21] },
       { id: "m7b5", label: "m7♭5", suffixLat: "ø7", suffixAng: "m7♭5", intervals: [0, 3, 6, 10] },
       { id: "7b9", label: "7♭9", suffixLat: "7♭9", suffixAng: "7♭9", intervals: [0, 4, 7, 10, 13] }
@@ -2834,8 +3183,11 @@
       autoTransposeCircle: false,
       midiRecord: false,
       melodyTimbre: "piano",
-      melodyNoteLen: 2,
+      bassTimbre: "bass",
+      melodyNoteLen: 1,
       fx: { reverb: 0.22, chorus: 0.12, humanize: 0.25 },
+      motions: { density: 50, octave: 0, syncopation: 25 },
+      workspaceMode: "all",
       volumes: { chords: 0.8, bass: 0.75, drums: 0.7, melody: 0.8 },
       sections: createDefaultSections(),
       selectedSectionIdx: 0,
@@ -3018,19 +3370,22 @@
       }
     }
 
-    function playChordSound(rootSemitone, quality, duration = 1.05, bass = null, inversion = 0) {
+    function playChordSound(rootSemitone, quality, duration = 1.05, bass = null, inversion = 0, octaveOffset = 0) {
       const ctx = getAudioCtx();
       const now = ctx.currentTime;
       const soundType = document.getElementById("soundSelect").value;
+      const octSemi = (Number(octaveOffset) || 0) * 12;
       if (window.StudioTheory && window.StudioAudio) {
         const voiced = window.StudioTheory.getVoicedChord({ root: rootSemitone, quality, bass, inversion }, null, false);
+        const upper = octSemi ? voiced.upperNotes.map(n => Math.max(36, Math.min(96, n + octSemi))) : voiced.upperNotes;
+        const bassM = octSemi ? Math.max(24, Math.min(60, voiced.bassMidi + octSemi)) : voiced.bassMidi;
         const mixer = window.StudioAudio.getMixer(ctx, state.fx);
         const isGtr = soundType === "guitar" || soundType === "steel" || soundType === "pluck";
-        window.StudioAudio.playChordHybrid(ctx, mixer.chordsIn, voiced.upperNotes, now, duration, 0.88, soundType, isGtr ? 0.02 : 0.012, false);
-        window.StudioAudio.playBassHybrid(ctx, mixer.bassIn, voiced.bassMidi, now, duration, 0.72);
+        window.StudioAudio.playChordHybrid(ctx, mixer.chordsIn, upper, now, duration, 0.88, soundType, isGtr ? 0.02 : 0.012, false);
+        window.StudioAudio.playBassHybrid(ctx, mixer.bassIn, bassM, now, duration, 0.94);
         return;
       }
-      const notes = getChordMidiNotes(rootSemitone, quality);
+      const notes = getChordMidiNotes(rootSemitone, quality).map(n => n + octSemi);
       triggerSynthNotes(ctx, ctx.destination, notes, now, duration, 0.92, soundType, 0.014);
     }
 
@@ -3290,6 +3645,29 @@
       return `M ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rInner} ${rInner} 0 0 0 ${x4} ${y4} Z`;
     }
 
+    function describeInsetArc(cx, cy, rInner, rOuter, startDeg, endDeg, gap = 5) {
+      const ri = rInner + gap;
+      const ro = rOuter - gap;
+      if (ro <= ri) return describeArc(cx, cy, rInner, rOuter, startDeg, endDeg);
+      const rad = Math.PI / 180;
+      const dOut = Math.asin(Math.min(0.45, gap / ro)) / rad;
+      const dIn = Math.asin(Math.min(0.45, gap / ri)) / rad;
+      const sOut = startDeg + dOut;
+      const eOut = endDeg - dOut;
+      const sIn = startDeg + dIn;
+      const eIn = endDeg - dIn;
+      if (eOut <= sOut || eIn <= sIn) return describeArc(cx, cy, ri, ro, startDeg + 1.5, endDeg - 1.5);
+      const x1 = cx + ro * Math.cos(sOut * rad);
+      const y1 = cy + ro * Math.sin(sOut * rad);
+      const x2 = cx + ro * Math.cos(eOut * rad);
+      const y2 = cy + ro * Math.sin(eOut * rad);
+      const x3 = cx + ri * Math.cos(eIn * rad);
+      const y3 = cy + ri * Math.sin(eIn * rad);
+      const x4 = cx + ri * Math.cos(sIn * rad);
+      const y4 = cy + ri * Math.sin(sIn * rad);
+      return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${ro} ${ro} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${ri} ${ri} 0 0 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+    }
+
     function polarToCartesian(cx, cy, r, deg) {
       const rad = deg * Math.PI / 180;
       return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -3366,15 +3744,15 @@
       const x0 = x - width / 2;
       const y0 = y - lineGap * 2;
 
-      // Fondo sutil del pentagrama para legibilidad
+      // Fondo sutil de cristal ahumado del pentagrama para legibilidad
       const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       bgRect.setAttribute("x", x0 - 4);
       bgRect.setAttribute("y", y0 - 7);
       bgRect.setAttribute("width", width + 8);
       bgRect.setAttribute("height", 34);
       bgRect.setAttribute("rx", "6");
-      bgRect.setAttribute("fill", "rgba(15, 23, 42, 0.72)");
-      bgRect.setAttribute("stroke", "#334155");
+      bgRect.setAttribute("fill", "rgba(14, 18, 30, 0.56)");
+      bgRect.setAttribute("stroke", idx === state.selectedIndex ? "rgba(56, 232, 255, 0.48)" : "rgba(255, 255, 255, 0.12)");
       bgRect.setAttribute("stroke-width", "1");
       g.appendChild(bgRect);
 
@@ -3412,6 +3790,7 @@
 
     function renderCircle() {
       const svg = document.getElementById("circleSvg");
+      const NS = "http://www.w3.org/2000/svg";
       svg.innerHTML = "";
 
       // Si se ocultan armaduras, ampliamos el zoom del viewBox para que el círculo ocupe TODO el espacio
@@ -3423,17 +3802,85 @@
       const rOuterEnd = 256;
       const rStaff = 308;
 
-      // Borde exterior oscuro exacto de 5px alrededor del círculo de quintas
-      const outerRim = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      // Gradientes cristalinos estilo Octaedro 3D (vidrio obsidiana + iluminación direccional)
+      const defs = document.createElementNS(NS, "defs");
+      const addGlassGrad = (id, s1, s2, c1, c2) => {
+        const lg = document.createElementNS(NS, "linearGradient");
+        lg.setAttribute("id", id);
+        lg.setAttribute("gradientUnits", "userSpaceOnUse");
+        lg.setAttribute("x1", "110");
+        lg.setAttribute("y1", "105");
+        lg.setAttribute("x2", "610");
+        lg.setAttribute("y2", "615");
+        const st1 = document.createElementNS(NS, "stop");
+        st1.setAttribute("offset", "0%");
+        st1.setAttribute("stop-color", c1);
+        st1.setAttribute("stop-opacity", s1);
+        const st2 = document.createElementNS(NS, "stop");
+        st2.setAttribute("offset", "100%");
+        st2.setAttribute("stop-color", c2);
+        st2.setAttribute("stop-opacity", s2);
+        lg.appendChild(st1);
+        lg.appendChild(st2);
+        defs.appendChild(lg);
+      };
+      addGlassGrad("cofGlassNeutralOut", "0.46", "0.58", "#2a344c", "#121724");
+      addGlassGrad("cofGlassNeutralIn", "0.42", "0.54", "#323a56", "#161b2c");
+      addGlassGrad("cofGlassTonicMaj", "0.58", "0.44", "#28b8ee", "#0284c7");
+      addGlassGrad("cofGlassMaj", "0.54", "0.38", "#1876a8", "#0c4a6e");
+      addGlassGrad("cofGlassTonicMin", "0.58", "0.44", "#a855f7", "#6d28d9");
+      addGlassGrad("cofGlassMin", "0.52", "0.38", "#6d39c4", "#4c1d95");
+      addGlassGrad("cofGlassDim", "0.54", "0.40", "#c026d3", "#770077");
+      addGlassGrad("cofGlassHub", "0.72", "0.84", "#1b2336", "#0b0f1a");
+      svg.appendChild(defs);
+
+      // Chasis exterior de vidrio oscuro translúcido alrededor del círculo
+      const outerRim = document.createElementNS(NS, "circle");
       outerRim.setAttribute("cx", cx);
       outerRim.setAttribute("cy", cy);
       outerRim.setAttribute("r", String(rOuterEnd + 5));
-      outerRim.setAttribute("fill", "#0b0d13");
-      outerRim.setAttribute("stroke", "rgba(255, 255, 255, 0.12)");
+      outerRim.setAttribute("fill", "rgba(9, 12, 20, 0.36)");
+      outerRim.setAttribute("stroke", "rgba(255, 255, 255, 0.13)");
       outerRim.setAttribute("stroke-width", "1.2");
       svg.appendChild(outerRim);
 
       const diatonic = getDiatonicChords();
+
+      const buildCrystalFacet = ({ rIn, rOut, startDeg, endDeg, fillRef, bevelStroke, glowStroke, isTonic, isRole }) => {
+        const g = document.createElementNS(NS, "g");
+        g.classList.add("sector", "cof-facet");
+
+        const outerPath = document.createElementNS(NS, "path");
+        outerPath.setAttribute("d", describeInsetArc(cx, cy, rIn, rOut, startDeg, endDeg, 1.5));
+        outerPath.setAttribute("fill", fillRef);
+        outerPath.setAttribute("stroke", isTonic ? bevelStroke : "rgba(255, 255, 255, 0.11)");
+        outerPath.setAttribute("stroke-opacity", isTonic ? "0.52" : "1");
+        outerPath.setAttribute("stroke-width", isTonic ? "1.15" : "0.95");
+        outerPath.classList.add("cof-facet-fill");
+        g.appendChild(outerPath);
+
+        const bevelD = describeInsetArc(cx, cy, rIn, rOut, startDeg, endDeg, 6.2);
+
+        const glowPath = document.createElementNS(NS, "path");
+        glowPath.setAttribute("d", bevelD);
+        glowPath.setAttribute("fill", "none");
+        glowPath.setAttribute("stroke", glowStroke);
+        glowPath.setAttribute("stroke-width", isTonic ? "5.2" : "4.0");
+        glowPath.setAttribute("opacity", isTonic ? "0.34" : (isRole ? "0.18" : "0"));
+        glowPath.classList.add("cof-facet-glow");
+        g.appendChild(glowPath);
+
+        const bevelPath = document.createElementNS(NS, "path");
+        bevelPath.setAttribute("d", bevelD);
+        bevelPath.setAttribute("fill", "none");
+        bevelPath.setAttribute("stroke", bevelStroke);
+        bevelPath.setAttribute("stroke-width", isTonic ? "2.0" : (isRole ? "1.35" : "1.0"));
+        bevelPath.setAttribute("opacity", isTonic ? "0.98" : (isRole ? "0.78" : "0.24"));
+        bevelPath.classList.add("cof-facet-bevel");
+        g.appendChild(bevelPath);
+
+        return g;
+      };
 
       CIRCLE_DATA.forEach((item, idx) => {
         const startDeg = idx * 30 - 15 - 90;
@@ -3445,19 +3892,49 @@
         const innerMatch = diatonic.find(c => c.ring === "inner" && c.circleIdx === idx);
         const dimMatch = diatonic.find(c => c.ring === "dim" && c.circleIdx === idx);
 
-        // --- SECTOR EXTERIOR (MAYOR) ---
-        let outerFill = "#1e293b";
-        if (isSelected && !state.isMinorCenter) outerFill = "#0284c7";
-        else if (outerMatch) outerFill = "#0c4a6e";
-        else if (dimMatch) outerFill = "#770077";
+        // --- FACETA EXTERIOR (MAYOR) ---
+        const isOutTonic = isSelected && !state.isMinorCenter;
+        let outStyle = {
+          fillRef: "url(#cofGlassNeutralOut)",
+          bevelStroke: "rgba(148, 163, 184, 0.55)",
+          glowStroke: "rgba(148, 163, 184, 0.45)",
+          isTonic: false,
+          isRole: false
+        };
+        if (isOutTonic) {
+          outStyle = {
+            fillRef: "url(#cofGlassTonicMaj)",
+            bevelStroke: "#38e8ff",
+            glowStroke: "rgba(56, 232, 255, 0.72)",
+            isTonic: true,
+            isRole: true
+          };
+        } else if (outerMatch) {
+          outStyle = {
+            fillRef: "url(#cofGlassMaj)",
+            bevelStroke: "#38bdf8",
+            glowStroke: "rgba(56, 189, 248, 0.58)",
+            isTonic: false,
+            isRole: true
+          };
+        } else if (dimMatch) {
+          outStyle = {
+            fillRef: "url(#cofGlassDim)",
+            bevelStroke: "#e879f9",
+            glowStroke: "rgba(232, 121, 249, 0.62)",
+            isTonic: false,
+            isRole: true
+          };
+        }
 
-        const pathOut = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        pathOut.setAttribute("d", describeArc(cx, cy, rInnerEnd + 2, rOuterEnd, startDeg, endDeg));
-        pathOut.setAttribute("fill", outerFill);
-        pathOut.setAttribute("stroke", "#0f172a");
-        pathOut.setAttribute("stroke-width", "3");
-        pathOut.classList.add("sector");
-        pathOut.addEventListener("click", () => {
+        const facetOut = buildCrystalFacet({
+          rIn: rInnerEnd + 2,
+          rOut: rOuterEnd,
+          startDeg,
+          endDeg,
+          ...outStyle
+        });
+        facetOut.addEventListener("click", () => {
           const prevRoot = window.StudioTheory ? window.StudioTheory.getActiveTonicRoot() : CIRCLE_DATA[state.selectedIndex].root;
           const delta = mod12(item.root - prevRoot);
           const signedDelta = delta > 6 ? delta - 12 : delta;
@@ -3470,7 +3947,7 @@
           playChordSound(item.root, "maj");
           updateUI();
         });
-        pathOut.addEventListener("dblclick", (ev) => {
+        facetOut.addEventListener("dblclick", (ev) => {
           ev.stopPropagation();
           if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
           const q = dimMatch ? "dim" : "maj";
@@ -3478,11 +3955,12 @@
           addChordToActiveSection({ root: item.root, quality: q, duration: 4 });
           syncLivePlaybackPlan();
         });
-        svg.appendChild(pathOut);
+        svg.appendChild(facetOut);
 
-        const posOut = polarToCartesian(cx, cy, 200, midDeg);
+        const hasOuterDeg = Boolean(outerMatch || dimMatch);
+        const posOut = polarToCartesian(cx, cy, hasOuterDeg ? 195 : 209, midDeg);
         const labelOut = state.useLatin ? item.majLat : item.majAng;
-        const txtOut = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        const txtOut = document.createElementNS(NS, "text");
         txtOut.setAttribute("x", posOut.x);
         txtOut.setAttribute("y", posOut.y);
         txtOut.setAttribute("font-size", labelOut.length > 4 ? "15" : "22");
@@ -3492,51 +3970,64 @@
         svg.appendChild(txtOut);
 
         if (outerMatch) {
-          const bPos = polarToCartesian(cx, cy, 238, midDeg);
-          const badge = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          badge.setAttribute("cx", bPos.x); badge.setAttribute("cy", bPos.y); badge.setAttribute("r", "13");
-          badge.setAttribute("fill", isSelected && !state.isMinorCenter ? "#f59e0b" : "#38bdf8");
-          badge.style.pointerEvents = "none";
-          svg.appendChild(badge);
-
-          const degTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          degTxt.setAttribute("x", bPos.x); degTxt.setAttribute("y", bPos.y);
-          degTxt.setAttribute("font-size", "11.5");
-          degTxt.setAttribute("fill", "#0f172a");
-          degTxt.classList.add("degree-pill-txt");
+          const bPos = polarToCartesian(cx, cy, 232, midDeg);
+          const degTxt = document.createElementNS(NS, "text");
+          degTxt.setAttribute("x", bPos.x);
+          degTxt.setAttribute("y", bPos.y);
+          degTxt.setAttribute("font-size", "13");
+          degTxt.setAttribute("fill", isOutTonic ? "#fbbf24" : "#7dd3fc");
+          degTxt.classList.add("degree-pill-txt", "cof-deg-label");
           degTxt.textContent = outerMatch.deg;
           svg.appendChild(degTxt);
         }
 
         if (dimMatch) {
-          const dPos = polarToCartesian(cx, cy, 238, midDeg);
-          const badge = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          badge.setAttribute("cx", dPos.x); badge.setAttribute("cy", dPos.y); badge.setAttribute("r", "13.5");
-          badge.setAttribute("fill", "#e879f9");
-          badge.style.pointerEvents = "none";
-          svg.appendChild(badge);
-
-          const dimTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          dimTxt.setAttribute("x", dPos.x); dimTxt.setAttribute("y", dPos.y);
-          dimTxt.setAttribute("font-size", "11");
-          dimTxt.setAttribute("fill", "#0f172a");
-          dimTxt.classList.add("degree-pill-txt");
+          const dPos = polarToCartesian(cx, cy, 232, midDeg);
+          const dimTxt = document.createElementNS(NS, "text");
+          dimTxt.setAttribute("x", dPos.x);
+          dimTxt.setAttribute("y", dPos.y);
+          dimTxt.setAttribute("font-size", "12.5");
+          dimTxt.setAttribute("fill", "#f0abfc");
+          dimTxt.classList.add("degree-pill-txt", "cof-deg-label");
           dimTxt.textContent = dimMatch.deg;
           svg.appendChild(dimTxt);
         }
 
-        // --- SECTOR INTERIOR (MENOR) ---
-        let innerFill = "#273549";
-        if (isSelected && state.isMinorCenter) innerFill = "#6d28d9";
-        else if (innerMatch) innerFill = "#4c1d95";
+        // --- FACETA INTERIOR (MENOR) ---
+        const isInTonic = isSelected && state.isMinorCenter;
+        let inStyle = {
+          fillRef: "url(#cofGlassNeutralIn)",
+          bevelStroke: "rgba(148, 163, 184, 0.45)",
+          glowStroke: "rgba(148, 163, 184, 0.38)",
+          isTonic: false,
+          isRole: false
+        };
+        if (isInTonic) {
+          inStyle = {
+            fillRef: "url(#cofGlassTonicMin)",
+            bevelStroke: "#c4b5fd",
+            glowStroke: "rgba(167, 139, 250, 0.72)",
+            isTonic: true,
+            isRole: true
+          };
+        } else if (innerMatch) {
+          inStyle = {
+            fillRef: "url(#cofGlassMin)",
+            bevelStroke: "#a78bfa",
+            glowStroke: "rgba(167, 139, 250, 0.56)",
+            isTonic: false,
+            isRole: true
+          };
+        }
 
-        const pathIn = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        pathIn.setAttribute("d", describeArc(cx, cy, rCenter + 2, rInnerEnd, startDeg, endDeg));
-        pathIn.setAttribute("fill", innerFill);
-        pathIn.setAttribute("stroke", "#0f172a");
-        pathIn.setAttribute("stroke-width", "3");
-        pathIn.classList.add("sector");
-        pathIn.addEventListener("click", () => {
+        const facetIn = buildCrystalFacet({
+          rIn: rCenter + 2,
+          rOut: rInnerEnd,
+          startDeg,
+          endDeg,
+          ...inStyle
+        });
+        facetIn.addEventListener("click", () => {
           const prevRoot = window.StudioTheory ? window.StudioTheory.getActiveTonicRoot() : CIRCLE_DATA[state.selectedIndex].minRoot;
           const delta = mod12(item.minRoot - prevRoot);
           const signedDelta = delta > 6 ? delta - 12 : delta;
@@ -3549,39 +4040,34 @@
           playChordSound(item.minRoot, "min");
           updateUI();
         });
-        pathIn.addEventListener("dblclick", (ev) => {
+        facetIn.addEventListener("dblclick", (ev) => {
           ev.stopPropagation();
           if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
           playChordSound(item.minRoot, "min", 0.9);
           addChordToActiveSection({ root: item.minRoot, quality: "min", duration: 4 });
           syncLivePlaybackPlan();
         });
-        svg.appendChild(pathIn);
+        svg.appendChild(facetIn);
 
-        const posIn = polarToCartesian(cx, cy, 125, midDeg);
+        const posIn = polarToCartesian(cx, cy, innerMatch ? 131 : 119, midDeg);
         const labelIn = state.useLatin ? item.minLat : item.minAng;
-        const txtIn = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        const txtIn = document.createElementNS(NS, "text");
         txtIn.setAttribute("x", posIn.x);
         txtIn.setAttribute("y", posIn.y);
         txtIn.setAttribute("font-size", labelIn.length > 6 ? "11.5" : "15.5");
-        txtIn.setAttribute("fill", "#e2e8f0");
+        txtIn.setAttribute("fill", isInTonic || innerMatch ? "#f8fafc" : "#cbd5e1");
         txtIn.classList.add("sector-label");
         txtIn.textContent = labelIn;
         svg.appendChild(txtIn);
 
         if (innerMatch) {
-          const bPos = polarToCartesian(cx, cy, 90, midDeg);
-          const badge = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          badge.setAttribute("cx", bPos.x); badge.setAttribute("cy", bPos.y); badge.setAttribute("r", "11.5");
-          badge.setAttribute("fill", isSelected && state.isMinorCenter ? "#f59e0b" : "#a78bfa");
-          badge.style.pointerEvents = "none";
-          svg.appendChild(badge);
-
-          const degTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          degTxt.setAttribute("x", bPos.x); degTxt.setAttribute("y", bPos.y);
-          degTxt.setAttribute("font-size", "10.5");
-          degTxt.setAttribute("fill", "#0f172a");
-          degTxt.classList.add("degree-pill-txt");
+          const bPos = polarToCartesian(cx, cy, 97, midDeg);
+          const degTxt = document.createElementNS(NS, "text");
+          degTxt.setAttribute("x", bPos.x);
+          degTxt.setAttribute("y", bPos.y);
+          degTxt.setAttribute("font-size", "11.5");
+          degTxt.setAttribute("fill", isInTonic ? "#fbbf24" : "#c4b5fd");
+          degTxt.classList.add("degree-pill-txt", "cof-deg-label");
           degTxt.textContent = innerMatch.deg;
           svg.appendChild(degTxt);
         }
@@ -3593,13 +4079,32 @@
         }
       });
 
-      // Centro
-      const centerCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      // Centro cristalino con doble bisel luminoso
+      const hubBevelColor = state.isMinorCenter ? "#c4b5fd" : "#38e8ff";
+      const hubGlowColor = state.isMinorCenter ? "rgba(167, 139, 250, 0.55)" : "rgba(56, 232, 255, 0.55)";
+
+      const centerCircle = document.createElementNS(NS, "circle");
       centerCircle.setAttribute("cx", cx); centerCircle.setAttribute("cy", cy); centerCircle.setAttribute("r", rCenter);
-      centerCircle.setAttribute("fill", "#0f172a");
-      centerCircle.setAttribute("stroke", "#334155");
-      centerCircle.setAttribute("stroke-width", "2.5");
+      centerCircle.setAttribute("fill", "url(#cofGlassHub)");
+      centerCircle.setAttribute("stroke", "rgba(255, 255, 255, 0.16)");
+      centerCircle.setAttribute("stroke-width", "1.4");
       svg.appendChild(centerCircle);
+
+      const centerGlow = document.createElementNS(NS, "circle");
+      centerGlow.setAttribute("cx", cx); centerGlow.setAttribute("cy", cy); centerGlow.setAttribute("r", String(rCenter - 5.8));
+      centerGlow.setAttribute("fill", "none");
+      centerGlow.setAttribute("stroke", hubGlowColor);
+      centerGlow.setAttribute("stroke-width", "4.5");
+      centerGlow.setAttribute("opacity", "0.32");
+      svg.appendChild(centerGlow);
+
+      const centerInnerRim = document.createElementNS(NS, "circle");
+      centerInnerRim.setAttribute("cx", cx); centerInnerRim.setAttribute("cy", cy); centerInnerRim.setAttribute("r", String(rCenter - 5.8));
+      centerInnerRim.setAttribute("fill", "none");
+      centerInnerRim.setAttribute("stroke", hubBevelColor);
+      centerInnerRim.setAttribute("stroke-width", "1.6");
+      centerInnerRim.setAttribute("opacity", "0.88");
+      svg.appendChild(centerInnerRim);
 
       const scale = getActiveScale(state.selectedIndex);
       const tonicNote = state.isMinorCenter ? scale[5] : scale[0];
@@ -3607,7 +4112,7 @@
         ? (state.useLatin ? `${tonicNote} m` : `${tonicNote}m`)
         : tonicNote;
 
-      const centerMain = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      const centerMain = document.createElementNS(NS, "text");
       centerMain.setAttribute("x", cx); centerMain.setAttribute("y", cy - 10);
       centerMain.setAttribute("text-anchor", "middle");
       centerMain.setAttribute("fill", "#f8fafc");
@@ -3616,11 +4121,12 @@
       centerMain.textContent = centerLabel;
       svg.appendChild(centerMain);
 
-      const centerSub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      const centerSub = document.createElementNS(NS, "text");
       centerSub.setAttribute("x", cx); centerSub.setAttribute("y", cy + 16);
       centerSub.setAttribute("text-anchor", "middle");
-      centerSub.setAttribute("fill", "#94a3b8");
+      centerSub.setAttribute("fill", state.isMinorCenter ? "#c4b5fd" : "#7dd3fc");
       centerSub.setAttribute("font-size", "12.5");
+      centerSub.setAttribute("font-weight", "600");
       centerSub.textContent = state.isMinorCenter ? "Modo Menor" : "Modo Mayor";
       svg.appendChild(centerSub);
 
@@ -3644,13 +4150,28 @@
       const parallelName = state.isMinorCenter ? `${minTonic} mayor` : `${majTonic} menor`;
 
       document.getElementById("selectedKeyTitle").textContent = `Tonalidad: ${currentName}`;
-      document.getElementById("sigLabel").textContent = i === 6
-        ? (state.useFlatTritone ? "6♭ (Si♭, Mi♭, La♭, Re♭, Sol♭, Do♭)" : "6♯ (Fa♯, Do♯, Sol♯, Re♯, La♯, Mi♯)")
-        : item.sigText;
+      const sigEl = document.getElementById("sigLabel");
+      if (sigEl) {
+        sigEl.textContent = i === 6
+          ? (state.useFlatTritone ? "6♭ (Si♭, Mi♭, La♭, Re♭, Sol♭, Do♭)" : "6♯ (Fa♯, Do♯, Sol♯, Re♯, La♯, Mi♯)")
+          : item.sigText;
+      }
 
-      document.getElementById("relCurrent").textContent = currentName;
-      document.getElementById("relRelative").textContent = relativeName;
-      document.getElementById("relParallel").textContent = parallelName;
+      const relCurEl = document.getElementById("relCurrent");
+      const relRelEl = document.getElementById("relRelative");
+      const relParEl = document.getElementById("relParallel");
+      if (relCurEl) {
+        relCurEl.textContent = currentName;
+        relCurEl.classList.toggle("is-minor", !!state.isMinorCenter);
+      }
+      if (relRelEl) {
+        relRelEl.textContent = relativeName;
+        relRelEl.classList.toggle("is-minor", !state.isMinorCenter);
+      }
+      if (relParEl) {
+        relParEl.textContent = parallelName;
+        relParEl.classList.toggle("is-minor", !state.isMinorCenter);
+      }
 
       // Mostrar botón de enarmonía solo en el índice 6 (Fa# / Solb)
       const btnEnh = document.getElementById("btnEnharmonic");
@@ -3672,16 +4193,28 @@
       const tableChords = (window.StudioTheory) ? window.StudioTheory.getModeDiatonicChords() : diatonic;
       const tbody = document.getElementById("chordTableBody");
       tbody.innerHTML = "";
-      tableChords.forEach(chord => {
+      tableChords.forEach((chord, idx) => {
         const tr = document.createElement("tr");
-        const badgeClass = chord.quality === "maj" ? "deg-maj" : (chord.quality === "min" ? "deg-min" : "deg-dim");
+        const q = chord.quality || "maj";
+        const isDim = q === "dim" || q === "m7b5" || q === "dim7";
+        const isAug = q === "aug";
+        const isMin = q === "min" || q === "m7" || q === "m9" || q === "m6" || q === "m11" || q === "mMaj7";
+        const badgeClass = q === "maj" ? "deg-maj" : (isMin ? "deg-min" : "deg-dim");
+        const degChipCls = isDim
+          ? "deg-diatonic-dim"
+          : (isAug ? "deg-chromatic" : (idx === 0 ? (isMin ? "deg-tonic-min" : "deg-tonic-maj") : (isMin ? "deg-diatonic-min" : "deg-diatonic-maj")));
         tr.innerHTML = `
           <td><span class="deg-badge ${badgeClass}">${chord.deg}</span></td>
           <td>${chord.degName}</td>
-          <td><button class="play-chord-btn" title="Escuchar acorde">${chord.label}</button></td>
-          <td class="add-col" style="text-align:right;"><button class="add-btn">+ Añadir</button></td>
+          <td><button type="button" class="chip-btn play-chord-btn ${degChipCls}" data-chord-idx="${idx}" title="Escuchar acorde">${chord.label}</button></td>
+          <td class="add-col" style="text-align:right;"><button type="button" class="add-btn">+ Añadir</button></td>
         `;
-        tr.querySelector(".play-chord-btn").addEventListener("click", () => playChordSound(chord.root, chord.quality));
+        tr.querySelector(".play-chord-btn").addEventListener("click", () => {
+          playChordSound(chord.root, chord.quality);
+          if (window.StudioPoly3D && typeof window.StudioPoly3D.focusFace === "function" && idx < 7) {
+            window.StudioPoly3D.focusFace(idx, false);
+          }
+        });
         tr.querySelector(".add-btn").addEventListener("click", () => {
           if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
           playChordSound(chord.root, chord.quality);
@@ -3865,21 +4398,16 @@
         const d = diatonic[matchIdx];
         const expectedFamily = getChordBaseFamily(d.quality);
         if (family === "dim") return { cls: "deg-diatonic-dim", deg: formatRomanForFamily(d.deg, "dim") };
-        if (family === expectedFamily) {
-          const cls = family === "min"
-            ? "deg-diatonic-min"
-            : family === "aug"
-              ? "deg-chromatic"
-              : "deg-diatonic-maj";
-          return { cls, deg: d.deg };
-        }
-        return { cls: "deg-chromatic", deg: formatRomanForFamily(d.deg, family) };
+        if (family === "aug") return { cls: "deg-chromatic", deg: formatRomanForFamily(d.deg, "aug") };
+        const cls = family === "min" ? "deg-diatonic-min" : "deg-diatonic-maj";
+        return { cls, deg: family === expectedFamily ? d.deg : formatRomanForFamily(d.deg, family) };
       }
 
       const rel = mod12(rootPc - tonicPc);
       const baseRom = CHROMATIC_DEGREES[rel] || "?";
       if (family === "dim") return { cls: "deg-diatonic-dim", deg: formatRomanForFamily(baseRom, "dim") };
-      return { cls: "deg-chromatic", deg: formatRomanForFamily(baseRom, family) };
+      if (family === "aug") return { cls: "deg-chromatic", deg: formatRomanForFamily(baseRom, "aug") };
+      return { cls: family === "min" ? "deg-diatonic-min" : "deg-diatonic-maj", deg: formatRomanForFamily(baseRom, family) };
     }
 
     function renderSequencer() {
@@ -4095,6 +4623,7 @@
             pedalTone: typeof section.pedalTone === "number" ? section.pedalTone : null,
             drumFill: section.drumFill !== false,
             bassStyle: section.bassStyle || "style",
+            customBass: Array.isArray(section.customBass) ? section.customBass.map(n => ({ ...n })) : null,
             customDrums: section.customDrums ? JSON.parse(JSON.stringify(section.customDrums)) : null,
             harmonyInterval: section.harmonyInterval || 0,
             lyrics: section.lyrics || "",
@@ -4188,7 +4717,11 @@
           li.setAttribute("aria-selected", String(isSelected));
           li.dataset.sectionIndex = String(secIdx);
           li.dataset.chordIndex = String(chordIdx);
-          const degStyle = getChordScaleDegreeStyle(chord, activeDiatonic, activeTonicPc);
+          const secTonicPc = typeof section.tonicRoot === "number" ? mod12(section.tonicRoot) : activeTonicPc;
+          const secDiatonic = (typeof section.tonicRoot === "number" && window.StudioTheory && window.StudioTheory.getModeDiatonicChords)
+            ? window.StudioTheory.getModeDiatonicChords(secTonicPc, state.mode)
+            : activeDiatonic;
+          const degStyle = getChordScaleDegreeStyle(chord, secDiatonic, secTonicPc);
           li.className = "sequencer--cell " + degStyle.cls + (isSelected ? " selected" : "");
           li.style.gridArea = `${row} / ${col} / auto / span ${visSpan}`;
           li.draggable = true;
@@ -4370,36 +4903,148 @@
         diaSel.disabled = !sec;
       }
 
-      // Combo box: 12 raíces cromáticas
+      // Combo box: 12 raíces cromáticas (actualizar en sitio sin destruir DOM si ya existe)
       const rootSel = document.getElementById("chromaticRootSelect");
       if (rootSel) {
-        rootSel.innerHTML = "";
-        for (let r = 0; r < 12; r++) {
-          const opt = document.createElement("option");
-          opt.value = String(r);
-          opt.textContent = getNoteLabel(r);
-          if (chord && chord.root === r) opt.selected = true;
-          rootSel.appendChild(opt);
+        if (rootSel.options.length !== 12) {
+          rootSel.innerHTML = "";
+          for (let r = 0; r < 12; r++) {
+            const opt = document.createElement("option");
+            opt.value = String(r);
+            opt.textContent = getNoteLabel(r);
+            rootSel.appendChild(opt);
+          }
+        } else {
+          for (let r = 0; r < 12; r++) {
+            const lbl = getNoteLabel(r);
+            if (rootSel.options[r].textContent !== lbl) rootSel.options[r].textContent = lbl;
+          }
         }
-        rootSel.disabled = !chord;
+        if (chord) rootSel.value = String(mod12(chord.root));
+        rootSel.disabled = !sec;
       }
 
-      // Combo box: Tipos de acorde
+      // Combo box: Tipos de acorde (actualizar en sitio sin destruir DOM si ya existe)
       const qualSel = document.getElementById("chordQualitySelect");
       if (qualSel) {
-        qualSel.innerHTML = "";
-        CHORD_QUALITIES.forEach(q => {
-          const opt = document.createElement("option");
-          opt.value = q.id;
-          opt.textContent = q.label;
-          if (chord && chord.quality === q.id) opt.selected = true;
-          qualSel.appendChild(opt);
-        });
-        qualSel.disabled = !chord;
+        if (qualSel.options.length !== CHORD_QUALITIES.length) {
+          qualSel.innerHTML = "";
+          CHORD_QUALITIES.forEach(q => {
+            const opt = document.createElement("option");
+            opt.value = q.id;
+            opt.textContent = q.label;
+            qualSel.appendChild(opt);
+          });
+        }
+        if (chord) qualSel.value = chord.quality;
+        qualSel.disabled = !sec;
       }
 
       if (window.StudioUI) window.StudioUI.renderAllStudio();
       if (window.StudioLab) window.StudioLab.renderLabAll();
+      renderChordColorsBar(sec, chord);
+      syncSketchPadUI(sec);
+    }
+
+    function renderChordColorsBar(sec, chord) {
+      const host = document.getElementById("chordColorsBar");
+      if (!host) return;
+      host.innerHTML = "";
+      if (!sec || !chord || !window.StudioTheory || !StudioTheory.getChordColorVariants) return;
+      const lbl = document.createElement("span");
+      lbl.className = "chord-colors-lbl";
+      lbl.textContent = "Colores / Sust.:";
+      host.appendChild(lbl);
+
+      const variants = StudioTheory.getChordColorVariants(chord);
+      variants.forEach(v => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isCurrent = chord.root === v.root && chord.quality === v.quality;
+        btn.className = "chip-btn chord-color-chip" + (v.kind === "sub" ? " is-sub" : "") + (isCurrent ? " active" : "");
+        btn.title = `${v.kind === "sub" ? "Sustitución" : "Color"}: ${v.label} (${v.tag})`;
+        btn.innerHTML = `${v.label}<small>${v.tag}</small>`;
+        btn.addEventListener("click", () => {
+          if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+          chord.root = v.root;
+          chord.quality = v.quality;
+          playChordSound(chord.root, chord.quality, 0.85, chord.bass, chord.inversion);
+          renderSequencer();
+          syncLivePlaybackPlan();
+        });
+        host.appendChild(btn);
+      });
+    }
+
+    function syncSketchPadUI(sec) {
+      const bar = document.getElementById("sketchPadBar");
+      if (!bar) return;
+      const active = (sec && sec.sketchPad && sec.sketchPad.active) || "A";
+      bar.querySelectorAll("[data-sketch-slot]").forEach(btn => {
+        const slot = btn.dataset.sketchSlot;
+        const hasData = !!(sec && sec.sketchPad && sec.sketchPad.slots && sec.sketchPad.slots[slot]);
+        btn.classList.toggle("active", slot === active);
+        btn.classList.toggle("has-slot", hasData && slot !== active);
+      });
+    }
+
+    function switchSketchPadSlot(slot) {
+      ensureSelectionValid();
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec || !["A", "B", "C"].includes(slot)) return;
+      if (!sec.sketchPad) {
+        sec.sketchPad = { active: "A", slots: {} };
+      }
+      const curSlot = sec.sketchPad.active || "A";
+      if (curSlot === slot) return;
+
+      // Guardar estado actual en el slot activo
+      sec.sketchPad.slots[curSlot] = {
+        chords: sec.chords.map(c => ({ ...c })),
+        melody: Array.isArray(sec.melody) ? sec.melody.map(n => ({ ...n })) : []
+      };
+
+      // Cargar o clonar hacia el slot destino
+      if (sec.sketchPad.slots[slot]) {
+        sec.chords = sec.sketchPad.slots[slot].chords.map(c => ({ ...c }));
+        sec.melody = sec.sketchPad.slots[slot].melody.map(n => ({ ...n }));
+      } else {
+        sec.sketchPad.slots[slot] = {
+          chords: sec.chords.map(c => ({ ...c })),
+          melody: Array.isArray(sec.melody) ? sec.melody.map(n => ({ ...n })) : []
+        };
+      }
+      sec.sketchPad.active = slot;
+      state.selectedChordIdx = sec.chords.length ? 0 : -1;
+      renderSequencer();
+      syncLivePlaybackPlan();
+      showToast(`Sketch Pad: Variante ${slot}`);
+    }
+
+    function setWorkspaceMode(mode) {
+      const valid = ["all", "browse", "create", "arrange"].includes(mode) ? mode : "all";
+      state.workspaceMode = valid;
+      document.body.dataset.wsMode = valid;
+      document.querySelectorAll("#workspaceModeBar [data-ws-mode]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.wsMode === valid);
+      });
+      if (valid === "arrange") {
+        const lab = document.getElementById("labCollapsible");
+        if (lab && !lab.open) lab.open = true;
+        requestAnimationFrame(() => {
+          if (window.StudioCompose && typeof window.StudioCompose.renderSheetMusic === "function") window.StudioCompose.renderSheetMusic();
+          if (window.StudioLab && typeof window.StudioLab.renderLabAll === "function") window.StudioLab.renderLabAll();
+        });
+      }
+      if (window.StudioPoly3D && (valid === "all" || valid === "browse")) {
+        requestAnimationFrame(() => window.StudioPoly3D.setViewMode(localStorage.getItem("compositor_chord_view_v1") || "3d", false));
+      }
+      if (window.StudioLab && typeof window.StudioLab.renderEuclideanWheel === "function" && (valid === "all" || valid === "browse")) {
+        requestAnimationFrame(() => window.StudioLab.renderEuclideanWheel());
+      }
+      if (window.StudioCompose && typeof window.StudioCompose.startDrum3dLoop === "function" && (valid === "all" || valid === "browse")) {
+        requestAnimationFrame(() => window.StudioCompose.startDrum3dLoop());
+      }
     }
 
     function applyPreset(type) {
@@ -4901,8 +5546,10 @@
         mc: state.masterCharacter || "studio",
         b: state.bpm,
         st: state.style,
+        mot: state.motions || { density: 50, octave: 0, syncopation: 25 },
         s: state.sections.map(sec => ({
           t: sec.title || "",
+          tr: typeof sec.tonicRoot === "number" ? sec.tonicRoot : -1,
           r: sec.repeat,
           v: sec.variation,
           dy: sec.dynamics || "mf",
@@ -4910,6 +5557,7 @@
           pt: typeof sec.pedalTone === "number" ? sec.pedalTone : -1,
           df: sec.drumFill === false ? 0 : 1,
           bs: sec.bassStyle || "style",
+          cb: Array.isArray(sec.customBass) ? sec.customBass.map(n => [n.step16, n.midi, n.len16 || 2, n.vel || 0.9]) : null,
           cd: sec.customDrums || null,
           hi: sec.harmonyInterval || 0,
           l: sec.lyrics || "",
@@ -4940,15 +5588,27 @@
       if (tsEl) tsEl.value = state.timeSignature;
       if (typeof data.b === "number") state.bpm = Math.max(40, Math.min(220, Math.round(data.b)));
       if (typeof data.st === "string" && STYLE_PATTERNS[data.st]) state.style = data.st;
+      if (data.mot && typeof data.mot === "object") {
+        state.motions = {
+          density: Number.isFinite(Number(data.mot.density)) ? Number(data.mot.density) : 50,
+          octave: Number.isFinite(Number(data.mot.octave)) ? Number(data.mot.octave) : 0,
+          syncopation: Number.isFinite(Number(data.mot.syncopation)) ? Number(data.mot.syncopation) : 25
+        };
+        const dEl = document.getElementById("motionDensity"); if (dEl) dEl.value = state.motions.density;
+        const oEl = document.getElementById("motionOctave"); if (oEl) oEl.value = state.motions.octave;
+        const sEl = document.getElementById("motionSyncopation"); if (sEl) sEl.value = state.motions.syncopation;
+      }
       state.sections = data.s.map((sec) => ({
         id: `sec-${nextSectionUid++}`,
         title: typeof sec.t === "string" ? sec.t.slice(0, 40) : "",
+        tonicRoot: (typeof sec.tr === "number" && sec.tr >= 0 && sec.tr < 12) ? sec.tr : null,
         repeat: Math.max(1, Math.min(4, parseInt(sec.r, 10) || 1)),
         variation: Math.max(1, Math.min(4, parseInt(sec.v, 10) || 1)),
         dynamics: typeof sec.dy === "string" ? sec.dy : "mf",
         mute: (sec.mt && typeof sec.mt === "object") ? { chords: !!sec.mt.chords, bass: !!sec.mt.bass, drums: !!sec.mt.drums, melody: !!sec.mt.melody } : { chords: false, bass: false, drums: false, melody: false },
         pedalTone: (typeof sec.pt === "number" && sec.pt >= 0 && sec.pt < 12) ? sec.pt : null,
         bassStyle: typeof sec.bs === "string" ? sec.bs : "style",
+        customBass: Array.isArray(sec.cb) ? sec.cb.map(n => ({ step16: n[0] | 0, midi: n[1] | 0, len16: n[2] || 2, vel: n[3] || 0.9 })) : null,
         drumFill: sec.df !== 0,
         customDrums: sec.cd || null,
         harmonyInterval: parseInt(sec.hi, 10) || 0,
@@ -5282,6 +5942,24 @@
     document.getElementById("volChords").addEventListener("input", (e) => { state.volumes.chords = e.target.value / 100; });
     document.getElementById("volBass").addEventListener("input", (e) => { state.volumes.bass = e.target.value / 100; });
     document.getElementById("volDrums").addEventListener("input", (e) => { state.volumes.drums = e.target.value / 100; });
+    document.getElementById("motionDensity")?.addEventListener("input", (e) => {
+      state.motions = state.motions || { density: 50, octave: 0, syncopation: 25 };
+      state.motions.density = parseInt(e.target.value, 10) || 50;
+    });
+    document.getElementById("motionOctave")?.addEventListener("input", (e) => {
+      state.motions = state.motions || { density: 50, octave: 0, syncopation: 25 };
+      state.motions.octave = parseInt(e.target.value, 10) || 0;
+    });
+    document.getElementById("motionSyncopation")?.addEventListener("input", (e) => {
+      state.motions = state.motions || { density: 50, octave: 0, syncopation: 25 };
+      state.motions.syncopation = parseInt(e.target.value, 10) || 25;
+    });
+    document.querySelectorAll("#workspaceModeBar [data-ws-mode]").forEach(btn => {
+      btn.addEventListener("click", () => setWorkspaceMode(btn.dataset.wsMode));
+    });
+    document.querySelectorAll("#sketchPadBar [data-sketch-slot]").forEach(btn => {
+      btn.addEventListener("click", () => switchSketchPadSlot(btn.dataset.sketchSlot));
+    });
     document.getElementById("chkMetronome").addEventListener("change", (e) => { state.metronome = e.target.checked; });
     document.getElementById("chkCountIn")?.addEventListener("change", (e) => { state.countIn = e.target.checked; });
     document.getElementById("chkLoop").addEventListener("change", (e) => { state.loop = e.target.checked; });
@@ -5364,9 +6042,15 @@
     document.getElementById("chromaticRootSelect").addEventListener("change", (e) => {
       const sec = state.sections[state.selectedSectionIdx];
       const chord = sec && sec.chords[state.selectedChordIdx];
-      if (!chord) return;
+      if (!sec) return;
+      const nextRoot = parseInt(e.target.value, 10);
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-      chord.root = parseInt(e.target.value, 10);
+      if (!chord) {
+        const qual = document.getElementById("chordQualitySelect")?.value || "maj";
+        addChordToActiveSection({ root: nextRoot, quality: qual, duration: 4 });
+        return;
+      }
+      chord.root = nextRoot;
       playChordSound(chord.root, chord.quality, 0.9, chord.bass, chord.inversion);
       renderSequencer();
       syncLivePlaybackPlan();
@@ -5375,9 +6059,15 @@
     document.getElementById("chordQualitySelect").addEventListener("change", (e) => {
       const sec = state.sections[state.selectedSectionIdx];
       const chord = sec && sec.chords[state.selectedChordIdx];
-      if (!chord) return;
+      if (!sec) return;
+      const nextQual = e.target.value;
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-      chord.quality = e.target.value;
+      if (!chord) {
+        const root = parseInt(document.getElementById("chromaticRootSelect")?.value || "0", 10) || 0;
+        addChordToActiveSection({ root, quality: nextQual, duration: 4 });
+        return;
+      }
+      chord.quality = nextQual;
       playChordSound(chord.root, chord.quality, 0.9, chord.bass, chord.inversion);
       renderSequencer();
       syncLivePlaybackPlan();
@@ -5502,34 +6192,44 @@
         });
       }
 
-      loadInitialSong();
-      updateUI();
+      try { loadInitialSong(); } catch (e) { console.error("loadInitialSong:", e); }
+      try { updateUI(); } catch (e) { console.error("updateUI:", e); }
       try { if (window.StudioUI) window.StudioUI.initStudioUI(); } catch (e) { console.error("StudioUI init:", e); }
       try { if (window.StudioCompose) window.StudioCompose.initCompose(); } catch (e) { console.error("StudioCompose init:", e); }
-      try { if (window.StudioPro) window.StudioPro.initPro(); } catch (e) { console.error("StudioPro init:", e); }
-      try { if (window.StudioLab) window.StudioLab.initLab(); } catch (e) { console.error("StudioLab init:", e); }
-      try { if (window.StudioDawBridge) window.StudioDawBridge.initDawBridge(); } catch (e) { console.error("StudioDawBridge init:", e); }
       try { if (window.StudioAI) window.StudioAI.initAi(); } catch (e) { console.error("StudioAI init:", e); }
-      try { if (window.StudioLyria) window.StudioLyria.initLyria(); } catch (e) { console.error("StudioLyria init:", e); }
-      try { if (window.StudioMagenta) window.StudioMagenta.initMagenta(); } catch (e) { console.error("StudioMagenta init:", e); }
       try { if (window.StudioPoly3D) window.StudioPoly3D.initPoly3d(); } catch (e) { console.error("StudioPoly3D init:", e); }
       try { if (window.StudioIcons) window.StudioIcons.initIcons(); } catch (e) { console.error("StudioIcons init:", e); }
       try { if (window.StudioI18n) window.StudioI18n.initI18n(); } catch (e) { console.error("StudioI18n init:", e); }
+
+      const initSecondaryModules = () => {
+        try { if (window.StudioPro) window.StudioPro.initPro(); } catch (e) { console.error("StudioPro init:", e); }
+        try { if (window.StudioLab) window.StudioLab.initLab(); } catch (e) { console.error("StudioLab init:", e); }
+        try { if (window.StudioBass) window.StudioBass.initBassStudio(); } catch (e) { console.error("StudioBass init:", e); }
+        try { if (window.StudioDawBridge) window.StudioDawBridge.initDawBridge(); } catch (e) { console.error("StudioDawBridge init:", e); }
+        try { if (window.StudioLyria) window.StudioLyria.initLyria(); } catch (e) { console.error("StudioLyria init:", e); }
+        try { if (window.StudioMagenta) window.StudioMagenta.initMagenta(); } catch (e) { console.error("StudioMagenta init:", e); }
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(initSecondaryModules, { timeout: 600 });
+      } else {
+        setTimeout(initSecondaryModules, 80);
+      }
     });
   </script>
-  <script src="./studio-theory.js?v=32"></script>
-  <script src="./studio-audio.js?v=31"></script>
-  <script src="./studio-ui.js?v=33"></script>
-  <script src="./studio-compose.js?v=33"></script>
-  <script src="./studio-pro.js?v=42"></script>
-  <script src="./studio-lab.js?v=44"></script>
-  <script src="./studio-daw-bridge.js?v=31"></script>
-  <script src="./studio-magenta.js?v=1"></script>
-  <script src="./studio-lyria.js?v=1"></script>
-  <script src="./studio-ai.js?v=37"></script>
-  <script src="./studio-poly3d.js?v=38"></script>
-  <script src="./studio-icons.js?v=34"></script>
-  <script src="./studio-i18n.js?v=37"></script>
+  <script defer src="./studio-theory.js?v=37"></script>
+  <script defer src="./studio-audio.js?v=37"></script>
+  <script defer src="./studio-ui.js?v=40"></script>
+  <script defer src="./studio-compose.js?v=47"></script>
+  <script defer src="./studio-pro.js?v=43"></script>
+  <script defer src="./studio-lab.js?v=54"></script>
+  <script defer src="./studio-bass.js?v=5"></script>
+  <script defer src="./studio-daw-bridge.js?v=32"></script>
+  <script defer src="./studio-magenta.js?v=2"></script>
+  <script defer src="./studio-lyria.js?v=1"></script>
+  <script defer src="./studio-ai.js?v=38"></script>
+  <script defer src="./studio-poly3d.js?v=45"></script>
+  <script defer src="./studio-icons.js?v=37"></script>
+  <script defer src="./studio-i18n.js?v=42"></script>
 </body>
 
 </html>

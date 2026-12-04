@@ -97,15 +97,76 @@
       }
     },
     bass: {
-      label: "Bajo Eléctrico (HD)",
-      gain: 1.05,
-      release: 0.16,
+      label: "Bajo Eléctrico Finger (HD)",
+      gain: 1.62,
+      release: 0.18,
       notes: {
         28: `${FLUID_BASE}electric_bass_finger-mp3/E1.mp3`,
         33: `${FLUID_BASE}electric_bass_finger-mp3/A1.mp3`,
         38: `${FLUID_BASE}electric_bass_finger-mp3/D2.mp3`,
         43: `${FLUID_BASE}electric_bass_finger-mp3/G2.mp3`,
         48: `${FLUID_BASE}electric_bass_finger-mp3/C3.mp3`
+      }
+    },
+    bass_pick: {
+      label: "Bajo Eléctrico Púa / Pick (HD)",
+      gain: 1.56,
+      release: 0.16,
+      notes: {
+        28: `${FLUID_BASE}electric_bass_pick-mp3/E1.mp3`,
+        33: `${FLUID_BASE}electric_bass_pick-mp3/A1.mp3`,
+        38: `${FLUID_BASE}electric_bass_pick-mp3/D2.mp3`,
+        43: `${FLUID_BASE}electric_bass_pick-mp3/G2.mp3`,
+        48: `${FLUID_BASE}electric_bass_pick-mp3/C3.mp3`
+      }
+    },
+    bass_fretless: {
+      label: "Bajo Fretless (HD)",
+      gain: 1.62,
+      release: 0.25,
+      notes: {
+        28: `${FLUID_BASE}fretless_bass-mp3/E1.mp3`,
+        33: `${FLUID_BASE}fretless_bass-mp3/A1.mp3`,
+        38: `${FLUID_BASE}fretless_bass-mp3/D2.mp3`,
+        43: `${FLUID_BASE}fretless_bass-mp3/G2.mp3`,
+        48: `${FLUID_BASE}fretless_bass-mp3/C3.mp3`
+      }
+    },
+    bass_slap: {
+      label: "Slap Bass (HD)",
+      gain: 1.54,
+      release: 0.16,
+      notes: {
+        28: `${FLUID_BASE}slap_bass_1-mp3/E1.mp3`,
+        33: `${FLUID_BASE}slap_bass_1-mp3/A1.mp3`,
+        38: `${FLUID_BASE}slap_bass_1-mp3/D2.mp3`,
+        43: `${FLUID_BASE}slap_bass_1-mp3/G2.mp3`,
+        48: `${FLUID_BASE}slap_bass_1-mp3/C3.mp3`
+      }
+    },
+    contrabass: {
+      label: "Contrabajo Acústico (HD)",
+      gain: 1.78,
+      release: 0.28,
+      notes: {
+        28: `${FLUID_BASE}acoustic_bass-mp3/E1.mp3`,
+        33: `${FLUID_BASE}acoustic_bass-mp3/A1.mp3`,
+        38: `${FLUID_BASE}acoustic_bass-mp3/D2.mp3`,
+        43: `${FLUID_BASE}acoustic_bass-mp3/G2.mp3`,
+        48: `${FLUID_BASE}acoustic_bass-mp3/C3.mp3`,
+        52: `${FLUID_BASE}acoustic_bass-mp3/E3.mp3`
+      }
+    },
+    bass_synth: {
+      label: "Synth Bass Analógico (HD)",
+      gain: 1.48,
+      release: 0.18,
+      notes: {
+        28: `${FLUID_BASE}synth_bass_1-mp3/E1.mp3`,
+        33: `${FLUID_BASE}synth_bass_1-mp3/A1.mp3`,
+        38: `${FLUID_BASE}synth_bass_1-mp3/D2.mp3`,
+        43: `${FLUID_BASE}synth_bass_1-mp3/G2.mp3`,
+        48: `${FLUID_BASE}synth_bass_1-mp3/C3.mp3`
       }
     },
     flute: {
@@ -267,7 +328,9 @@
     const mainInst = (soundEl && soundEl.value) || "grand";
     const melInst = (state && state.melodyTimbre) || "piano";
     const melBankMap = { piano: "grand", epiano: "epiano", guitar: "guitar", flute: "flute", violin: "violin", sax: "sax", bell: "bell" };
+    const bassInst = (state && state.bassTimbre) || "bass";
     const banksToLoad = new Set(["bass", "drums"]);
+    if (SAMPLE_BANKS[bassInst]) banksToLoad.add(bassInst);
     if (SAMPLE_BANKS[mainInst]) banksToLoad.add(mainInst);
     if (melBankMap[melInst] && SAMPLE_BANKS[melBankMap[melInst]]) banksToLoad.add(melBankMap[melInst]);
 
@@ -504,12 +567,12 @@
       chorusReturn.gain.value = 0.12;
       chorusReturn.connect(masterSum);
 
-      const dL = ctx.createDelay(0.08); dL.delayTime.value = 0.016;
-      const dR = ctx.createDelay(0.08); dR.delayTime.value = 0.023;
-      const lfoL = ctx.createOscillator(); lfoL.type = "sine"; lfoL.frequency.value = 0.65;
-      const lfoR = ctx.createOscillator(); lfoR.type = "sine"; lfoR.frequency.value = 0.78;
-      const depthL = ctx.createGain(); depthL.gain.value = 0.0032;
-      const depthR = ctx.createGain(); depthR.gain.value = 0.0036;
+      const dL = ctx.createDelay(0.08); dL.delayTime.value = 0.014;
+      const dR = ctx.createDelay(0.08); dR.delayTime.value = 0.020;
+      const lfoL = ctx.createOscillator(); lfoL.type = "sine"; lfoL.frequency.value = 0.42;
+      const lfoR = ctx.createOscillator(); lfoR.type = "sine"; lfoR.frequency.value = 0.53;
+      const depthL = ctx.createGain(); depthL.gain.value = 0.0009;
+      const depthR = ctx.createGain(); depthR.gain.value = 0.0011;
       lfoL.connect(depthL); depthL.connect(dL.delayTime);
       lfoR.connect(depthR); depthR.connect(dR.delayTime);
       try { lfoL.start(0); lfoR.start(0); } catch (_) {}
@@ -535,17 +598,21 @@
       chordsSidechain.connect(reverbIn);
       chordsSidechain.connect(chorusIn);
 
-      // BUS 2: BAJO (Low Shelf +2.4dB @ 85Hz + LPF 950Hz + Sidechain, seco al centro)
+      // BUS 2: BAJO (Preamp +5.3dB + Low Shelf +4.2dB @ 95Hz + Presencia @ 750Hz + LPF 2.8kHz + Sidechain)
       const bassIn = ctx.createGain();
+      bassIn.gain.value = 1.85;
       const bassLow = ctx.createBiquadFilter();
-      bassLow.type = "lowshelf"; bassLow.frequency.value = 85; bassLow.gain.value = 2.4;
+      bassLow.type = "lowshelf"; bassLow.frequency.value = 95; bassLow.gain.value = 4.2;
+      const bassPresence = ctx.createBiquadFilter();
+      bassPresence.type = "peaking"; bassPresence.frequency.value = 760; bassPresence.Q.value = 1.1; bassPresence.gain.value = 2.6;
       const bassLp = ctx.createBiquadFilter();
-      bassLp.type = "lowpass"; bassLp.frequency.value = 950;
+      bassLp.type = "lowpass"; bassLp.frequency.value = 2800;
       const bassSidechain = ctx.createGain();
       bassSidechain.gain.value = 1.0;
 
       bassIn.connect(bassLow);
-      bassLow.connect(bassLp);
+      bassLow.connect(bassPresence);
+      bassPresence.connect(bassLp);
       bassLp.connect(bassSidechain);
       bassSidechain.connect(masterSum);
 
@@ -1037,16 +1104,64 @@
     });
   }
 
-  // Bajo eléctrico híbrido (Sample HD + síntesis cálida de respaldo)
-  function playBassHybrid(ctx, dest, midiNote, startTime, duration, velocity = 0.85) {
+  // Bajo híbrido multi-timbre (Finger / Pick / Fretless / Slap / Contrabajo / Synth + respaldo síntesis)
+  function triggerBassSynthFallback(ctx, dest, m, startTime, duration, velocity, timbre) {
+    if (timbre === "contrabass" || timbre === "bass_fretless") {
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      const freq = midiToFreq(m);
+      const dur = Math.max(0.12, duration);
+      osc.type = "triangle";
+      sub.type = "sine";
+      osc.frequency.setValueAtTime(freq, startTime);
+      sub.frequency.setValueAtTime(freq * 0.5, startTime);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(timbre === "contrabass" ? 680 : 920, startTime);
+      filter.frequency.exponentialRampToValueAtTime(220, startTime + dur * 0.85);
+      g.gain.setValueAtTime(0.001, startTime);
+      g.gain.linearRampToValueAtTime(0.60 * velocity, startTime + (timbre === "contrabass" ? 0.022 : 0.03));
+      g.gain.exponentialRampToValueAtTime(0.001, startTime + dur + 0.14);
+      osc.connect(filter); sub.connect(filter); filter.connect(g); g.connect(dest);
+      osc.start(startTime); sub.start(startTime);
+      osc.stop(startTime + dur + 0.16); sub.stop(startTime + dur + 0.16);
+      return;
+    }
+    if (timbre === "bass_synth" || timbre === "bass_pick" || timbre === "bass_slap") {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      const freq = midiToFreq(m);
+      const dur = Math.max(0.08, duration);
+      osc.type = timbre === "bass_synth" ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(freq, startTime);
+      filter.type = "lowpass";
+      filter.Q.value = timbre === "bass_synth" ? 4.5 : 2.2;
+      filter.frequency.setValueAtTime(timbre === "bass_slap" ? 2800 : 2100, startTime);
+      filter.frequency.exponentialRampToValueAtTime(340, startTime + Math.min(0.24, dur));
+      g.gain.setValueAtTime(0.001, startTime);
+      g.gain.linearRampToValueAtTime(0.56 * velocity, startTime + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, startTime + dur + 0.08);
+      osc.connect(filter); filter.connect(g); g.connect(dest);
+      osc.start(startTime); osc.stop(startTime + dur + 0.10);
+      return;
+    }
+    triggerBassNote(ctx, dest, m, startTime, duration, Math.min(1.5, velocity * 1.35));
+  }
+
+  function playBassHybrid(ctx, dest, midiNote, startTime, duration, velocity = 0.85, bassTimbre = null) {
     if (velocity <= 0.001) return;
-    // Registro natural de bajo eléctrico (E1..C3 = MIDI 28..48)
+    const timbre = bassTimbre || (state && state.bassTimbre) || "bass";
+    const bankId = SAMPLE_BANKS[timbre] ? timbre : "bass";
+    // Registro completo de bajo de 5 cuerdas / contrabajo (B0..G3 = MIDI 23..55)
     let m = midiNote;
-    while (m > 48) m -= 12;
-    while (m < 28) m += 12;
-    const usedSample = playSampledNote(ctx, dest, "bass", m, startTime, duration, velocity * 0.92, 0);
+    while (m > 55) m -= 12;
+    while (m < 23) m += 12;
+    const usedSample = playSampledNote(ctx, dest, bankId, m, startTime, duration, velocity * 1.18, 0)
+      || (bankId !== "bass" && playSampledNote(ctx, dest, "bass", m, startTime, duration, velocity * 1.18, 0));
     if (!usedSample) {
-      triggerBassNote(ctx, dest, m, startTime, duration, velocity);
+      triggerBassSynthFallback(ctx, dest, m, startTime, duration, velocity, timbre);
     }
   }
 
@@ -1055,10 +1170,10 @@
 
   function playDrumHybrid(ctx, dest, type, startTime, velocity = 0.75) {
     if (velocity <= 0.001) return;
-    const panMap = { kick: 0, snare: -0.05, hat: 0.28, openHat: 0.3, ride: -0.32, rim: -0.14, click: 0 };
+    const panMap = { kick: 0, snare: -0.05, rim: -0.14, clap: 0.12, tom: -0.22, hat: 0.28, openHat: 0.3, ride: -0.32, crash: -0.38, click: 0 };
     const pan = panMap[type] || 0;
 
-    if (state && state.useRealSamples !== false && type !== "click" && type !== "rim" && type !== "ride") {
+    if (state && state.useRealSamples !== false && type !== "click" && type !== "rim" && type !== "ride" && type !== "clap" && type !== "crash") {
       const kit = SAMPLE_BANKS.drums.kit;
       const url = kit[type];
       if (url) {
@@ -1069,7 +1184,7 @@
           // Micro-variación de afinación ±1.5% para evitar efecto "ametralladora"
           src.playbackRate.setValueAtTime(0.985 + Math.random() * 0.03, startTime);
           const g = ctx.createGain();
-          const gainScale = type === "kick" ? 1.05 : (type === "snare" ? 0.85 : 0.52);
+          const gainScale = type === "kick" ? 1.05 : ((type === "snare" || type === "tom") ? 0.86 : 0.54);
           g.gain.setValueAtTime(velocity * gainScale, startTime);
           if (type === "hat") {
             g.gain.setValueAtTime(velocity * gainScale, startTime + 0.05);
@@ -1127,13 +1242,15 @@
         b.connect(bg); bg.connect(panner);
         b.start(startTime); b.stop(startTime + 0.12);
       });
-    } else if (type === "hat" || type === "openHat" || type === "ride") {
-      const decay = type === "hat" ? 0.055 : (type === "openHat" ? 0.26 : 0.38);
-      const baseFreq = type === "ride" ? 390 : 320;
+    } else if (type === "hat" || type === "openHat" || type === "ride" || type === "crash") {
+      const isCrash = type === "crash";
+      const decay = type === "hat" ? 0.055 : (type === "openHat" ? 0.26 : (isCrash ? 0.90 : 0.38));
+      const baseFreq = isCrash ? 355 : (type === "ride" ? 390 : 320);
       const hp = ctx.createBiquadFilter();
-      hp.type = "highpass"; hp.frequency.setValueAtTime(type === "ride" ? 4800 : 7200, startTime);
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(isCrash ? 3400 : (type === "ride" ? 4800 : 7200), startTime);
       const env = ctx.createGain();
-      env.gain.setValueAtTime((type === "ride" ? 0.09 : 0.12) * velocity, startTime);
+      env.gain.setValueAtTime((isCrash ? 0.14 : (type === "ride" ? 0.09 : 0.12)) * velocity, startTime);
       env.gain.exponentialRampToValueAtTime(0.0008, startTime + decay);
       hp.connect(env); env.connect(panner);
 
@@ -1144,6 +1261,75 @@
         o.connect(hp);
         o.start(startTime); o.stop(startTime + decay + 0.03);
       });
+      if (isCrash) {
+        const cNoise = ctx.createBufferSource();
+        cNoise.buffer = getNoiseBuffer(ctx);
+        const cHp = ctx.createBiquadFilter();
+        cHp.type = "highpass";
+        cHp.frequency.setValueAtTime(4200, startTime);
+        const cg = ctx.createGain();
+        cg.gain.setValueAtTime(0.16 * velocity, startTime);
+        cg.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.85);
+        cNoise.connect(cHp); cHp.connect(cg); cg.connect(panner);
+        cNoise.start(startTime); cNoise.stop(startTime + 0.88);
+      }
+    } else if (type === "clap") {
+      const nBuf = getNoiseBuffer(ctx);
+      [0, 0.011, 0.022].forEach((off, idx) => {
+        const src = ctx.createBufferSource();
+        src.buffer = nBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1350 + idx * 140, startTime + off);
+        bp.Q.value = 1.4;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.24 * velocity, startTime + off);
+        g.gain.exponentialRampToValueAtTime(0.001, startTime + off + 0.03);
+        src.connect(bp); bp.connect(g); g.connect(panner);
+        src.start(startTime + off); src.stop(startTime + off + 0.034);
+      });
+      const tail = ctx.createBufferSource();
+      tail.buffer = nBuf;
+      const tbp = ctx.createBiquadFilter();
+      tbp.type = "bandpass";
+      tbp.frequency.setValueAtTime(1150, startTime + 0.024);
+      tbp.Q.value = 0.9;
+      const tg = ctx.createGain();
+      tg.gain.setValueAtTime(0.22 * velocity, startTime + 0.024);
+      tg.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
+      tail.connect(tbp); tbp.connect(tg); tg.connect(panner);
+      tail.start(startTime + 0.024); tail.stop(startTime + 0.24);
+    } else if (type === "rim") {
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1750, startTime);
+      osc.frequency.exponentialRampToValueAtTime(540, startTime + 0.025);
+      og.gain.setValueAtTime(0.28 * velocity, startTime);
+      og.gain.exponentialRampToValueAtTime(0.001, startTime + 0.032);
+      osc.connect(og); og.connect(panner);
+      osc.start(startTime); osc.stop(startTime + 0.036);
+      const rn = ctx.createBufferSource();
+      rn.buffer = getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(3200, startTime);
+      bp.Q.value = 2.2;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.18 * velocity, startTime);
+      ng.gain.exponentialRampToValueAtTime(0.001, startTime + 0.032);
+      rn.connect(bp); bp.connect(ng); ng.connect(panner);
+      rn.start(startTime); rn.stop(startTime + 0.036);
+    } else if (type === "tom") {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(175, startTime);
+      osc.frequency.exponentialRampToValueAtTime(82, startTime + 0.16);
+      g.gain.setValueAtTime(0.42 * velocity, startTime);
+      g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
+      osc.connect(g); g.connect(panner);
+      osc.start(startTime); osc.stop(startTime + 0.24);
     } else {
       triggerDrumHit(ctx, panner, type, startTime, velocity);
     }
@@ -1183,16 +1369,16 @@
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
-    o1.frequency.setValueAtTime(freq * 0.997, startTime);
-    o2.frequency.setValueAtTime(freq * 1.003, startTime);
+    o1.frequency.setValueAtTime(freq * 0.9985, startTime);
+    o2.frequency.setValueAtTime(freq * 1.0015, startTime);
     oSub.frequency.setValueAtTime(freq * 0.5, startTime);
     subGain.gain.value = 0.22;
 
-    // Vibrato sutil que entra tras 120ms para expresividad humana
+    // Vibrato sutil que entra tras 120ms para expresividad humana (afinación estable)
     vibLfo.type = "sine";
-    vibLfo.frequency.setValueAtTime(5.2, startTime);
+    vibLfo.frequency.setValueAtTime(5.0, startTime);
     vibGain.gain.setValueAtTime(0, startTime);
-    vibGain.gain.linearRampToValueAtTime(freq * 0.0055, startTime + Math.min(0.28, dur * 0.7));
+    vibGain.gain.linearRampToValueAtTime(freq * 0.0035, startTime + Math.min(0.28, dur * 0.7));
     vibLfo.connect(vibGain);
     vibGain.connect(o1.frequency);
     vibGain.connect(o2.frequency);
@@ -1315,36 +1501,72 @@
     return g ? g.bass : ((pattern && pattern.bass) || [[0, 0, 8, 0.9], [8, 7, 8, 0.8]]);
   }
 
+  // Adapta un offset de bajo del patrón de estilo a la calidad real del acorde (evita 3ª mayor sobre menor, 5ª justa sobre dim/aug, etc.)
+  function adaptBassOffsetForChord(offset, chord) {
+    if (!chord) return offset;
+    const hasSlashOrInv = (typeof chord.bass === "number" && chord.bass >= 0 && chord.bass < 12) || ((chord.inversion || 0) > 0);
+    if (hasSlashOrInv) {
+      return offset === 12 ? 12 : 0;
+    }
+    if (offset === 0 || offset === 12) return offset;
+    const q = String(chord.quality || "maj");
+    const isMinor = /^(min|m7|m6|m9|m11|mMaj7|dim|dim7|m7b5)$/.test(q);
+    const isDim = /^(dim|dim7|m7b5)$/.test(q);
+    const isAug = q === "aug";
+    const third = q === "sus2" ? 2 : (q === "sus4" ? 5 : (q === "11" ? 5 : (isMinor ? 3 : 4)));
+    const fifth = isDim ? 6 : (isAug ? 8 : 7);
+    const seventh = /maj7|maj9|mMaj7/.test(q) ? 11 : (/^(6|m6|dim7)$/.test(q) ? 9 : (/^(7|m7|9|m9|11|13|m7b5|7b9)$/.test(q) ? 10 : fifth));
+
+    if (offset === 3 || offset === 4) return third;
+    if (offset === 7) return fifth;
+    if (offset === 10 || offset === 11) return seventh;
+    if (offset === 5) return (isMinor || q === "sus4" || q === "11") ? 5 : fifth;
+    if (offset === 9) return (q === "m6" || q === "6" || q === "dim7" || (!isMinor && !isDim && !isAug)) ? 9 : fifth;
+    return offset;
+  }
+
   // Generador inteligente de líneas de bajo (Estilo / Walking Bass / Arpegio / Slap / Reggae)
-  function getSmartBassEvents(bassStyle, timeSig, chord, nextRoot, pattern) {
+  function getSmartBassEvents(bassStyle, timeSig, chord, nextRoot, pattern, chordDurationBeats = 4) {
     if (!bassStyle || bassStyle === "style") {
       return getMeterBassHits(timeSig, pattern);
     }
     const meta = getTimeSigMeta(timeSig);
     const barSteps = meta.barSteps;
+    const chordSteps = Math.max(2, Math.round((chordDurationBeats || 4) * 4));
     const q = (chord && chord.quality) || "maj";
-    const isMinor = /^(min|m7|m6|m9|dim|m7b5)/.test(q);
-    const isDim = /^(dim|m7b5)/.test(q);
+    const isMinor = /^(min|m7|m6|m9|m11|mMaj7|dim|dim7|m7b5)/.test(q);
+    const isDim = /^(dim|dim7|m7b5)/.test(q);
     const isAug = q === "aug";
-    const third = q === "sus2" ? 2 : (q === "sus4" ? 5 : (isMinor ? 3 : 4));
+    const third = q === "sus2" ? 2 : (q === "sus4" || q === "11" ? 5 : (isMinor ? 3 : 4));
     const fifth = isDim ? 6 : (isAug ? 8 : 7);
-    const seventh = /maj7|maj9/.test(q) ? 11 : 10;
+    const seventh = /maj7|maj9|mMaj7/.test(q) ? 11 : (/^(6|m6|dim7)$/.test(q) ? 9 : (/^(7|m7|9|m9|11|13|m7b5|7b9)$/.test(q) ? 10 : fifth));
 
-    // Aproximación cromática hacia la raíz del siguiente acorde
+    // Aproximación hacia la raíz del siguiente acorde evitando choques de semitono contra la 3ª o raíz del acorde actual
     const rootPc = chord ? mod12(chord.root) : 0;
     const nextPc = typeof nextRoot === "number" ? mod12(nextRoot) : rootPc;
     let diff = mod12(nextPc - rootPc);
     if (diff > 6) diff -= 12; // -5..+6
-    const approach = diff === 0 ? -1 : (diff > 0 ? diff - 1 : diff + 1);
+    let approach = diff === 0 ? fifth : (diff > 0 ? diff - 1 : diff + 1);
+    const appRel = mod12(approach);
+    const clashesThird = appRel !== third && (mod12(appRel - third) === 1 || mod12(third - appRel) === 1);
+    const clashesRoot = appRel === 1 || appRel === 11;
+    if (clashesThird || (clashesRoot && !/maj7|maj9|mMaj7/.test(q))) {
+      // Buscar paso de aproximación alternativo (±2 semitonos hacia nextPc) o 5ª del acorde actual
+      const alt = diff > 0 ? diff - 2 : diff + 2;
+      const altRel = mod12(alt);
+      const altClashesThird = altRel !== third && (mod12(altRel - third) === 1 || mod12(third - altRel) === 1);
+      approach = (!altClashesThird && altRel !== 1) ? alt : fifth;
+    }
 
     if (bassStyle === "walking") {
       const pulse = meta.den === 8 ? 2 : 4;
-      const numPulses = Math.max(2, Math.round(barSteps / pulse));
-      const tones = [0, third, fifth, seventh, 9];
+      const walkSpan = Math.min(barSteps, chordSteps);
+      const numPulses = Math.max(1, Math.round(walkSpan / pulse));
+      const tones = [0, third, fifth, seventh, 12];
       const out = [];
       for (let i = 0; i < numPulses; i++) {
         const st = i * pulse;
-        const off = (i === numPulses - 1) ? approach : tones[i % tones.length];
+        const off = (numPulses >= 2 && i === numPulses - 1) ? approach : tones[i % tones.length];
         out.push([st, off, pulse, i === 0 ? 0.94 : (i === numPulses - 1 ? 0.86 : 0.82)]);
       }
       return out;
@@ -1368,6 +1590,38 @@
       const base = [[4, 0, 4, 0.92], [8, fifth, 2, 0.82], [10, 12, 2, 0.78], [12, 0, 4, 0.88], [16, fifth, 4, 0.8]];
       const filtered = base.filter(([st]) => st < barSteps);
       return filtered.length ? filtered : [[0, 0, Math.min(4, barSteps), 0.9]];
+    }
+
+    if (bassStyle === "bossa") {
+      const base = [[0, 0, 6, 0.92], [6, fifth, 2, 0.78], [8, fifth, 6, 0.86], [14, 0, 2, 0.76], [16, 0, 4, 0.88]];
+      return base.filter(([st]) => st < barSteps);
+    }
+
+    if (bassStyle === "motown") {
+      const base = [[0, 0, 3, 0.94], [3, third, 3, 0.80], [6, fifth, 2, 0.84], [8, 0, 4, 0.90], [12, fifth, 2, 0.82], [14, approach, 2, 0.84]];
+      return base.filter(([st]) => st < barSteps);
+    }
+
+    if (bassStyle === "disco") {
+      const out = [];
+      for (let st = 0, idx = 0; st < barSteps; st += 2, idx++) {
+        out.push([st, idx % 2 === 0 ? 0 : 12, 2, idx % 2 === 0 ? 0.94 : 0.82]);
+      }
+      return out;
+    }
+
+    if (bassStyle === "rock8") {
+      const out = [];
+      for (let st = 0, idx = 0; st < barSteps; st += 2, idx++) {
+        const isLast = st + 2 >= barSteps;
+        out.push([st, isLast ? fifth : 0, 2, st === 0 ? 0.96 : (idx % 2 === 0 ? 0.88 : 0.76)]);
+      }
+      return out;
+    }
+
+    if (bassStyle === "latin") {
+      const base = [[0, 0, 4, 0.92], [6, fifth, 4, 0.84], [12, 0, 2, 0.88], [14, fifth, 2, 0.84], [18, 0, 2, 0.86]];
+      return base.filter(([st]) => st < barSteps);
     }
 
     return getMeterBassHits(timeSig, pattern);
@@ -1405,7 +1659,9 @@
     const pattern = STYLE_PATTERNS[styleName] || STYLE_PATTERNS["Pop 1"];
     const tsMeta = getTimeSigMeta(timeSig);
     const barSteps = tsMeta.barSteps;
-    const barStep = stepInChord % barSteps;
+    // Posición real dentro del compás (evita reiniciar batería/acento a medio compás con acordes de 1-2 tiempos)
+    const barStep = ((globalSecStep % barSteps) + barSteps) % barSteps;
+    const chordBarStep = stepInChord % barSteps;
     const variation = planItem.variation || 1;
     const stepSec = beatSec / 4;
     const humAmt = (fx && fx.humanize) || 0;
@@ -1414,10 +1670,14 @@
     const secObj = (state && state.sections && state.sections[planItem.secIdx]) || {};
     const secMute = secObj.mute || {};
     const dynScale = DYNAMICS_GAIN[secObj.dynamics || "mf"] || 0.92;
+    const mot = (state && state.motions) || { density: 50, octave: 0, syncopation: 25 };
+    const motDensity = Number.isFinite(Number(mot.density)) ? Number(mot.density) : 50;
+    const motOctShift = Math.max(-1, Math.min(1, Math.round(Number(mot.octave) || 0))) * 12;
+    const motSync = Number.isFinite(Number(mot.syncopation)) ? Number(mot.syncopation) : 25;
 
     let swingOffset = 0;
-    if (pattern.swing && (barStep % 4 === 2)) {
-      swingOffset = stepSec * pattern.swing * 2;
+    if (pattern.swing && (barStep % 4 === 2) && motSync >= 10) {
+      swingOffset = stepSec * pattern.swing * 2 * Math.max(0.4, motSync / 35);
     }
     const baseT = time + swingOffset;
 
@@ -1432,9 +1692,18 @@
       ? { ...planItem, bass: secObj.pedalTone }
       : planItem;
 
-    const voiced = StudioTheory.getVoicedChord(effectiveItem, prevVoicingRef && prevVoicingRef.lastUpper, !!state.voiceLeading, !!state.openVoicing);
-    if (stepInChord === 0 && prevVoicingRef) {
-      prevVoicingRef.lastUpper = voiced.upperNotes;
+    // Calcular voicing UNA sola vez al iniciar cada acorde (evita saltos a mitad de compás en Open Voicing)
+    const chordSig = `${planItem.secIdx}:${planItem.chordIdx}:${effectiveItem.root}:${effectiveItem.quality}:${effectiveItem.inversion}:${effectiveItem.bass}:${!!state.voiceLeading}:${!!state.openVoicing}`;
+    let voiced;
+    if (prevVoicingRef && stepInChord > 0 && prevVoicingRef.currentChordSig === chordSig && prevVoicingRef.currentVoiced) {
+      voiced = prevVoicingRef.currentVoiced;
+    } else {
+      voiced = StudioTheory.getVoicedChord(effectiveItem, prevVoicingRef && prevVoicingRef.lastUpper, !!state.voiceLeading, !!state.openVoicing);
+      if (prevVoicingRef) {
+        prevVoicingRef.lastUpper = voiced.upperNotes;
+        prevVoicingRef.currentVoiced = voiced;
+        prevVoicingRef.currentChordSig = chordSig;
+      }
     }
 
     const allowChords = (!stemMask || stemMask === "chords") && !secMute.chords;
@@ -1453,7 +1722,7 @@
       const velByte = Math.max(18, Math.min(127, Math.round(vel01 * 112)));
       notes.forEach(n => dawBridge.scheduleMidiNote(ch, n, velByte, delayMs, durMs));
     };
-    const GM_DRUM_NOTE = { kick: 36, snare: 38, rim: 37, tom: 45, hat: 42, openHat: 46, ride: 51 };
+    const GM_DRUM_NOTE = { kick: 36, snare: 38, rim: 37, clap: 39, tom: 45, hat: 42, openHat: 46, crash: 49, ride: 51 };
     const fireDrum = (type, tWhen, vel01) => {
       if (!muteInternal) playDrumHybrid(ctx, mixer.drumsIn, type, tWhen, vel01);
       if (sendDawMidi && GM_DRUM_NOTE[type]) emitMidi(9, [GM_DRUM_NOTE[type]], tWhen, 0.08, vel01);
@@ -1464,14 +1733,17 @@
     const drumVol   = allowDrums ? ((pattern.noDrums && variation === 1 && !secObj.customDrums) ? 0 : volumes.drums * dynScale) : 0;
     const melodyVol = allowMelody ? (typeof volumes.melody === "number" ? volumes.melody : 0.8) * Math.max(0.75, dynScale) : 0;
 
-    const upperNotes = voiced.upperNotes;
+    const rawUpper = voiced.upperNotes;
+    const upperNotes = motOctShift
+      ? rawUpper.map(n => Math.max(48, Math.min(84, n + motOctShift)))
+      : rawUpper;
     const bassRootMidi = voiced.bassMidi;
     const isGuitarLike = soundType === "guitar" || soundType === "steel" || soundType === "pluck";
 
-    // 1. ACORDES (con rasgueo alternado en guitarra + dinámica métrica + MIDI Out Ch1)
+    // 1. ACORDES (con rasgueo alternado en guitarra + dinámica métrica + Motions + MIDI Out Ch1)
     if (chordVol > 0.01) {
       if (variation === 4) {
-        if (barStep % 2 === 0) {
+        if (barStep % 2 === 0 && (motDensity >= 35 || barStep % 4 === 0)) {
           const arpSeq = [0, 1, 2, upperNotes.length - 1, 2, 1];
           const nIdx = arpSeq[(barStep / 2) % arpSeq.length] % upperNotes.length;
           const h = humanize(baseT, 0.76 * accent * chordVol, humAmt);
@@ -1479,11 +1751,23 @@
           emitMidi(0, [upperNotes[nIdx]], h.time, stepSec * 2.3, h.vel);
         }
       } else {
-        const hit = getMeterChordHits(timeSig, pattern).find(c => c[0] === barStep);
+        const chordHits = getMeterChordHits(timeSig, pattern);
+        let hit = chordHits.find(c => c[0] === barStep);
+        // Garantizar ataque limpio al cambiar de acorde en medio del compás (ej. cambios cada 2 tiempos en estilos sincopados)
+        if (!hit && stepInChord === 0 && pattern.chordMode !== "skank") {
+          const nextPatHit = chordHits.find(c => c[0] > barStep);
+          const spanToNext = nextPatHit ? (nextPatHit[0] - barStep) : Math.min(barSteps - barStep, planItem.duration * 4);
+          hit = [barStep, Math.max(2, Math.min(spanToNext, planItem.duration * 4)), 0.84];
+        }
+        // Motion Síncopa alta: anticipación rítmica en contratiempos
+        if (!hit && motSync >= 60 && (barStep === 6 || barStep === 14) && stepInChord > 0) {
+          hit = [barStep, 2, 0.62];
+        }
 
-        if (hit) {
+        const thinByDensity = motDensity < 38 && stepInChord > 0 && !tsMeta.strongSteps.includes(barStep);
+        if (hit && !thinByDensity) {
           const [, lenSteps, vel] = hit;
-          const skipInVar2 = variation === 2 && !tsMeta.strongSteps.includes(barStep);
+          const skipInVar2 = variation === 2 && stepInChord > 0 && !tsMeta.strongSteps.includes(barStep);
           if (!skipInVar2) {
             const vScale = variation === 2 ? 0.76 : (variation === 3 ? 1.06 : 1.0);
             const maxDurSteps = Math.min(lenSteps, (planItem.duration * 4) - stepInChord);
@@ -1510,26 +1794,61 @@
               emitMidi(0, notesOut, h.time, noteDur * durFactor, h.vel);
             }
           }
+        } else if (!hit && motDensity >= 70 && barStep % 2 === 0 && stepInChord > 0 && upperNotes.length) {
+          // Motion Densidad alta: relleno arpegiado sutil entre golpes principales
+          const arpNote = upperNotes[(barStep / 2) % upperNotes.length];
+          const h = humanize(baseT, 0.54 * accent * chordVol, humAmt);
+          if (!muteInternal) playChordHybrid(ctx, mixer.chordsIn, [arpNote], h.time, stepSec * 1.8, h.vel, soundType, 0, false);
+          emitMidi(0, [arpNote], h.time, stepSec * 1.6, h.vel);
         }
       }
     }
 
-    // 2. BAJO ELÉCTRICO (Pedal Tone + Walking Bass / Arpegio / Slap / Reggae + MIDI Out Ch3)
+    // 2. BAJO MULTI-TIMBRE (Editor manual customBass o Líneas Inteligentes + Pedal Tone + MIDI Out Ch3)
     if (bassVol > 0.01) {
-      const bassStyle = secObj.bassStyle || "style";
-      const bHit = getSmartBassEvents(bassStyle, timeSig, effectiveItem, planItem.nextRoot, pattern).find(b => b[0] === barStep);
+      if (Array.isArray(secObj.customBass) && secObj.customBass.length > 0) {
+        const customHits = secObj.customBass.filter(n => n.step16 === globalSecStep);
+        customHits.forEach(n => {
+          const noteVel = (typeof n.vel === "number" ? n.vel : 0.90) * accent * bassVol;
+          const h = humanize(baseT, noteVel, humAmt);
+          const bDur = Math.max(stepSec, (n.len16 || 2) * stepSec * 0.92);
+          if (!muteInternal) playBassHybrid(ctx, mixer.bassIn, n.midi, h.time, bDur, h.vel);
+          emitMidi(2, [n.midi], h.time, bDur, h.vel);
+        });
+      } else {
+        const bassStyle = secObj.bassStyle || "style";
+        const bassEvents = getSmartBassEvents(bassStyle, timeSig, effectiveItem, planItem.nextRoot, pattern, planItem.duration);
+        const lookupStep = bassStyle === "walking" ? chordBarStep : barStep;
+        let bHit = bassEvents.find(b => b[0] === lookupStep);
+        // Garantizar ataque del bajo al cambiar de acorde a mitad de compás si el patrón no cae justo en ese paso
+        if (!bHit && stepInChord === 0 && bassStyle !== "reggae") {
+          const nextB = bassEvents.find(b => b[0] > lookupStep);
+          const span = nextB ? (nextB[0] - lookupStep) : Math.min(barSteps - lookupStep, planItem.duration * 4);
+          bHit = [lookupStep, 0, Math.max(2, Math.min(span, planItem.duration * 4)), 0.88];
+        }
 
-      if (bHit) {
-        const [, offset, lenSteps, vel] = bHit;
-        const skipVar2 = variation === 2 && !tsMeta.strongSteps.includes(barStep);
-        if (!skipVar2) {
-          const maxDurSteps = Math.min(lenSteps, (planItem.duration * 4) - stepInChord);
-          const h = humanize(baseT, vel * accent * bassVol, humAmt);
-          const hasPedalOrSlash = (typeof effectiveItem.bass === "number");
-          const actualOffset = hasPedalOrSlash ? 0 : offset;
-          const bDur = Math.max(stepSec, maxDurSteps * stepSec * 0.92);
-          if (!muteInternal) playBassHybrid(ctx, mixer.bassIn, bassRootMidi + actualOffset, h.time, bDur, h.vel);
-          emitMidi(2, [bassRootMidi + actualOffset], h.time, bDur, h.vel);
+        if (bHit) {
+          const [, offset, lenSteps, vel] = bHit;
+          const skipVar2 = variation === 2 && stepInChord > 0 && !tsMeta.strongSteps.includes(barStep);
+          if (!skipVar2) {
+            const maxDurSteps = Math.min(lenSteps, (planItem.duration * 4) - stepInChord);
+            const h = humanize(baseT, vel * accent * bassVol, humAmt);
+            const hasPedal = typeof secObj.pedalTone === "number" && secObj.pedalTone >= 0 && secObj.pedalTone < 12;
+            const chordRootBassMidi = 36 + mod12(effectiveItem.root);
+            let targetBassMidi;
+            if (hasPedal) {
+              targetBassMidi = bassRootMidi + (offset === 12 ? 12 : 0);
+            } else if (bassStyle === "walking") {
+              const hasSlashOrInv = (typeof effectiveItem.bass === "number" && effectiveItem.bass >= 0 && effectiveItem.bass < 12) || ((effectiveItem.inversion || 0) > 0);
+              targetBassMidi = (hasSlashOrInv && stepInChord === 0) ? bassRootMidi : (chordRootBassMidi + offset);
+            } else {
+              const actualOffset = adaptBassOffsetForChord(offset, effectiveItem);
+              targetBassMidi = bassRootMidi + actualOffset;
+            }
+            const bDur = Math.max(stepSec, maxDurSteps * stepSec * 0.92);
+            if (!muteInternal) playBassHybrid(ctx, mixer.bassIn, targetBassMidi, h.time, bDur, h.vel);
+            emitMidi(2, [targetBassMidi], h.time, bDur, h.vel);
+          }
         }
       }
     }
@@ -1555,8 +1874,13 @@
           if (!muteInternal) triggerSidechainDuck(ctx, mixer, h.time, styleName);
         }
         if (cd.snare && cd.snare.includes(barStep)) fireDrum("snare", h.time, 0.86 * h.vel);
+        if (cd.clap && cd.clap.includes(barStep)) fireDrum("clap", h.time, 0.78 * h.vel);
+        if (cd.rim && cd.rim.includes(barStep)) fireDrum("rim", h.time, 0.72 * h.vel);
+        if (cd.tom && cd.tom.includes(barStep)) fireDrum("tom", h.time, 0.80 * h.vel);
         if (cd.openHat && cd.openHat.includes(barStep)) fireDrum("openHat", h.time, 0.68 * h.vel);
         else if (cd.hat && cd.hat.includes(barStep)) fireDrum("hat", h.time, (barStep % 4 === 0 ? 0.72 : 0.48) * h.vel);
+        if (cd.ride && cd.ride.includes(barStep)) fireDrum("ride", h.time, 0.66 * h.vel);
+        if (cd.crash && cd.crash.includes(barStep)) fireDrum("crash", h.time, 0.78 * h.vel);
       } else if (pattern.drums) {
         if (planItem.isFirstChordInSection && stepInChord === 0 && planItem.secIdx > 0) {
           fireDrum("openHat", h.time, 0.72 * h.vel);
@@ -1602,7 +1926,7 @@
           if (!muteInternal) triggerMelodyNote(ctx, mixer.melodyIn, n.midi, h.time, legatoDur, h.vel, melodyTimbre || "piano");
           emitMidi(1, [n.midi], h.time, legatoDur * 0.92, h.vel);
           if (harmIv) {
-            const hMidi = StudioTheory.getHarmonyMidiNote(n.midi, harmIv);
+            const hMidi = StudioTheory.getHarmonyMidiNote(n.midi, harmIv, effectiveItem);
             if (hMidi) {
               if (!muteInternal) triggerMelodyNote(ctx, mixer.melodyIn, hMidi, h.time + 0.008, legatoDur, h.vel * 0.68, melodyTimbre || "piano");
               emitMidi(1, [hMidi], h.time + 0.008, legatoDur * 0.92, h.vel * 0.7);
@@ -1671,25 +1995,42 @@
 
       const bassStyle = secObj.bassStyle || "style";
       const bassEvents = (trackFilter === "all" || trackFilter === "bass")
-        ? getSmartBassEvents(bassStyle, ts, effectiveItem, item.nextRoot, pat)
+        ? getSmartBassEvents(bassStyle, ts, effectiveItem, item.nextRoot, pat, item.duration)
         : [];
-      const hasFixedBass = typeof effectiveItem.bass === "number";
       const drumMuted = secMute.drums || (pat.noDrums && (item.variation || 1) === 1 && !secObj.customDrums);
       const drumPat = (trackFilter === "all" || trackFilter === "drums") ? (secObj.customDrums || getMeterDrumPattern(ts, pat)) : null;
+      const secStepStart = Math.round((item.secBeatOffset || 0) * 4);
 
       for (let s = 0; s < chordSteps; s++) {
-        const barStep = s % barSteps;
+        const barStep = ((secStepStart + s) % barSteps + barSteps) % barSteps;
+        const chordBarStep = s % barSteps;
         const stepTick = startTick + s * ticksPer16th;
 
-        if (!secMute.bass && bassEvents.length) {
-          const bHit = bassEvents.find(b => b[0] === barStep);
-          if (bHit) {
-            const [, off, lenS, vel] = bHit;
-            const note = Math.max(28, Math.min(64, voiced.bassMidi + (hasFixedBass ? 0 : off)));
-            const durTicks = Math.max(60, Math.min(lenS || 4, chordSteps - s) * ticksPer16th - 10);
-            const vByte = Math.max(30, Math.min(127, Math.round((vel || 0.85) * 105)));
-            bassRaw.push({ tick: stepTick, order: 1, type: 0x92, note, vel: vByte });
-            bassRaw.push({ tick: stepTick + durTicks, order: 0, type: 0x82, note, vel: 0x00 });
+        if (!secMute.bass) {
+          const secStep16 = secStepStart + s;
+          if (Array.isArray(secObj.customBass) && secObj.customBass.length > 0) {
+            secObj.customBass.filter(n => n.step16 === secStep16).forEach(n => {
+              const note = Math.max(28, Math.min(64, n.midi));
+              const durTicks = Math.max(60, (n.len16 || 2) * ticksPer16th - 10);
+              const vByte = Math.max(30, Math.min(127, Math.round((n.vel || 0.88) * 105)));
+              bassRaw.push({ tick: stepTick, order: 1, type: 0x92, note, vel: vByte });
+              bassRaw.push({ tick: stepTick + durTicks, order: 0, type: 0x82, note, vel: 0x00 });
+            });
+          } else if (bassEvents.length) {
+            const lookupS = bassStyle === "walking" ? chordBarStep : barStep;
+            let bHit = bassEvents.find(b => b[0] === lookupS);
+            if (!bHit && s === 0 && bassStyle !== "reggae") bHit = [lookupS, 0, Math.min(4, chordSteps), 0.88];
+            if (bHit) {
+              const [, off, lenS, vel] = bHit;
+              const effOff = bassStyle === "walking"
+                ? ((typeof effectiveItem.bass === "number" && s === 0) ? 0 : off)
+                : adaptBassOffsetForChord(off, effectiveItem);
+              const note = Math.max(28, Math.min(64, voiced.bassMidi + effOff));
+              const durTicks = Math.max(60, Math.min(lenS || 4, chordSteps - s) * ticksPer16th - 10);
+              const vByte = Math.max(30, Math.min(127, Math.round((vel || 0.85) * 105)));
+              bassRaw.push({ tick: stepTick, order: 1, type: 0x92, note, vel: vByte });
+              bassRaw.push({ tick: stepTick + durTicks, order: 0, type: 0x82, note, vel: 0x00 });
+            }
           }
         }
 
@@ -1700,10 +2041,13 @@
           };
           if (drumPat.kick && drumPat.kick.includes(barStep)) addHit(36, barStep === 0 ? 110 : 94);
           if (drumPat.snare && drumPat.snare.includes(barStep)) addHit(38, 100);
+          if (drumPat.clap && drumPat.clap.includes(barStep)) addHit(39, 92);
           if (drumPat.rim && drumPat.rim.includes(barStep)) addHit(37, 82);
+          if (drumPat.tom && drumPat.tom.includes(barStep)) addHit(45, 88);
           if (drumPat.openHat && drumPat.openHat.includes(barStep)) addHit(46, 80);
           else if (drumPat.hat && drumPat.hat.includes(barStep)) addHit(42, barStep % tsMeta.pulseStep === 0 ? 78 : 54);
           if (drumPat.ride && drumPat.ride.includes(barStep)) addHit(51, 76);
+          if (drumPat.crash && drumPat.crash.includes(barStep)) addHit(49, 96);
         }
       }
     });
@@ -1724,7 +2068,14 @@
               melRaw.push({ tick: startTick, order: 1, type: 0x91, note: n.midi, vel: 0x64 });
               melRaw.push({ tick: endTick, order: 0, type: 0x81, note: n.midi, vel: 0x00 });
               if (harmIv) {
-                const hm = StudioTheory.getHarmonyMidiNote(n.midi, harmIv);
+                let chordAtNote = null;
+                let acc8 = 0;
+                for (const c of (sec.chords || [])) {
+                  const c8 = (c.duration || 4) * 2;
+                  if (n.step >= acc8 && n.step < acc8 + c8) { chordAtNote = c; break; }
+                  acc8 += c8;
+                }
+                const hm = StudioTheory.getHarmonyMidiNote(n.midi, harmIv, chordAtNote);
                 if (hm) {
                   melRaw.push({ tick: startTick, order: 1, type: 0x91, note: hm, vel: 0x4A });
                   melRaw.push({ tick: endTick, order: 0, type: 0x81, note: hm, vel: 0x00 });
@@ -1891,6 +2242,7 @@
     SAMPLE_BANKS,
     loadBank,
     preloadActiveBanks,
+    loadBank,
     getMixer,
     getExistingMixer,
     getFxBus,
@@ -1900,6 +2252,7 @@
     getBarSteps,
     getMeterChordHits,
     getMeterBassHits,
+    adaptBassOffsetForChord,
     getSmartBassEvents,
     getMeterDrumPattern,
     applyMasterCharacter,
