@@ -4304,6 +4304,37 @@ summary>.ms-icon {
 /* ============================================================
    11E. RESPONSIVE PROFESIONAL: TABLETS Y MÓVILES / CELULARES
    ============================================================ */
+@media (max-width: 1120px) {
+  body:not([data-ws-mode="create"]) main > .left-col,
+  body:not([data-ws-mode="create"]) main > .right-col {
+    display: contents;
+  }
+
+  body:not([data-ws-mode="create"]) main > #aiStudioPanel {
+    order: 1;
+  }
+
+  body:not([data-ws-mode="create"]) main > .toolbar {
+    order: 2;
+  }
+
+  body:not([data-ws-mode="create"]) main .circle-card {
+    order: 3;
+  }
+
+  body:not([data-ws-mode="create"]) main > .right-col > .card:first-child {
+    order: 4;
+  }
+
+  body:not([data-ws-mode="create"]) main #drumSectionCard {
+    order: 5;
+  }
+
+  body:not([data-ws-mode="create"]) main #eucSectionCard {
+    order: 6;
+  }
+}
+
 @media (max-width: 1024px) {
   body {
     padding: 14px 16px 128px;
