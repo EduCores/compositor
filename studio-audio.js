@@ -252,10 +252,15 @@
   const decodedCacheByCtx = new WeakMap();
   const bankReadyState = new Map();
 
-  function updateEngineStatusUI(text, ready = true) {
+  function updateEngineStatusUI(text, ready = true, mark = null) {
     const el = document.getElementById("audioEngineBadge");
     if (!el) return;
-    el.textContent = text;
+    if (mark === "ok" || mark === "fail") {
+      // "Samples" + paloma verde (activo) o X roja (inactivo)
+      el.innerHTML = `${text} <span class="material-symbols-rounded ms-icon audio-engine-mark is-${mark}" aria-hidden="true">${mark === "ok" ? "check" : "close"}</span>`;
+    } else {
+      el.textContent = text;
+    }
     el.classList.toggle("is-hd", !!ready);
   }
 
@@ -321,7 +326,7 @@
 
   async function preloadActiveBanks(ctx = null) {
     if (state && state.useRealSamples === false) {
-      updateEngineStatusUI("🎹 Motor Síntesis Pro", false);
+      updateEngineStatusUI("Samples", false, "fail");
       return;
     }
     const soundEl = document.getElementById("soundSelect");
@@ -337,9 +342,9 @@
     updateEngineStatusUI("⏳ Cargando samples HD...", false);
     const results = await Promise.all([...banksToLoad].map(b => loadBank(b, ctx)));
     if (results.some(Boolean)) {
-      updateEngineStatusUI("🎧 Samples HD activos", true);
+      updateEngineStatusUI("Samples", true, "ok");
     } else {
-      updateEngineStatusUI("🎹 Síntesis Pro (offline)", false);
+      updateEngineStatusUI("Samples", false, "fail");
     }
   }
 
@@ -1741,8 +1746,57 @@
     const isGuitarLike = soundType === "guitar" || soundType === "steel" || soundType === "pluck";
 
     // 1. ACORDES (con rasgueo alternado en guitarra + dinámica métrica + Motions + MIDI Out Ch1)
-    if (chordVol > 0.01) {
-      if (variation === 4) {
+    if (chordVol > 0.01 && upperNotes.length) {
+      // Emite un golpe de piano: notas, duración en pasos de 1/16 y velocidad relativa
+      const playPianoEvent = (notesIn, lenSteps, vel, strumGap = 0.01, upstroke = false) => {
+        const notesToPlay = (notesIn || []).filter(n => typeof n === "number" && isFinite(n));
+        if (!notesToPlay.length) return;
+        const maxDurSteps = Math.min(lenSteps, (planItem.duration * 4) - stepInChord);
+        if (maxDurSteps <= 0) return;
+        const noteDur = Math.max(stepSec * 0.9, maxDurSteps * stepSec);
+        const h = humanize(baseT, Math.min(1.25, vel * accent * chordVol), humAmt);
+        if (!muteInternal) playChordHybrid(ctx, mixer.chordsIn, notesToPlay, h.time, noteDur * 0.98, h.vel, soundType, strumGap, upstroke);
+        emitMidi(0, notesToPlay, h.time, noteDur * 0.95, h.vel);
+      };
+      const beatSteps = Math.max(1, tsMeta.pulseStep);
+      const pianoLow = Math.max(36, Math.min(60, bassRootMidi + 12));
+      const upperAt = (i) => upperNotes[Math.max(0, Math.min(upperNotes.length - 1, i))];
+
+      if (variation === 5) {
+        // Balada: bajo en el tiempo 1 + acordes en 2 y 4
+        if (barStep === 0) playPianoEvent([pianoLow, ...upperNotes], beatSteps * 2, 0.82, 0.014);
+        else if (barStep === beatSteps * 2) playPianoEvent(upperNotes, beatSteps * 2, 0.70, 0.014);
+      } else if (variation === 6) {
+        // Alberti: bajo–alto–medio–alto en corcheas
+        if (barStep % 2 === 0) {
+          const mid = upperAt(1);
+          const top = upperAt(Math.min(2, upperNotes.length - 1));
+          const alb = [pianoLow, top, mid, top];
+          playPianoEvent([alb[(barStep / 2) % 4]], 2, 0.74);
+        }
+      } else if (variation === 7) {
+        // Stride: bajo en 1 y 3, acorde en 2 y 4
+        if (barStep === 0 || barStep === beatSteps * 2) playPianoEvent([pianoLow], beatSteps * 2, 0.90, 0);
+        else if (barStep === beatSteps || barStep === beatSteps * 3) playPianoEvent(upperNotes, beatSteps, 0.74, 0.012);
+      } else if (variation === 8) {
+        // Vals: bajo en 1 y acordes en 2 y 3 (en 4/4 se añade el 4)
+        if (barStep === 0) playPianoEvent([pianoLow], beatSteps * 2, 0.90, 0);
+        else if (barStep === beatSteps || barStep === beatSteps * 2 ||
+          (barStep === beatSteps * 3 && barSteps > beatSteps * 3)) {
+          playPianoEvent(upperNotes, beatSteps, 0.72, 0.01);
+        }
+      } else if (variation === 9) {
+        // Rítmico: acorde en 1 y stabs cortos a contratiempo
+        const offbeat = Math.max(1, Math.floor(beatSteps / 2));
+        if (barStep === 0) playPianoEvent(upperNotes, Math.max(2, beatSteps - 1), 0.86, 0.008);
+        else if (barStep % beatSteps === offbeat) playPianoEvent(upperNotes, Math.max(1, offbeat), 0.60, 0.006);
+      } else if (variation === 10) {
+        // Octavas: raíz duplicada en negras
+        if (barStep % beatSteps === 0) {
+          const n = upperAt(0);
+          playPianoEvent([Math.max(36, n - 12), n, n + 12], Math.max(2, beatSteps - 1), 0.80, 0.008);
+        }
+      } else if (variation === 4) {
         if (barStep % 2 === 0 && (motDensity >= 35 || barStep % 4 === 0)) {
           const arpSeq = [0, 1, 2, upperNotes.length - 1, 2, 1];
           const nIdx = arpSeq[(barStep / 2) % arpSeq.length] % upperNotes.length;

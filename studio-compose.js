@@ -30,6 +30,7 @@
       dynamics,
       mute: { chords: false, bass: false, drums: false, melody: false, ...mute },
       pedalTone: typeof pedalTone === "number" ? pedalTone : null,
+      modulatePivot: true,
       drumFill: true,
       customDrums: null,
       harmonyInterval: 0,
@@ -114,6 +115,7 @@
       if (typeof ch.bass === "number") ch.bass = mod12(ch.bass + semitones);
     });
     if (typeof sec.pedalTone === "number") sec.pedalTone = mod12(sec.pedalTone + semitones);
+    if (typeof sec.tonicRoot === "number") sec.tonicRoot = mod12(sec.tonicRoot + semitones);
     if (Array.isArray(sec.melody)) {
       sec.melody.forEach(n => { n.midi = Math.max(48, Math.min(84, n.midi + semitones)); });
     }
@@ -2250,15 +2252,31 @@
     const pedalSel = document.getElementById("sectionPedalSelect");
     if (pedalSel && sec) {
       const curP = typeof sec.pedalTone === "number" ? String(sec.pedalTone) : "";
-      pedalSel.innerHTML = `<option value="">OFF</option>`;
-      for (let r = 0; r < 12; r++) {
-        const opt = document.createElement("option");
-        opt.value = String(r);
-        opt.textContent = getNoteLabel(r);
-        if (curP === String(r)) opt.selected = true;
-        pedalSel.appendChild(opt);
+      if (typeof window.fillNoteSelect === "function") {
+        window.fillNoteSelect(pedalSel, { offLabel: "OFF", current: curP });
       }
     }
+    const pivotChk = document.getElementById("chkModulatePivot");
+    if (pivotChk && sec) pivotChk.checked = sec.modulatePivot !== false;
+    updateModulationPreview(sec);
+  }
+
+  // Muestra la tonalidad de destino junto al selector de modulación
+  function updateModulationPreview(sec) {
+    const el = document.getElementById("modulateTargetPreview");
+    const sel = document.getElementById("modulateSemiSelect");
+    if (!el || !sel || !state) return;
+    const semi = parseInt(sel.value, 10);
+    if (!sec || !Number.isFinite(semi) || semi === 0) {
+      el.textContent = "";
+      return;
+    }
+    const base = typeof sec.tonicRoot === "number"
+      ? sec.tonicRoot
+      : (window.StudioTheory && StudioTheory.getActiveTonicRoot ? StudioTheory.getActiveTonicRoot() : 0);
+    const target = mod12(base + semi);
+    const isMinor = !!(state && (state.isMinorCenter || state.mode === "minor"));
+    el.textContent = `${semi > 0 ? "+" : ""}${semi} → ${getNoteLabel(target)} ${isMinor ? "menor" : "mayor"}`;
   }
 
   function initCompose() {
@@ -2271,7 +2289,35 @@
     document.getElementById("btnModulateSection")?.addEventListener("click", () => {
       const semi = parseInt(document.getElementById("modulateSemiSelect")?.value || "2", 10);
       const pivot = !!document.getElementById("chkModulatePivot")?.checked;
+      const sec = state.sections[state.selectedSectionIdx];
+      if (sec) sec.modulatePivot = pivot;
       modulateActiveSection(semi, pivot);
+    });
+
+    // Recordar la preferencia de Puente V7 por sección
+    document.getElementById("chkModulatePivot")?.addEventListener("change", (e) => {
+      const sec = state.sections[state.selectedSectionIdx];
+      if (sec) sec.modulatePivot = !!e.target.checked;
+    });
+
+    // Previsualización de tonalidad al cambiar el intervalo
+    document.getElementById("modulateSemiSelect")?.addEventListener("change", () => {
+      updateModulationPreview(state.sections[state.selectedSectionIdx]);
+    });
+
+    // Restablecer nota pedal y modulación de la sección activa
+    document.getElementById("btnResetSectionFx")?.addEventListener("click", () => {
+      const sec = state.sections[state.selectedSectionIdx];
+      if (!sec) return;
+      if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
+      sec.pedalTone = null;
+      sec.modulatePivot = true;
+      const modSel = document.getElementById("modulateSemiSelect");
+      if (modSel) modSel.value = modSel.options[0]?.value || "2";
+      const pivotChk = document.getElementById("chkModulatePivot");
+      if (pivotChk) pivotChk.checked = true;
+      renderAllCompose();
+      showToast("Nota pedal y controles de modulación restablecidos");
     });
 
     // Pedal Tone por sección

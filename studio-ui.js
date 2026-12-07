@@ -1002,13 +1002,8 @@
     const slashSel = document.getElementById("slashBassSelect");
     if (slashSel) {
       const curBass = (chord && typeof chord.bass === "number") ? String(chord.bass) : "";
-      slashSel.innerHTML = `<option value="">Bajo natural</option>`;
-      for (let r = 0; r < 12; r++) {
-        const opt = document.createElement("option");
-        opt.value = String(r);
-        opt.textContent = `/${getNoteLabel(r)}`;
-        if (curBass === String(r)) opt.selected = true;
-        slashSel.appendChild(opt);
+      if (typeof window.fillNoteSelect === "function") {
+        window.fillNoteSelect(slashSel, { offLabel: "Bajo natural", prefix: "/", current: curBass });
       }
       slashSel.disabled = !chord;
     }
@@ -1095,6 +1090,8 @@
         const scope = tab.closest(".studio-shell") || document;
         scope.querySelectorAll(".studio-tab").forEach(t => t.classList.toggle("active", t === tab));
         scope.querySelectorAll(".studio-pane").forEach(p => p.classList.toggle("active", p.id === target));
+        const tunerBtn = scope.querySelector("#btnOpenTunerModal");
+        if (tunerBtn) tunerBtn.hidden = target !== "paneInstruments";
         if (target === "paneMelody") renderPianoRoll();
         if (target === "paneBass" && window.StudioBass) window.StudioBass.renderBassStudio();
         if (target === "paneLyrics") { renderLyricsEditor(); if (window.StudioCompose) window.StudioCompose.renderLyricsMetrics(); }
@@ -1183,7 +1180,7 @@
       if (state.useRealSamples) StudioAudio.preloadActiveBanks(audioCtx);
       else {
         const badge = document.getElementById("audioEngineBadge");
-        if (badge) { badge.textContent = "🎹 Motor Síntesis Pro"; badge.classList.remove("is-hd"); }
+        if (badge) { badge.innerHTML = 'Samples <span class="material-symbols-rounded ms-icon audio-engine-mark is-fail" aria-hidden="true">close</span>'; badge.classList.remove("is-hd"); }
       }
       showToast(state.useRealSamples ? "Samples reales HD activados" : "Modo Síntesis Pro activado");
     });

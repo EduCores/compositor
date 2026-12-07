@@ -287,6 +287,7 @@
       dynamics: "mf",
       mute: { chords: false, bass: false, drums: false, melody: false },
       pedalTone: null,
+      modulatePivot: true,
       drumFill: true,
       customDrums: null,
       harmonyInterval: 0,
@@ -599,6 +600,7 @@
           dynamics: "mf",
           mute: { chords: false, bass: false, drums: false, melody: false },
           pedalTone: null,
+          modulatePivot: true,
           drumFill: true,
           customDrums: null,
           harmonyInterval: 0,
@@ -877,21 +879,22 @@
       g.fillStyle = "rgba(15, 23, 42, 0.9)";
       g.fillRect(0, 0, w, h);
 
-      const drawBar = (lv, y, bh) => {
-        const segs = 12;
-        const segW = (w - 4) / segs;
+      // Vúmetro vertical: dos columnas (L/R), segmentos que suben desde abajo
+      const drawBar = (lv, x, bw) => {
+        const segs = 10;
+        const segH = (h - 4) / segs;
         const lit = Math.round(lv * segs);
         for (let i = 0; i < segs; i++) {
           if (i < lit) {
-            g.fillStyle = i >= 10 ? "#ef4444" : (i >= 7 ? "#f59e0b" : "#10b981");
+            g.fillStyle = i >= 8 ? "#ef4444" : (i >= 6 ? "#f59e0b" : "#10b981");
           } else {
             g.fillStyle = "rgba(51, 65, 85, 0.5)";
           }
-          g.fillRect(2 + i * segW, y, segW - 1.5, bh);
+          g.fillRect(x, h - 2 - (i + 1) * segH + 1, bw, segH - 1.2);
         }
       };
-      drawBar(lvL, 3, 5);
-      drawBar(lvR, 11, 5);
+      drawBar(lvL, 2, 6.5);
+      drawBar(lvR, 9.5, 6.5);
       scheduleNext(isIdle);
     };
 

@@ -62,6 +62,7 @@
     "Descargar WAV": "Download WAV",
     "Avanzado": "Advanced",
     "Más opciones": "More options",
+    "Más": "More",
     "Rotar:": "Rotate:",
     "✨ Generar con IA": "✨ Generate with AI",
     "📋 Copiar Prompt (sin API)": "📋 Copy Prompt (no API)",
@@ -119,6 +120,7 @@
     // Secuenciador y Transportador Flotante
     "Generador de Acordes y Secuenciador": "Chord Generator & Sequencer",
     "Arrastra para reordenar · Arrastra el borde derecho para cambiar duración": "Drag to reorder · Drag right edge to resize duration",
+    "Sketch Pad: guarda hasta 3 variantes (A/B/C) de la sección activa · Clic en A, B o C para alternar entre ellas sin perder la edición": "Sketch Pad: store up to 3 variants (A/B/C) of the active section · Click A, B or C to switch between them without losing your edit",
     "Ajustes": "Settings",
     "Archivo": "File",
     "Nuevo": "New",
@@ -163,12 +165,28 @@
     "Andaluza (i - VII - VI - V7)": "Andalusian (i - VII - VI - V7)",
 
     // Inspector de Acordes
+    "Acorde:": "Chord:",
     "Diatónicos:": "Diatonic:",
     "Raíz:": "Root:",
     "Tipo:": "Quality:",
     "Inversión:": "Inversion:",
     "Bajo (Slash):": "Bass (Slash):",
-    "Sugerencias (+):": "Suggestions (+):",
+    "Sugerencias": "Suggestions",
+    "Puente V7": "V7 bridge",
+    "Nota pedal:": "Pedal tone:",
+    "Modular:": "Modulate:",
+    "Restablecer": "Reset",
+    "Colores / Sust.:": "Colors / Subs.:",
+    "Bloque": "Block",
+    "Bloque suave": "Soft block",
+    "Bloque amplio": "Wide block",
+    "Arpegio": "Arpeggio",
+    "Balada": "Ballad",
+    "Alberti": "Alberti",
+    "Stride": "Stride",
+    "Vals": "Waltz",
+    "Rítmico": "Rhythmic",
+    "Octavas": "Octaves",
     "— Personalizado —": "— Custom —",
     "Mayor": "Major",
     "Fundamental": "Root position",
@@ -422,6 +440,8 @@
       .replace(/\bCargando samples HD\b/g, "Loading HD samples")
       .replace(/\bCompás cambiado a\b/g, "Time signature changed to")
       .replace(/\bEstética sonora:/g, "Sound aesthetic:")
+      .replace(/\bAcompañamiento:/g, "Accompaniment:")
+      .replace(/\bNota pedal y controles de modulación restablecidos\b/g, "Pedal tone and modulation controls reset")
       .replace(/\bProgresión importada\b/g, "Progression imported");
 
     return out;

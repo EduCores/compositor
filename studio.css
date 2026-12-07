@@ -1008,6 +1008,14 @@ body.print-sheet .sheet-svg {
   flex-shrink: 0;
 }
 
+.vu-canvas.vu-canvas--vertical,
+.floating-transport .vu-canvas {
+  width: 20px;
+  height: 44px;
+  margin-left: 6px;
+  align-self: center;
+}
+
 .autosave-pill {
   font-size: 0.72rem;
   color: #94a3b8;
@@ -1911,6 +1919,11 @@ body {
   font-weight: 700;
 }
 
+/* Alinear a la derecha el botón Importar dentro de la barra */
+.buttons .paste-chords-btn {
+  margin-left: auto;
+}
+
 .paste-chords-btn:hover {
   background: rgba(56, 189, 248, 0.24);
 }
@@ -2138,4 +2151,8 @@ body.theme-light .ai-public-card {
   gap: 4px;
   font-size: 0.74rem;
   color: var(--muted);
+}
+/* Contenedor vacio tras quitar el stepper de duracion */
+.inspector-controls:empty {
+  display: none !important;
 }

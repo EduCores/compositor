@@ -18,7 +18,7 @@
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap" />
   </noscript>
-  <link rel="stylesheet" href="./studio.css?v=35" />
+  <link rel="stylesheet" href="./studio.css?v=38" />
   <style>
     :root {
       --bg: #0f172a;
@@ -756,7 +756,7 @@
       padding: 7px 28px 7px 11px;
       font-size: 0.88rem;
       font-weight: 700;
-      width: 165px;
+      width: 104px;
       max-width: 100%;
       font-family: inherit;
       outline: none;
@@ -1066,19 +1066,6 @@
       gap: 10px;
     }
 
-    .chord-inspector-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-    }
-
-    .chord-inspector-head strong {
-      color: var(--primary);
-    }
-
     .inspector-controls {
       display: flex;
       flex-wrap: wrap;
@@ -1250,10 +1237,25 @@
     }
 
     @keyframes autosaveFloatUp {
-      0% { opacity: 0; transform: translate(-50%, 30px) scale(0.95); }
-      14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-      70% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -30px) scale(0.97); }
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 30px) scale(0.95);
+      }
+
+      14% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+
+      70% {
+        opacity: 1;
+        transform: translate(-50%, -8px) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -30px) scale(0.97);
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1482,9 +1484,17 @@
     }
 
     @keyframes splashAuroraDrift {
-      0% { transform: translate3d(-2%, 1%, 0) scale(1); }
-      50% { transform: translate3d(2%, -2%, 0) scale(1.06); }
-      100% { transform: translate3d(-1%, 2%, 0) scale(1.02); }
+      0% {
+        transform: translate3d(-2%, 1%, 0) scale(1);
+      }
+
+      50% {
+        transform: translate3d(2%, -2%, 0) scale(1.06);
+      }
+
+      100% {
+        transform: translate3d(-1%, 2%, 0) scale(1.02);
+      }
     }
 
     #appSplashLoader.is-hiding {
@@ -1694,7 +1704,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=132" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=152" />
 </head>
 
 <body>
@@ -2058,7 +2068,7 @@
     </section>
 
     <div class="toolbar">
-      <button id="btnToggleStaffs" class="active">Ocultar armaduras</button>
+      <button id="btnToggleStaffs">Mostrar armaduras</button>
       <select id="clefSelect" title="Clave del pentagrama">
         <option value="treble">Clave de sol</option>
         <option value="bass">Clave de fa</option>
@@ -2310,17 +2320,20 @@
   <section class="sequencer-shell" id="generador-acordes">
     <div class="card sequencer-card">
       <div class="card-title">
-        <span>Generador de Acordes y Secuenciador</span>
+        <span>Generador de Acordes</span>
         <div class="sketch-pad-bar" id="sketchPadBar" role="group"
           aria-label="Variantes A/B/C de la sección (Sketch Pad)">
           <span class="sketch-pad-lbl">Sketch Pad:</span>
           <button type="button" class="chip-btn active" data-sketch-slot="A" title="Variante A de la sección">A</button>
           <button type="button" class="chip-btn" data-sketch-slot="B" title="Variante B de la sección">B</button>
           <button type="button" class="chip-btn" data-sketch-slot="C" title="Variante C de la sección">C</button>
+          <span class="audio-engine-badge is-hd" id="audioEngineBadge" title="Estado del motor de audio HD">Samples
+            <span class="material-symbols-rounded ms-icon audio-engine-mark is-ok"
+              aria-hidden="true">check</span></span>
         </div>
         <button type="button" class="info-icon-btn"
-          title="Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"
-          aria-label="Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"><span
+          title="Sketch Pad: guarda hasta 3 variantes (A/B/C) de la sección activa · Clic en A, B o C para alternar entre ellas sin perder la edición"
+          aria-label="Sketch Pad: guarda hasta 3 variantes (A/B/C) de la sección activa · Clic en A, B o C para alternar entre ellas sin perder la edición"><span
             class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
       </div>
 
@@ -2332,6 +2345,8 @@
         <section class="buttons-wrapper">
           <div class="buttons-container">
             <div class="buttons">
+              <button type="button" class="seq-toolbar-btn" id="btnSeqSettings" aria-expanded="false">Ajustes</button>
+
               <nav class="dropdown" id="styleDropdown">
                 <button type="button" id="styleDropdownBtn" aria-haspopup="listbox" aria-expanded="false">Pop 1</button>
                 <ul class="dropdown-content dropdown-content--overlay-scroll" id="styleDropdownMenu" tabindex="0">
@@ -2363,12 +2378,8 @@
                 </ul>
               </nav>
 
-              <button type="button" class="seq-toolbar-btn" id="btnSeqSettings" aria-expanded="false">Ajustes</button>
-
-              <button type="button" class="seq-toolbar-action paste-chords-btn success" id="btnOpenTextImport"
-                title="Importar canción o progresión pegando texto con estructura">📋 Importar</button>
-              <button type="button" class="randomize-btn seq-toolbar-action" id="btnRandomizeChords">Aleatorizar
-                acordes</button>
+              <button type="button" class="randomize-btn seq-toolbar-action"
+                id="btnRandomizeChords">Aleatorizar</button>
 
               <div class="seq-mini-group" title="Transponer toda la canción">
                 <span class="mini-lbl">Transp.</span>
@@ -2376,20 +2387,29 @@
                 <button type="button" id="btnTransUp" aria-label="Transponer +1 semitono">+1</button>
               </div>
 
-              <div class="inspector-controls">
-                <div class="dur-stepper" title="Duración del acorde en tiempos">
-                  <button type="button" id="btnDurMinus" aria-label="Reducir duración">−</button>
-                  <span id="inspectorDurLabel">4 tiempos</span>
-                  <button type="button" id="btnDurPlus" aria-label="Aumentar duración">+</button>
+              <div class="inspector-combos inspector-primary-combos">
+                <div class="inspector-combo-field">
+                  <label class="inspector-label" for="chordRootSelect">Acorde:</label>
+                  <select id="chordRootSelect" class="slash-select" aria-label="Acorde"></select>
+                </div>
+
+                <div class="inspector-combo-field">
+                  <label class="inspector-label" for="chordQualitySelect">Tipo:</label>
+                  <select id="chordQualitySelect" class="slash-select" aria-label="Tipo de acorde"></select>
                 </div>
               </div>
 
-              <div class="seq-status-cluster">
-                <canvas id="vuMeterCanvas" class="vu-canvas" width="76" height="20"
-                  title="Vúmetro estéreo L/R en tiempo real"></canvas>
-                <span class="audio-engine-badge" id="audioEngineBadge" title="Estado del motor de audio HD">⏳ Samples
-                  HD</span>
-              </div>
+              <button type="button" class="randomize-btn seq-toolbar-action" id="btnInspectorAdvanced"
+                aria-expanded="false" aria-controls="inspectorAdvDrawer"
+                title="Desplegar Inversión, Bajo (Slash), Sugerencias armónicas y Plantillas rápidas">
+                <span>Más</span>
+              </button>
+
+              <div class="inspector-controls"></div>
+
+              <button type="button" class="seq-toolbar-action paste-chords-btn success" id="btnOpenTextImport"
+                title="Importar canción o progresión pegando texto con estructura">📋 Importar</button>
+
             </div>
 
             <!-- Panel de Ajustes y FX (se despliega inmediatamente debajo de .buttons) -->
@@ -2465,44 +2485,12 @@
             </div>
 
             <!-- Editor compacto del acorde seleccionado integrado en el panel superior -->
-            <div class="chord-inspector" id="chordInspector">
-              <div class="chord-inspector-bar">
-                <div class="chord-inspector-head">
-                  <span id="inspectorTitle">Acorde seleccionado: <strong>—</strong></span>
-                </div>
-
-                <div class="inspector-combos inspector-primary-combos">
-                  <div class="inspector-combo-field">
-                    <label class="inspector-label" for="diatonicChordSelect">Diatónicos:</label>
-                    <select id="diatonicChordSelect" class="slash-select" aria-label="Acorde diatónico"></select>
-                  </div>
-
-                  <div class="inspector-combo-field">
-                    <label class="inspector-label" for="chromaticRootSelect">Raíz:</label>
-                    <select id="chromaticRootSelect" class="slash-select" aria-label="Raíz del acorde"></select>
-                  </div>
-
-                  <div class="inspector-combo-field">
-                    <label class="inspector-label" for="chordQualitySelect">Tipo:</label>
-                    <select id="chordQualitySelect" class="slash-select" aria-label="Tipo de acorde"></select>
-                  </div>
-                </div>
-
-                <button type="button" class="chip-btn inspector-adv-toggle" id="btnInspectorAdvanced"
-                  aria-expanded="false" aria-controls="inspectorAdvDrawer"
-                  title="Desplegar Inversión, Bajo (Slash), Sugerencias armónicas y Plantillas rápidas">
-                  <span>Más opciones</span>
-                  <span class="inspector-adv-caret" aria-hidden="true">▾</span>
-                </button>
-              </div>
-
-              <div class="chord-colors-bar" id="chordColorsBar" aria-label="Colores y sustituciones del acorde"></div>
-
+            <div class="chord-inspector" id="chordInspector" hidden>
               <div class="inspector-adv-drawer" id="inspectorAdvDrawer">
-                <div class="inspector-combos inspector-secondary-combos">
+                <div class="inspector-secondary-combos">
                   <div class="inspector-combo-field">
                     <label class="inspector-label" for="inversionSelect">Inversión:</label>
-                    <select id="inversionSelect" class="slash-select" aria-label="Inversión del acorde">
+                    <select id="inversionSelect" class="slash-select">
                       <option value="0">Fundamental</option>
                       <option value="1">1ª Inversión</option>
                       <option value="2">2ª Inversión</option>
@@ -2512,35 +2500,17 @@
 
                   <div class="inspector-combo-field">
                     <label class="inspector-label" for="slashBassSelect">Bajo (Slash):</label>
-                    <select id="slashBassSelect" class="slash-select"
-                      aria-label="Bajo independiente para acorde slash"></select>
+                    <select id="slashBassSelect" class="slash-select"></select>
                   </div>
 
                   <div class="inspector-combo-field">
-                    <label class="inspector-label" for="harmonicSuggestionsSelect">Sugerencias (+):</label>
-                    <select id="harmonicSuggestionsSelect" class="slash-select"
-                      aria-label="Sugerencias armónicas para añadir"></select>
+                    <label class="inspector-label" for="harmonicSuggestionsSelect">Sugerencias</label>
+                    <select id="harmonicSuggestionsSelect" class="slash-select"></select>
                   </div>
-                </div>
 
-                <!-- Plantillas rápidas en la tonalidad actual del Círculo -->
-                <div class="presets inspector-presets-row">
-                  <span class="presets-label">Plantillas rápidas:</span>
-                  <button type="button" data-preset="pop">Pop (I - V - vi - IV)</button>
-                  <button type="button" data-preset="jazz">Jazz (ii - V - I)</button>
-                  <button type="button" data-preset="fifties">Años 50 (I - vi - IV - V)</button>
-                  <button type="button" data-preset="epic">Épica menor (i - VI - III - VII)</button>
-                  <button type="button" data-preset="andalusian">Andaluza (i - VII - VI - V7)</button>
-                </div>
-              </div>
+                  <div class="chord-colors-bar inspector-colors-bar" id="chordColorsBar"
+                    aria-label="Colores y sustituciones del acorde"></div>
 
-              <!-- Nivel Sección: Nota pedal y Modulación de la sección activa -->
-              <div class="inspector-section-row">
-                <div class="chord-inspector-head inspector-section-head">
-                  <span>Sección activa</span>
-                </div>
-
-                <div class="inspector-combos inspector-section-combos">
                   <div class="inspector-combo-field">
                     <label class="inspector-label" for="sectionPedalSelect">Nota pedal:</label>
                     <select id="sectionPedalSelect" class="slash-select"
@@ -2549,7 +2519,7 @@
 
                   <div class="inspector-combo-field">
                     <label class="inspector-label" for="modulateSemiSelect">Modular:</label>
-                    <select id="modulateSemiSelect" class="slash-select" aria-label="Semitonos para modular sección">
+                    <select id="modulateSemiSelect" class="slash-select">
                       <option value="2">+2 semitonos (Estribillo épico)</option>
                       <option value="1">+1 semitono</option>
                       <option value="5">+5 semitonos (Subdominante IV)</option>
@@ -2557,15 +2527,26 @@
                       <option value="-2">-2 semitonos</option>
                       <option value="-1">-1 semitono</option>
                     </select>
+                    <span class="inspector-mod-preview" id="modulateTargetPreview" aria-live="polite"></span>
                   </div>
 
                   <label class="inspector-check-field">
-                    <input type="checkbox" id="chkModulatePivot" checked /> Acorde puente V7
+                    <input type="checkbox" id="chkModulatePivot" checked /> Puente V7
                   </label>
-                </div>
+                  <button type="button" class="chip-btn inspector-section-reset" id="btnResetSectionFx"
+                    title="Quitar nota pedal y restablecer los controles de modulación">Restablecer</button>
+                  <button type="button" class="chip-btn inspector-section-action" id="btnModulateSection">⇄
+                    Modular</button>
 
-                <button type="button" class="chip-btn primary inspector-section-action" id="btnModulateSection">⇄
-                  Modular</button>
+                  <!-- Plantillas rápidas en la tonalidad actual del Círculo -->
+                  <div class="presets inspector-presets">
+                    <span class="presets-label">Plantillas rápidas:</span>
+                    <button type="button" class="chip-btn chip-sm" data-preset="pop">Pop (I - V - vi - IV)</button>
+                    <button type="button" class="chip-btn chip-sm" data-preset="jazz">Jazz (ii - V - I)</button>
+                    <button type="button" class="chip-btn chip-sm" data-preset="fifties">Años 50 (I - vi - IV -
+                      V)</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2588,9 +2569,12 @@
   <!-- STUDIO DOCK 1: Instrumentos, Melodía y Arreglo -->
   <section class="studio-shell" id="studioDock">
     <div class="card">
+      <div class="card-title">
+        <span>Secuenciador</span>
+      </div>
       <div class="studio-tabs" role="tablist">
-        <button type="button" class="studio-tab active" data-tab="paneInstruments" role="tab">🎹 Piano y Guitarra /
-          Ukelele</button>
+        <button type="button" class="studio-tab active" data-tab="paneInstruments" role="tab">🎹 Piano y
+          Guitarra</button>
         <button type="button" class="studio-tab" data-tab="paneMelody" role="tab">🎼 Melodía</button>
         <button type="button" class="studio-tab" data-tab="paneBass" role="tab">🎸 Bajo</button>
         <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🥁 Batería</button>
@@ -3221,6 +3205,8 @@
       <div class="panel-ambient-orb panel-ambient-orb--plum"></div>
     </div>
     <div class="floating-transport-inner">
+      <canvas id="vuMeterCanvas" class="vu-canvas vu-canvas--vertical" width="20" height="44"
+        title="Vúmetro estéreo L/R en tiempo real"></canvas>
       <button type="button" class="play--button" id="btnSeqPlay" aria-label="Reproducir o detener progresión"
         title="Reproducir / Detener (Espacio)">
         <svg id="seqPlayIcon" version="1.1" viewBox="0 0 20 27" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -3499,6 +3485,21 @@
 
     const SECTION_TITLE_PRESETS = ["Intro", "Introducción", "Verso", "Pre-coro", "Pre-estribillo", "Coro", "Estribillo", "Post-coro", "Puente", "Solo", "Interludio", "Instrumental", "Cierre", "Outro"];
 
+    // Formas de acompañamiento de piano por sección (el id numérico se guarda en el proyecto)
+    const SECTION_VARIATIONS = [
+      { id: 1, name: "Bloque", hint: "Acorde en bloque con sustain completo" },
+      { id: 2, name: "Bloque suave", hint: "Solo tiempos fuertes, con más aire" },
+      { id: 3, name: "Bloque amplio", hint: "Acorde en bloque con octava superior" },
+      { id: 4, name: "Arpegio", hint: "Arpegio ascendente en corcheas" },
+      { id: 5, name: "Balada", hint: "Bajo en 1 y acorde en 2 y 4" },
+      { id: 6, name: "Alberti", hint: "Bajo–alto–medio–alto, clásico" },
+      { id: 7, name: "Stride", hint: "Bajo en 1 y 3, acorde en 2 y 4" },
+      { id: 8, name: "Vals", hint: "Bajo en 1 y acordes en 2 y 3" },
+      { id: 9, name: "Rítmico", hint: "Acordes cortos a contratiempo" },
+      { id: 10, name: "Octavas", hint: "Octavas en negras con acorde" }
+    ];
+    const MAX_SECTION_VARIATION = SECTION_VARIATIONS[SECTION_VARIATIONS.length - 1].id;
+
     const NOTES_SHARP_LAT = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
     const NOTES_FLAT_LAT = ["Do", "Re♭", "Re", "Mi♭", "Mi", "Fa", "Sol♭", "Sol", "La♭", "La", "Si♭", "Si"];
     const NOTES_SHARP_ANG = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -3512,6 +3513,7 @@
           title: "",
           repeat: 1,
           variation: 1,
+          modulatePivot: true,
           lyrics: "",
           melody: [],
           chords: [
@@ -3531,7 +3533,7 @@
       mode: "major",
       useLatin: true,
       useFlatTritone: false, // false = Fa# (6#), true = Solb (6b) en índice 6
-      showStaffs: true,
+      showStaffs: false,
       clef: "treble",
       bpm: 100,
       timeSignature: "4/4",
@@ -4830,6 +4832,7 @@
         });
         titleInput.addEventListener("input", (e) => {
           section.title = e.target.value;
+          fitSectionTitleInput(e.target);
           updateInspectorHeaderOnly();
         });
 
@@ -4848,6 +4851,7 @@
             ev.preventDefault();
             section.title = optName;
             titleInput.value = optName;
+            fitSectionTitleInput(titleInput);
             titleWrap.classList.remove("open");
             renderChordInspector();
           });
@@ -4873,14 +4877,16 @@
         });
         controls.appendChild(repeatBtn);
 
-        // Dropdown de Variación 1..4
+        // Dropdown de forma de acompañamiento (piano)
+        const currentVariation = SECTION_VARIATIONS.find(v => v.id === section.variation) || SECTION_VARIATIONS[0];
         const varNav = document.createElement("nav");
         varNav.className = "dropdown section-style--dropdown";
         const varBtn = document.createElement("button");
         varBtn.type = "button";
         varBtn.className = "section-style--button";
-        varBtn.setAttribute("aria-label", `Variación rítmica de sección, actual Variación ${section.variation}`);
-        varBtn.textContent = `Variación ${section.variation}`;
+        varBtn.setAttribute("aria-label", `Forma de tocar el piano: ${currentVariation.name}. ${currentVariation.hint}`);
+        varBtn.title = currentVariation.hint;
+        varBtn.textContent = currentVariation.name;
         varBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
           const willOpen = !varNav.classList.contains("open");
@@ -4890,15 +4896,17 @@
 
         const varMenu = document.createElement("ul");
         varMenu.className = "dropdown-content section-style--menu";
-        [1, 2, 3, 4].forEach(v => {
+        SECTION_VARIATIONS.forEach(v => {
           const li = document.createElement("li");
-          li.textContent = `Variación ${v}`;
-          if (section.variation === v) li.classList.add("active");
+          li.textContent = v.name;
+          li.title = v.hint;
+          if (currentVariation.id === v.id) li.classList.add("active");
           li.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            section.variation = v;
+            section.variation = v.id;
             varNav.classList.remove("open");
             renderSequencer();
+            showToast(`Acompañamiento: ${v.name}`);
           });
           varMenu.appendChild(li);
         });
@@ -4922,15 +4930,15 @@
         });
         controls.appendChild(dynSel);
 
-        // Mutes por instrumento en esta sección (Acordes / Bajo / Batería / Melodía)
+        // Mutes por instrumento en esta sección (Acordes / Melodía / Bajo / Batería)
         if (!section.mute) section.mute = { chords: false, bass: false, drums: false, melody: false };
         const muteGroup = document.createElement("div");
         muteGroup.className = "section-mute-group";
         [
           ["chords", "🎹", "Silenciar/activar Acordes"],
+          ["melody", "🎼", "Silenciar/activar Melodía"],
           ["bass", "🎸", "Silenciar/activar Bajo"],
-          ["drums", "🥁", "Silenciar/activar Batería"],
-          ["melody", "🎼", "Silenciar/activar Melodía"]
+          ["drums", "🥁", "Silenciar/activar Batería"]
         ].forEach(([mKey, icon, tip]) => {
           const mb = document.createElement("button");
           mb.type = "button";
@@ -4944,14 +4952,16 @@
           muteGroup.appendChild(mb);
         });
 
-        // Botón "Arrastra para reordenar · Arrastra el borde derecho para cambiar duración"
-        const infoBtn = document.createElement("button");
-        infoBtn.type = "button";
-        infoBtn.className = "info-icon-btn";
-        infoBtn.title = "Arrastra para reordenar · Arrastra el borde derecho para cambiar duración";
-        infoBtn.setAttribute("aria-label", "Arrastra para reordenar · Arrastra el borde derecho para cambiar duración");
-        infoBtn.innerHTML = '<span class="material-symbols-rounded ms-icon" aria-hidden="true">info</span>';
-        muteGroup.appendChild(infoBtn);
+        // La ayuda para reordenar se muestra únicamente en la primera sección
+        if (secIdx === 0) {
+          const infoBtn = document.createElement("button");
+          infoBtn.type = "button";
+          infoBtn.className = "info-icon-btn";
+          infoBtn.title = "Arrastra para reordenar · Arrastra el borde derecho para cambiar duración";
+          infoBtn.setAttribute("aria-label", "Arrastra para reordenar · Arrastra el borde derecho para cambiar duración");
+          infoBtn.innerHTML = '<span class="material-symbols-rounded ms-icon" aria-hidden="true">info</span>';
+          muteGroup.appendChild(infoBtn);
+        }
 
         controls.appendChild(muteGroup);
 
@@ -4995,6 +5005,7 @@
             dynamics: section.dynamics || "mf",
             mute: section.mute ? { ...section.mute } : { chords: false, bass: false, drums: false, melody: false },
             pedalTone: typeof section.pedalTone === "number" ? section.pedalTone : null,
+            modulatePivot: section.modulatePivot !== false,
             drumFill: section.drumFill !== false,
             bassStyle: section.bassStyle || "style",
             customBass: Array.isArray(section.customBass) ? section.customBass.map(n => ({ ...n })) : null,
@@ -5061,6 +5072,7 @@
 
         controls.appendChild(secActions);
         seqDiv.appendChild(controls);
+        requestAnimationFrame(() => fitSectionTitleInput(titleInput));
 
         // Grilla de acordes
         const gridWrap = document.createElement("div");
@@ -5231,6 +5243,65 @@
       titleEl.innerHTML = `${secLabel} · Acorde ${state.selectedChordIdx + 1}: <strong>${chordName}</strong>`;
     }
 
+    // Ajusta el ancho del combo al texto más largo entre sus opciones
+    function fitSelectToWidestOption(sel) {
+      if (!sel || !sel.options || !sel.options.length) return;
+      const cs = getComputedStyle(sel);
+      const canvas = fitSelectToWidestOption._canvas ||
+        (fitSelectToWidestOption._canvas = document.createElement("canvas"));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      let maxText = 0;
+      for (const opt of sel.options) {
+        const w = ctx.measureText(opt.textContent || "").width;
+        if (w > maxText) maxText = w;
+      }
+      // Con appearance:base-select la flecha es un hijo flex (12px + gap 8px)
+      const pickerAllowance = (window.CSS && CSS.supports && CSS.supports("appearance", "base-select")) ? 20 : 0;
+      const extra = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) +
+        parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + pickerAllowance;
+      sel.style.width = `${Math.ceil(maxText + extra + 4)}px`;
+    }
+
+    // Ajusta el input del título al texto visible (valor o placeholder)
+    function fitSectionTitleInput(input) {
+      if (!input || !input.isConnected) return;
+      const cs = getComputedStyle(input);
+      const canvas = fitSectionTitleInput._canvas ||
+        (fitSectionTitleInput._canvas = document.createElement("canvas"));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const text = input.value || input.placeholder || "";
+      const textW = ctx.measureText(text).width;
+      const extra = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) +
+        parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+      input.style.width = `${Math.min(280, Math.max(104, Math.ceil(textW + extra + 6)))}px`;
+    }
+
+    // Genera la lista de 12 notas de forma unificada (Bajo slash, Nota pedal...)
+    function fillNoteSelect(sel, { offLabel = null, prefix = "", current = null } = {}) {
+      if (!sel) return;
+      const cur = current === null || current === undefined ? "" : String(current);
+      sel.innerHTML = "";
+      if (offLabel !== null) {
+        const off = document.createElement("option");
+        off.value = "";
+        off.textContent = offLabel;
+        off.selected = cur === "";
+        sel.appendChild(off);
+      }
+      for (let r = 0; r < 12; r++) {
+        const opt = document.createElement("option");
+        opt.value = String(r);
+        opt.textContent = `${prefix}${getNoteLabel(r)}`;
+        if (cur === String(r)) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      fitSelectToWidestOption(sel);
+    }
+
     function renderChordInspector() {
       ensureSelectionValid();
       const sec = state.sections[state.selectedSectionIdx];
@@ -5251,51 +5322,31 @@
         advBtn.classList.toggle("has-adv", hasAdv);
       }
 
-      // Combo box: Acordes diatónicos de la tonalidad/modo activo
-      const diaSel = document.getElementById("diatonicChordSelect");
-      if (diaSel) {
+      // Combo box: 7 acordes diatónicos; el valor conserva el grado y su calidad natural
+      const rootSel = document.getElementById("chordRootSelect");
+      if (rootSel) {
         const diaList = window.StudioTheory ? window.StudioTheory.getModeDiatonicChords() : getDiatonicChords();
-        diaSel.innerHTML = "";
-        let matchedIdx = -1;
+        rootSel.innerHTML = "";
+        let matchedIdx = chord ? -1 : 0;
         diaList.forEach((dc, idx) => {
-          if (chord && chord.root === dc.root && chord.quality === dc.quality) matchedIdx = idx;
+          if (chord && mod12(chord.root) === mod12(dc.root)) matchedIdx = idx;
         });
-        if (matchedIdx < 0) {
+        if (chord && matchedIdx < 0) {
           const customOpt = document.createElement("option");
           customOpt.value = "";
           customOpt.textContent = "— Personalizado —";
           customOpt.selected = true;
-          diaSel.appendChild(customOpt);
+          rootSel.appendChild(customOpt);
         }
         diaList.forEach((dc, idx) => {
           const opt = document.createElement("option");
-          opt.value = `${dc.root}|${dc.quality}`;
+          opt.value = `${idx}|${dc.quality}`;
           opt.textContent = `${dc.deg} ${dc.label}`;
           if (idx === matchedIdx) opt.selected = true;
-          diaSel.appendChild(opt);
+          rootSel.appendChild(opt);
         });
-        diaSel.disabled = !sec;
-      }
-
-      // Combo box: 12 raíces cromáticas (actualizar en sitio sin destruir DOM si ya existe)
-      const rootSel = document.getElementById("chromaticRootSelect");
-      if (rootSel) {
-        if (rootSel.options.length !== 12) {
-          rootSel.innerHTML = "";
-          for (let r = 0; r < 12; r++) {
-            const opt = document.createElement("option");
-            opt.value = String(r);
-            opt.textContent = getNoteLabel(r);
-            rootSel.appendChild(opt);
-          }
-        } else {
-          for (let r = 0; r < 12; r++) {
-            const lbl = getNoteLabel(r);
-            if (rootSel.options[r].textContent !== lbl) rootSel.options[r].textContent = lbl;
-          }
-        }
-        if (chord) rootSel.value = String(mod12(chord.root));
         rootSel.disabled = !sec;
+        fitSelectToWidestOption(rootSel);
       }
 
       // Combo box: Tipos de acorde (actualizar en sitio sin destruir DOM si ya existe)
@@ -5312,6 +5363,7 @@
         }
         if (chord) qualSel.value = chord.quality;
         qualSel.disabled = !sec;
+        fitSelectToWidestOption(qualSel);
       }
 
       if (window.StudioUI) window.StudioUI.renderAllStudio();
@@ -5338,7 +5390,6 @@
       const sel = document.createElement("select");
       sel.id = "chordColorsSelect";
       sel.className = "slash-select chord-colors-select";
-      sel.setAttribute("aria-label", "Colores y sustituciones del acorde");
 
       let matchedIdx = -1;
       variants.forEach((v, idx) => {
@@ -5364,7 +5415,9 @@
       variants.forEach((v, idx) => {
         const opt = document.createElement("option");
         opt.value = String(idx);
-        opt.textContent = `${v.label} (${v.tag})`;
+        // Colores: el nombre del acorde ya incluye la calidad; solo las
+        // sustituciones necesitan la etiqueta descriptiva (Relativa, Mediante...)
+        opt.textContent = v.kind === "sub" ? `${v.label} (${v.tag})` : v.label;
         if (idx === matchedIdx) opt.selected = true;
         if (v.kind === "sub") subGroup.appendChild(opt);
         else colorGroup.appendChild(opt);
@@ -5386,6 +5439,7 @@
       });
 
       host.appendChild(sel);
+      fitSelectToWidestOption(sel);
     }
 
     function syncSketchPadUI(sec) {
@@ -5964,6 +6018,7 @@
           tr: typeof sec.tonicRoot === "number" ? sec.tonicRoot : -1,
           r: sec.repeat,
           v: sec.variation,
+          mp: sec.modulatePivot !== false ? 1 : 0,
           dy: sec.dynamics || "mf",
           mt: sec.mute || { chords: false, bass: false, drums: false, melody: false },
           pt: typeof sec.pedalTone === "number" ? sec.pedalTone : -1,
@@ -6015,10 +6070,11 @@
         title: typeof sec.t === "string" ? sec.t.slice(0, 40) : "",
         tonicRoot: (typeof sec.tr === "number" && sec.tr >= 0 && sec.tr < 12) ? sec.tr : null,
         repeat: Math.max(1, Math.min(4, parseInt(sec.r, 10) || 1)),
-        variation: Math.max(1, Math.min(4, parseInt(sec.v, 10) || 1)),
+        variation: Math.max(1, Math.min(MAX_SECTION_VARIATION, parseInt(sec.v, 10) || 1)),
         dynamics: typeof sec.dy === "string" ? sec.dy : "mf",
         mute: (sec.mt && typeof sec.mt === "object") ? { chords: !!sec.mt.chords, bass: !!sec.mt.bass, drums: !!sec.mt.drums, melody: !!sec.mt.melody } : { chords: false, bass: false, drums: false, melody: false },
         pedalTone: (typeof sec.pt === "number" && sec.pt >= 0 && sec.pt < 12) ? sec.pt : null,
+        modulatePivot: sec.mp !== 0,
         bassStyle: typeof sec.bs === "string" ? sec.bs : "style",
         customBass: Array.isArray(sec.cb) ? sec.cb.map(n => ({ step16: n[0] | 0, midi: n[1] | 0, len16: n[2] || 2, vel: n[3] || 0.9 })) : null,
         drumFill: sec.df !== 0,
@@ -6398,6 +6454,7 @@
             title: "",
             repeat: 1,
             variation: 1,
+            modulatePivot: true,
             chords: [0, 4, 5, 3].map(idx => ({ root: diatonic[idx].root, quality: diatonic[idx].quality, duration: 4 }))
           }];
           state.selectedSectionIdx = 0;
@@ -6427,11 +6484,14 @@
       });
     });
 
-    // Combo boxes del inspector: Diatónicos, Raíz y Tipo
-    document.getElementById("diatonicChordSelect").addEventListener("change", (e) => {
+    // Combo boxes del inspector: Acorde diatónico y Tipo
+    document.getElementById("chordRootSelect").addEventListener("change", (e) => {
       if (!e.target.value) return;
-      const [rootStr, quality] = e.target.value.split("|");
-      const root = parseInt(rootStr, 10);
+      const [idxStr, quality] = e.target.value.split("|");
+      const diaList = window.StudioTheory ? window.StudioTheory.getModeDiatonicChords() : getDiatonicChords();
+      const diatonicChord = diaList[parseInt(idxStr, 10)];
+      if (!diatonicChord) return;
+      const root = diatonicChord.root;
       const sec = state.sections[state.selectedSectionIdx];
       const chord = sec && sec.chords[state.selectedChordIdx];
       if (!sec) return;
@@ -6449,23 +6509,6 @@
       }
     });
 
-    document.getElementById("chromaticRootSelect").addEventListener("change", (e) => {
-      const sec = state.sections[state.selectedSectionIdx];
-      const chord = sec && sec.chords[state.selectedChordIdx];
-      if (!sec) return;
-      const nextRoot = parseInt(e.target.value, 10);
-      if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-      if (!chord) {
-        const qual = document.getElementById("chordQualitySelect")?.value || "maj";
-        addChordToActiveSection({ root: nextRoot, quality: qual, duration: 4 });
-        return;
-      }
-      chord.root = nextRoot;
-      playChordSound(chord.root, chord.quality, 0.9, chord.bass, chord.inversion);
-      renderSequencer();
-      syncLivePlaybackPlan();
-    });
-
     document.getElementById("chordQualitySelect").addEventListener("change", (e) => {
       const sec = state.sections[state.selectedSectionIdx];
       const chord = sec && sec.chords[state.selectedChordIdx];
@@ -6473,7 +6516,9 @@
       const nextQual = e.target.value;
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
       if (!chord) {
-        const root = parseInt(document.getElementById("chromaticRootSelect")?.value || "0", 10) || 0;
+        const diaList = window.StudioTheory ? window.StudioTheory.getModeDiatonicChords() : getDiatonicChords();
+        const rootIdx = parseInt(document.getElementById("chordRootSelect")?.value.split("|")[0] || "0", 10);
+        const root = diaList[rootIdx] ? diaList[rootIdx].root : 0;
         addChordToActiveSection({ root, quality: nextQual, duration: 4 });
         return;
       }
@@ -6481,25 +6526,6 @@
       playChordSound(chord.root, chord.quality, 0.9, chord.bass, chord.inversion);
       renderSequencer();
       syncLivePlaybackPlan();
-    });
-
-    // Inspector de acorde seleccionado
-    document.getElementById("btnDurMinus").addEventListener("click", () => {
-      const sec = state.sections[state.selectedSectionIdx];
-      const ch = sec && sec.chords[state.selectedChordIdx];
-      if (!ch || ch.duration <= 1) return;
-      ch.duration--;
-      renderSequencer();
-      if (state.isPlaying) restartPlaybackSmooth();
-    });
-
-    document.getElementById("btnDurPlus").addEventListener("click", () => {
-      const sec = state.sections[state.selectedSectionIdx];
-      const ch = sec && sec.chords[state.selectedChordIdx];
-      if (!ch || ch.duration >= 16) return;
-      ch.duration++;
-      renderSequencer();
-      if (state.isPlaying) restartPlaybackSmooth();
     });
 
     document.getElementById("btnDupChord").addEventListener("click", () => {
@@ -6533,6 +6559,7 @@
         title: "",
         repeat: 1,
         variation: 1,
+        modulatePivot: true,
         lyrics: "",
         melody: [],
         chords: [0, 3, 4, 0].map(idx => {
@@ -6594,11 +6621,14 @@
       // Toggle colapsable de opciones avanzadas del inspector de acorde
       const btnInspAdv = document.getElementById("btnInspectorAdvanced");
       const inspAdvDrawer = document.getElementById("inspectorAdvDrawer");
-      if (btnInspAdv && inspAdvDrawer) {
+      const chordInspector = document.getElementById("chordInspector");
+      if (btnInspAdv && inspAdvDrawer && chordInspector) {
         btnInspAdv.addEventListener("click", () => {
           const isOpen = inspAdvDrawer.classList.toggle("is-open");
           btnInspAdv.setAttribute("aria-expanded", String(isOpen));
           btnInspAdv.classList.toggle("active", isOpen);
+          // Evita que el inspector vacío deje un marco visible al estar cerrado
+          chordInspector.hidden = !isOpen;
         });
       }
 
@@ -6628,19 +6658,19 @@
     });
   </script>
   <script defer src="./studio-theory.js?v=37"></script>
-  <script defer src="./studio-audio.js?v=37"></script>
-  <script defer src="./studio-ui.js?v=41"></script>
-  <script defer src="./studio-compose.js?v=48"></script>
-  <script defer src="./studio-pro.js?v=44"></script>
-  <script defer src="./studio-lab.js?v=54"></script>
+  <script defer src="./studio-audio.js?v=39"></script>
+  <script defer src="./studio-ui.js?v=44"></script>
+  <script defer src="./studio-compose.js?v=52"></script>
+  <script defer src="./studio-pro.js?v=46"></script>
+  <script defer src="./studio-lab.js?v=55"></script>
   <script defer src="./studio-bass.js?v=6"></script>
   <script defer src="./studio-daw-bridge.js?v=32"></script>
   <script defer src="./studio-magenta.js?v=2"></script>
   <script defer src="./studio-lyria.js?v=1"></script>
-  <script defer src="./studio-ai.js?v=39"></script>
+  <script defer src="./studio-ai.js?v=40"></script>
   <script defer src="./studio-poly3d.js?v=45"></script>
   <script defer src="./studio-icons.js?v=37"></script>
-  <script defer src="./studio-i18n.js?v=44"></script>
+  <script defer src="./studio-i18n.js?v=49"></script>
 </body>
 
 </html>

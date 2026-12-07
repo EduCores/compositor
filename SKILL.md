@@ -95,7 +95,7 @@ state = {
   mode: "major",             // uno de los 9 modos de StudioTheory.MODES
   useLatin: true,            // nombres Do/Re/Mi vs C/D/E
   useFlatTritone: false,     // triton: Fa♯ (6♯) vs Sol♭ (6♭)
-  showStaffs: true, clef: "treble",
+  showStaffs: false, clef: "treble",
   bpm: 100, timeSignature: "4/4", style: "Pop 1",
   loop: true, metronome: false, countIn: false,
   voiceLeading: true, openVoicing: false, useRealSamples: true,
