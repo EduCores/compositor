@@ -632,9 +632,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!eucDragging) {
-      const idleSpin = (eucAutoSpin && !reduceMotion) ? (eucPreviewActive ? 0.0032 : 0.0018) : 0;
+      const idleSpin = eucAutoSpin ? (eucPreviewActive ? 0.0032 : 0.0018) : 0;
       eucRotY += eucVelY + idleSpin;
       eucRotX = Math.max(-1.18, Math.min(1.18, eucRotX + eucVelX));
       eucVelX *= 0.91;
@@ -816,7 +815,7 @@
 
     if (eucDragging || eucPreviewActive || Math.abs(eucVelX) > 0.0005 || Math.abs(eucVelY) > 0.0005) {
       eucRafId = requestAnimationFrame(renderEuc3dFrame);
-    } else if (eucAutoSpin && !reduceMotion) {
+    } else if (eucAutoSpin) {
       const now = ts || performance.now();
       if (now - eucLastIdleTs >= 32) eucLastIdleTs = now;
       setTimeout(() => {

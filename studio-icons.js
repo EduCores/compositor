@@ -275,7 +275,7 @@
       { cls: "eq-cascade",   label: "Cascada", playMs: 2550 },
       { cls: "eq-heartbeat", label: "Latido",  playMs: 2350 }
     ];
-    const REST_MS = 3600; // Reposo limpio entre cada animación
+    const REST_MS = 4500; // Reposo prolongado entre cada animación alternada
     let idx = 0;
     let phaseTimer = null;
 

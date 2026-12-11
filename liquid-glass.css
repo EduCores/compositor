@@ -819,7 +819,6 @@ header h1 span.badge {
 
 @media (prefers-reduced-motion: reduce) {
 
-  .app-logo .eq-bar,
   .ambient-base,
   .ambient-orb,
   .panel-ambient-orb {
@@ -3346,6 +3345,35 @@ input[type="range"]::-moz-range-thumb {
 /* ============================================================
    8. TABS (Overview | Activity | Settings)
    ============================================================ */
+.studio-tabs-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.studio-tabs-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.studio-tabs-right .studio-tab-right-btn {
+  margin-left: 0;
+}
+
+#studioDock #btnExportStems {
+  padding: 10px 14px !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
+  border-radius: 5px !important;
+}
+
 .studio-tab,
 #btnOpenTunerModal {
   background: linear-gradient(180deg, rgba(48, 53, 66, 0.72), rgba(28, 31, 40, 0.84)) !important;
@@ -5046,6 +5074,20 @@ summary>.ms-icon {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
+  }
+
+  .studio-tabs-left {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .studio-tabs-right {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
   }
 
   .studio-tab {
