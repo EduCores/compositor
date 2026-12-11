@@ -1042,7 +1042,7 @@
       border-radius: 4px;
       border: 2px dashed var(--border);
       background: rgba(30, 41, 59, 0.55);
-      color: var(--primary);
+      color: #ffffff;
       font-size: 1.35rem;
       font-weight: 700;
       display: flex;
@@ -1052,7 +1052,7 @@
 
     .add-chord:hover {
       border-color: var(--primary);
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(30, 41, 59, 0.55);
     }
 
     /* Editor del acorde seleccionado */
@@ -1961,36 +1961,6 @@
         <div class="panel-ambient-orb panel-ambient-orb--plum"></div>
       </div>
       <div class="ai-public-body" id="aiStudioBody">
-        <div class="struct-tag-bar" aria-label="Prompts rápidos de inspiración">
-          <select id="aiQuickPromptSelect" class="slash-select" aria-label="Prompts rápidos de inspiración">
-            <option value="" selected>✨ Inspiración rápida…</option>
-            <option
-              value="Compón una balada melancólica Neo-Soul en Re menor, 6/8, 76 BPM, con Intro suave sin batería, Verso, Pre-coro, Coro intenso con 2ª voz y Cierre. Incluye melodía cantable y letra en español.">
-              Neo-Soul 6/8</option>
-            <option
-              value="Compón un Rock épico cinematográfico en Mi menor, 4/4, 124 BPM, con Intro atmosférica, Verso, Coro explosivo con intercambio modal (bVI-bVII-i), Puente dramático y Cierre. Incluye melodía principal.">
-              Rock Épico</option>
-            <option
-              value="Compón un tema Jazz moderno en Fa mayor, compás 5/4, 118 BPM, usando Walking Bass cromático, acordes maj9/m9/13, sustituciones tritonales y melodía sincopada con sonido Rhodes.">
-              Jazz 5/4 Walking</option>
-            <option
-              value="Compón un beat Lo-Fi Chill nocturno en Sol mayor con estética Lo-Fi Vinilo, 82 BPM, acordes maj7/m9, melodía relajada de piano eléctrico y estructura Intro, Verso, Coro y Outro.">
-              Lo-Fi Vinilo</option>
-            <option
-              value="Compón un Pop Latino bailable en La menor, 4/4, 108 BPM, con bajo reggae/sincopado, guitarra nylon, melodía pegadiza y letra alegre en español en formato ChordPro.">
-              Pop Latino</option>
-            <option
-              value="Re-armoniza mi progresión actual dándole un color más sofisticado y emotivo con voicings abiertos, acordes de paso y un puente modulante hacia el último coro.">
-              Elevar mi canción</option>
-          </select>
-          <select id="aiActionSelect" class="slash-select" aria-label="Tipo de acción IA">
-            <option value="compose" selected>Canción completa</option>
-            <option value="refine">Re-armonizar canción</option>
-            <option value="melody">Crear melodía</option>
-            <option value="lyrics">Escribir letra</option>
-          </select>
-        </div>
-
         <div class="ai-prompt-row">
           <textarea id="aiPromptTextarea" class="lyrics-textarea ai-prompt-input"
             placeholder="Describe qué quieres componer, ej:&#10;Hazme una canción pop emotiva en Do mayor, 95 BPM, con Intro de piano solo, Verso suave, Pre-coro ascendente, Coro épico con melodía cantable y letra en español..."></textarea>
@@ -2164,8 +2134,6 @@
         </div>
         <div class="drum-3d-sidebar">
           <div class="drum-3d-voice-list euc-controls" id="drum3dVoiceList"></div>
-          <div class="drum-3d-hint">Clic en cada nodo 3D o faders (k / Rotar) para editar golpes · Arrastra el cristal
-            para rotar</div>
         </div>
       </section>
     </div>
@@ -2274,7 +2242,6 @@
             title="Pulsa + Añadir para enviar acordes a la sección activa del generador."
             aria-label="Pulsa + Añadir para enviar acordes a la sección activa del generador."><span
               class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
-          <a href="#generador-acordes">Ir al Generador ↓</a>
         </div>
       </section>
 
@@ -2583,7 +2550,7 @@
         <div class="instruments-grid">
           <div class="inst-box">
             <div class="inst-box-head">
-              <h3>Piano en vivo · <span id="pianoChordLabel" style="color:var(--primary);">Do</span></h3>
+              <h3><span id="pianoChordLabel" style="color:#ffffff;">Do</span></h3>
               <div style="display:inline-flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="chip-btn" id="btnQwertyChordMode"
                   title="Teclas Z–M disparan los 7 acordes de la escala (Shift+tecla añade)">Acordes Z–M: OFF</button>
@@ -2594,15 +2561,11 @@
             <div class="piano-scroll">
               <div class="piano-keys" id="pianoKeys"></div>
             </div>
-            <div class="piano-qwerty-hint">
-              <span>● Violeta: escala activa · Azul: acorde · Ámbar: bajo</span>
-              <span>Teclado PC: Z–M (octava 4) · Q–P (octava 4–5)</span>
-            </div>
           </div>
 
           <div class="inst-box">
             <div class="inst-box-head">
-              <h3>Diagrama · <span id="fretboardChordLabel" style="color:var(--accent);">Do</span></h3>
+              <h3>Diagrama · <span id="fretboardChordLabel" style="color:#7563ae;">Do</span></h3>
               <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
                 <button type="button" class="chip-btn active" id="btnInstGuitar">Guitarra</button>
                 <button type="button" class="chip-btn" id="btnInstUkulele">Ukelele</button>
@@ -2679,7 +2642,6 @@
       <!-- TAB 2A: Editor Pro de Bajo + Mástil 3D + Timbres HD / Contrabajo -->
       <div class="studio-pane" id="paneBass">
         <div class="roll-toolbar">
-          <strong id="bassSectionInfo" style="font-size:0.86rem; color:var(--primary);">Sección 1</strong>
           <select id="bassTimbreSelect" class="slash-select" title="Instrumento / Timbre de bajo o contrabajo">
             <option value="bass" selected>Bajo: Eléctrico Finger (HD)</option>
             <option value="bass_pick">Bajo: Eléctrico Púa / Pick (HD)</option>
@@ -2719,7 +2681,6 @@
             <div class="roll-scroll bass-roll-scroll">
               <div class="roll-grid" id="bassRollGrid"></div>
             </div>
-            <div class="lab-bass-preview" id="bassLinePreviewText"></div>
           </div>
 
           <div class="inst-box bass-neck-box">

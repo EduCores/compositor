@@ -1697,7 +1697,7 @@ body.theme-light .fretboard-meta {
   padding: 1px 5px;
   border-radius: 3px;
   background: rgba(15, 22, 36, 0.92);
-  color: #38e8ff;
+  color: #ffffff;
   font-weight: 800;
   white-space: nowrap;
   pointer-events: none;
@@ -3435,23 +3435,19 @@ button.add-chord {
   background: rgba(22, 25, 33, 0.45) !important;
   border: 1px dashed rgba(148, 163, 184, 0.28) !important;
   border-radius: 4px !important;
-  color: var(--primary) !important;
+  color: #ffffff !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.22);
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.16s ease;
 }
 
 button.add-chord:hover:not(:disabled) {
-  border: 1px solid transparent !important;
+  border: 1px dashed rgb(34 113 157 / 60%) !important;
   border-radius: 4px !important;
-  background:
-    linear-gradient(135deg, rgba(56, 232, 255, 0.14), rgba(168, 85, 247, 0.14)) padding-box,
-    var(--lg-irid) border-box !important;
+  background: rgba(22, 25, 33, 0.45) !important;
   color: #ffffff !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    -4px 0 14px rgba(56, 232, 255, 0.16),
-    4px 0 14px rgba(168, 85, 247, 0.16) !important;
-  transform: translateY(-1px);
+    0 0 6px rgba(56, 232, 255, 0.16),
+    0 4px 12px rgba(0, 0, 0, 0.22) !important;
 }
 
 button.add-chord:active:not(:disabled) {
@@ -4305,6 +4301,11 @@ h3>.ms-icon,
   color: var(--primary);
   font-size: 1.18em;
   margin-right: 6px;
+}
+
+h3>.ms-icon,
+.card-title>span>.ms-icon {
+  color: #7563ae;
 }
 
 button>.ms-icon,
@@ -5231,7 +5232,7 @@ body.theme-light #studioDock *::-webkit-scrollbar-thumb:hover {
 .rhythm-apply-select {
   min-width: 158px;
   max-width: 210px;
-  height: 32px !important;
+  height: 37px !important;
   padding: 0 26px 0 10px !important;
   font-size: 0.78rem !important;
   font-weight: 600 !important;
