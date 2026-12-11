@@ -269,11 +269,11 @@
     svg.dataset.eqBound = "1";
 
     const MODES = [
-      { cls: "eq-groove",    label: "Groove",  playMs: 2450 },
-      { cls: "eq-wave",      label: "Onda",    playMs: 2500 },
-      { cls: "eq-pulse",     label: "Drop",    playMs: 2400 },
-      { cls: "eq-cascade",   label: "Cascada", playMs: 2550 },
-      { cls: "eq-heartbeat", label: "Latido",  playMs: 2350 }
+      { cls: "eq-groove",    label: "Groove",  playMs: 2950 },
+      { cls: "eq-wave",      label: "Onda",    playMs: 3050 },
+      { cls: "eq-pulse",     label: "Drop",    playMs: 2900 },
+      { cls: "eq-cascade",   label: "Cascada", playMs: 3200 },
+      { cls: "eq-heartbeat", label: "Latido",  playMs: 2900 }
     ];
     const REST_MS = 4500; // Reposo prolongado entre cada animación alternada
     let idx = 0;

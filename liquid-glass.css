@@ -374,447 +374,265 @@ header h1 span.badge {
   transform-box: fill-box;
   transform-origin: center;
   transform: scaleY(1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-/* --- Animación 1: Groove / Beat EQ (frase rítmica polifónica con cierre en reposo) --- */
+/* --- Animación 1: Groove / Beat EQ (frase rítmica polifónica con cierre suave en reposo) --- */
 .app-logo.eq-groove .eq-b1 {
-  animation: eqGrooveOuterA 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.00s both;
+  animation: eqGrooveOuterA 2.65s cubic-bezier(0.37, 0, 0.63, 1) 0.00s both;
 }
 
 .app-logo.eq-groove .eq-b2 {
-  animation: eqGrooveMidA 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.06s both;
+  animation: eqGrooveMidA 2.65s cubic-bezier(0.37, 0, 0.63, 1) 0.06s both;
 }
 
 .app-logo.eq-groove .eq-b3 {
-  animation: eqGrooveCore 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.03s both;
+  animation: eqGrooveCore 2.65s cubic-bezier(0.37, 0, 0.63, 1) 0.03s both;
 }
 
 .app-logo.eq-groove .eq-b4 {
-  animation: eqGrooveMidB 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.09s both;
+  animation: eqGrooveMidB 2.65s cubic-bezier(0.37, 0, 0.63, 1) 0.09s both;
 }
 
 .app-logo.eq-groove .eq-b5 {
-  animation: eqGrooveOuterB 2.20s cubic-bezier(0.4, 0, 0.2, 1) 0.05s both;
+  animation: eqGrooveOuterB 2.65s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
 }
 
 @keyframes eqGrooveOuterA {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  14% {
-    transform: scaleY(2.25);
-  }
-
-  30% {
-    transform: scaleY(0.70);
-  }
-
-  48% {
-    transform: scaleY(1.90);
-  }
-
-  66% {
-    transform: scaleY(0.85);
-  }
-
-  82% {
-    transform: scaleY(1.55);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  14% { transform: scaleY(2.25); }
+  28% { transform: scaleY(0.72); }
+  44% { transform: scaleY(1.85); }
+  60% { transform: scaleY(0.88); }
+  74% { transform: scaleY(1.28); }
+  88% { transform: scaleY(1.05); }
 }
 
 @keyframes eqGrooveMidA {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  18% {
-    transform: scaleY(0.48);
-  }
-
-  36% {
-    transform: scaleY(1.36);
-  }
-
-  54% {
-    transform: scaleY(0.60);
-  }
-
-  72% {
-    transform: scaleY(1.24);
-  }
-
-  88% {
-    transform: scaleY(0.88);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  16% { transform: scaleY(0.50); }
+  32% { transform: scaleY(1.34); }
+  48% { transform: scaleY(0.64); }
+  64% { transform: scaleY(1.18); }
+  78% { transform: scaleY(0.92); }
+  90% { transform: scaleY(1.02); }
 }
 
 @keyframes eqGrooveCore {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  12% {
-    transform: scaleY(0.42);
-  }
-
-  28% {
-    transform: scaleY(1.07);
-  }
-
-  46% {
-    transform: scaleY(0.54);
-  }
-
-  64% {
-    transform: scaleY(1.05);
-  }
-
-  82% {
-    transform: scaleY(0.76);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  12% { transform: scaleY(0.44); }
+  26% { transform: scaleY(1.07); }
+  42% { transform: scaleY(0.58); }
+  58% { transform: scaleY(1.04); }
+  74% { transform: scaleY(0.86); }
+  88% { transform: scaleY(0.98); }
 }
 
 @keyframes eqGrooveMidB {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  16% {
-    transform: scaleY(1.34);
-  }
-
-  34% {
-    transform: scaleY(0.50);
-  }
-
-  52% {
-    transform: scaleY(1.26);
-  }
-
-  70% {
-    transform: scaleY(0.64);
-  }
-
-  86% {
-    transform: scaleY(1.12);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  14% { transform: scaleY(1.32); }
+  30% { transform: scaleY(0.54); }
+  46% { transform: scaleY(1.22); }
+  62% { transform: scaleY(0.72); }
+  78% { transform: scaleY(1.08); }
+  90% { transform: scaleY(1.01); }
 }
 
 @keyframes eqGrooveOuterB {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  18% {
-    transform: scaleY(2.45);
-  }
-
-  36% {
-    transform: scaleY(0.65);
-  }
-
-  56% {
-    transform: scaleY(2.05);
-  }
-
-  74% {
-    transform: scaleY(0.78);
-  }
-
-  88% {
-    transform: scaleY(1.42);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  16% { transform: scaleY(2.35); }
+  32% { transform: scaleY(0.68); }
+  50% { transform: scaleY(1.92); }
+  66% { transform: scaleY(0.84); }
+  78% { transform: scaleY(1.22); }
+  90% { transform: scaleY(1.04); }
 }
 
-/* --- Animación 2: Onda / Arpegio (ola armónica viajera izquierda → derecha + eco) --- */
+/* --- Animación 2: Onda / Arpegio (ola armónica viajera izquierda → derecha + cierre suave) --- */
 .app-logo.eq-wave .eq-b1 {
-  animation: eqWaveOuter 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.00s both;
+  animation: eqWaveOuter 2.30s cubic-bezier(0.37, 0, 0.63, 1) 0.00s both;
 }
 
 .app-logo.eq-wave .eq-b2 {
-  animation: eqWaveMid 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.13s both;
+  animation: eqWaveMid 2.30s cubic-bezier(0.37, 0, 0.63, 1) 0.13s both;
 }
 
 .app-logo.eq-wave .eq-b3 {
-  animation: eqWaveCore 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.26s both;
+  animation: eqWaveCore 2.30s cubic-bezier(0.37, 0, 0.63, 1) 0.26s both;
 }
 
 .app-logo.eq-wave .eq-b4 {
-  animation: eqWaveMid 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.39s both;
+  animation: eqWaveMid 2.30s cubic-bezier(0.37, 0, 0.63, 1) 0.39s both;
 }
 
 .app-logo.eq-wave .eq-b5 {
-  animation: eqWaveOuter 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.52s both;
+  animation: eqWaveOuter 2.30s cubic-bezier(0.37, 0, 0.63, 1) 0.52s both;
 }
 
 @keyframes eqWaveOuter {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  16% {
-    transform: scaleY(0.58);
-  }
-
-  40% {
-    transform: scaleY(2.60);
-  }
-
-  66% {
-    transform: scaleY(0.74);
-  }
-
-  84% {
-    transform: scaleY(1.50);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  15% { transform: scaleY(0.60); }
+  36% { transform: scaleY(2.50); }
+  58% { transform: scaleY(0.78); }
+  76% { transform: scaleY(1.24); }
+  89% { transform: scaleY(1.04); }
 }
 
 @keyframes eqWaveMid {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  16% {
-    transform: scaleY(0.46);
-  }
-
-  40% {
-    transform: scaleY(1.36);
-  }
-
-  66% {
-    transform: scaleY(0.62);
-  }
-
-  84% {
-    transform: scaleY(1.16);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  15% { transform: scaleY(0.48); }
+  36% { transform: scaleY(1.34); }
+  58% { transform: scaleY(0.68); }
+  76% { transform: scaleY(1.10); }
+  89% { transform: scaleY(1.02); }
 }
 
 @keyframes eqWaveCore {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  16% {
-    transform: scaleY(0.38);
-  }
-
-  40% {
-    transform: scaleY(1.07);
-  }
-
-  66% {
-    transform: scaleY(0.58);
-  }
-
-  84% {
-    transform: scaleY(1.03);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  15% { transform: scaleY(0.40); }
+  36% { transform: scaleY(1.06); }
+  58% { transform: scaleY(0.66); }
+  76% { transform: scaleY(1.02); }
+  89% { transform: scaleY(0.99); }
 }
 
-/* --- Animación 3: Drop / Latido (expansión simétrica desde el centro hacia afuera) --- */
+/* --- Animación 3: Drop / Pulso (expansión simétrica desde el centro + cierre suave) --- */
 .app-logo.eq-pulse .eq-b3 {
-  animation: eqPulseCore 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.00s both;
+  animation: eqPulseCore 2.40s cubic-bezier(0.22, 1, 0.36, 1) 0.00s both;
 }
 
 .app-logo.eq-pulse .eq-b2,
 .app-logo.eq-pulse .eq-b4 {
-  animation: eqPulseMid 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  animation: eqPulseMid 2.40s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 .app-logo.eq-pulse .eq-b1,
 .app-logo.eq-pulse .eq-b5 {
-  animation: eqPulseOuter 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+  animation: eqPulseOuter 2.40s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
 }
 
 @keyframes eqPulseCore {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  12% {
-    transform: scaleY(0.36);
-  }
-
-  30% {
-    transform: scaleY(1.08);
-  }
-
-  48% {
-    transform: scaleY(0.58);
-  }
-
-  66% {
-    transform: scaleY(1.04);
-  }
-
-  84% {
-    transform: scaleY(0.86);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  12% { transform: scaleY(0.38); }
+  28% { transform: scaleY(1.08); }
+  46% { transform: scaleY(0.62); }
+  64% { transform: scaleY(1.03); }
+  78% { transform: scaleY(0.92); }
+  90% { transform: scaleY(0.99); }
 }
 
 @keyframes eqPulseMid {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  12% {
-    transform: scaleY(0.44);
-  }
-
-  30% {
-    transform: scaleY(1.36);
-  }
-
-  48% {
-    transform: scaleY(0.66);
-  }
-
-  66% {
-    transform: scaleY(1.18);
-  }
-
-  84% {
-    transform: scaleY(0.90);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  12% { transform: scaleY(0.46); }
+  28% { transform: scaleY(1.34); }
+  46% { transform: scaleY(0.70); }
+  64% { transform: scaleY(1.14); }
+  78% { transform: scaleY(0.95); }
+  90% { transform: scaleY(1.01); }
 }
 
 @keyframes eqPulseOuter {
-
-  0%,
-  100% {
-    transform: scaleY(1.00);
-  }
-
-  12% {
-    transform: scaleY(0.55);
-  }
-
-  30% {
-    transform: scaleY(2.55);
-  }
-
-  48% {
-    transform: scaleY(0.78);
-  }
-
-  66% {
-    transform: scaleY(1.75);
-  }
-
-  84% {
-    transform: scaleY(0.92);
-  }
+  0%, 100% { transform: scaleY(1.00); }
+  12% { transform: scaleY(0.56); }
+  28% { transform: scaleY(2.45); }
+  46% { transform: scaleY(0.80); }
+  64% { transform: scaleY(1.48); }
+  78% { transform: scaleY(1.12); }
+  90% { transform: scaleY(1.02); }
 }
 
-/* --- Animación 4: Cascada / Barrido estéreo izquierda→derecha y regreso --- */
+/* --- Animación 4: Cascada / Barrido estéreo izquierda→derecha y regreso suave --- */
 .app-logo.eq-cascade .eq-b1 {
-  animation: eqCascadeOuter 2.35s cubic-bezier(0.37, 0, 0.63, 1) 0.00s both;
+  animation: eqCascadeOuter 2.60s cubic-bezier(0.37, 0, 0.63, 1) 0.00s both;
 }
 
 .app-logo.eq-cascade .eq-b2 {
-  animation: eqCascadeMid 2.35s cubic-bezier(0.37, 0, 0.63, 1) 0.09s both;
+  animation: eqCascadeMid 2.60s cubic-bezier(0.37, 0, 0.63, 1) 0.09s both;
 }
 
 .app-logo.eq-cascade .eq-b3 {
-  animation: eqCascadeCore 2.35s cubic-bezier(0.37, 0, 0.63, 1) 0.18s both;
+  animation: eqCascadeCore 2.60s cubic-bezier(0.37, 0, 0.63, 1) 0.18s both;
 }
 
 .app-logo.eq-cascade .eq-b4 {
-  animation: eqCascadeMid 2.35s cubic-bezier(0.37, 0, 0.63, 1) 0.27s both;
+  animation: eqCascadeMid 2.60s cubic-bezier(0.37, 0, 0.63, 1) 0.27s both;
 }
 
 .app-logo.eq-cascade .eq-b5 {
-  animation: eqCascadeOuter 2.35s cubic-bezier(0.37, 0, 0.63, 1) 0.36s both;
+  animation: eqCascadeOuter 2.60s cubic-bezier(0.37, 0, 0.63, 1) 0.36s both;
 }
 
 @keyframes eqCascadeOuter {
   0%, 100% { transform: scaleY(1.00); }
-  18% { transform: scaleY(2.45); }
-  38% { transform: scaleY(0.62); }
-  64% { transform: scaleY(2.05); }
-  84% { transform: scaleY(0.88); }
+  16% { transform: scaleY(2.35); }
+  34% { transform: scaleY(0.64); }
+  56% { transform: scaleY(1.80); }
+  74% { transform: scaleY(1.16); }
+  88% { transform: scaleY(1.03); }
 }
 
 @keyframes eqCascadeMid {
   0%, 100% { transform: scaleY(1.00); }
-  18% { transform: scaleY(1.38); }
-  38% { transform: scaleY(0.45); }
-  64% { transform: scaleY(1.26); }
-  84% { transform: scaleY(0.86); }
+  16% { transform: scaleY(1.36); }
+  34% { transform: scaleY(0.48); }
+  56% { transform: scaleY(1.20); }
+  74% { transform: scaleY(0.92); }
+  88% { transform: scaleY(1.01); }
 }
 
 @keyframes eqCascadeCore {
   0%, 100% { transform: scaleY(1.00); }
-  18% { transform: scaleY(0.42); }
-  40% { transform: scaleY(1.08); }
-  64% { transform: scaleY(0.56); }
-  84% { transform: scaleY(0.94); }
+  16% { transform: scaleY(0.44); }
+  36% { transform: scaleY(1.07); }
+  56% { transform: scaleY(0.64); }
+  74% { transform: scaleY(0.92); }
+  88% { transform: scaleY(0.99); }
 }
 
-/* --- Animación 5: Latido / Doble pulso grave (lub-dub) --- */
+/* --- Animación 5: Latido / Doble pulso grave (lub-dub) con cierre suave --- */
 .app-logo.eq-heartbeat .eq-b3 {
-  animation: eqHeartCore 2.15s cubic-bezier(0.22, 1, 0.36, 1) 0.00s both;
+  animation: eqHeartCore 2.55s cubic-bezier(0.22, 1, 0.36, 1) 0.00s both;
 }
 
 .app-logo.eq-heartbeat .eq-b2,
 .app-logo.eq-heartbeat .eq-b4 {
-  animation: eqHeartMid 2.15s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  animation: eqHeartMid 2.55s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 
 .app-logo.eq-heartbeat .eq-b1,
 .app-logo.eq-heartbeat .eq-b5 {
-  animation: eqHeartOuter 2.15s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: eqHeartOuter 2.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
 
 @keyframes eqHeartCore {
   0%, 100% { transform: scaleY(1.00); }
-  10% { transform: scaleY(0.38); }
-  20% { transform: scaleY(1.08); }
-  32% { transform: scaleY(0.52); }
-  46% { transform: scaleY(1.04); }
-  68% { transform: scaleY(0.78); }
+  10% { transform: scaleY(0.40); }
+  20% { transform: scaleY(1.07); }
+  32% { transform: scaleY(0.56); }
+  46% { transform: scaleY(1.03); }
+  66% { transform: scaleY(0.88); }
+  84% { transform: scaleY(0.98); }
 }
 
 @keyframes eqHeartMid {
   0%, 100% { transform: scaleY(1.00); }
-  12% { transform: scaleY(1.42); }
-  24% { transform: scaleY(0.62); }
-  36% { transform: scaleY(1.32); }
-  52% { transform: scaleY(0.74); }
-  74% { transform: scaleY(1.08); }
+  12% { transform: scaleY(1.40); }
+  24% { transform: scaleY(0.64); }
+  36% { transform: scaleY(1.28); }
+  52% { transform: scaleY(0.78); }
+  70% { transform: scaleY(1.06); }
+  86% { transform: scaleY(1.01); }
 }
 
 @keyframes eqHeartOuter {
   0%, 100% { transform: scaleY(1.00); }
-  14% { transform: scaleY(2.60); }
-  28% { transform: scaleY(0.70); }
-  40% { transform: scaleY(2.20); }
-  58% { transform: scaleY(0.84); }
-  78% { transform: scaleY(1.35); }
+  14% { transform: scaleY(2.50); }
+  28% { transform: scaleY(0.72); }
+  40% { transform: scaleY(2.05); }
+  58% { transform: scaleY(0.88); }
+  74% { transform: scaleY(1.16); }
+  88% { transform: scaleY(1.03); }
 }
 
 @media (prefers-reduced-motion: reduce) {
