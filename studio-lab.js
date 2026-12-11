@@ -507,17 +507,47 @@
     return steps;
   }
 
-  const eucConfig = { kickK: 5, kickR: 0, snareK: 2, snareR: 4, hatK: 7, hatR: 0 };
+  const EUC_VOICES = [
+    { key: "crash",   label: "Crash",    hex: "#f472b6", rgb: [244, 114, 182], r: 0.98, y:  0.58, apexY:  0.40, vel: 0.72 },
+    { key: "ride",    label: "Ride",     hex: "#34d399", rgb: [52, 211, 153],  r: 0.90, y:  0.43, apexY:  0.26, vel: 0.58 },
+    { key: "openHat", label: "Open Hat", hex: "#2dd4bf", rgb: [45, 212, 191],  r: 0.83, y:  0.29, apexY:  0.12, vel: 0.62 },
+    { key: "hat",     label: "Hi-Hat",   hex: "#a78bfa", rgb: [167, 139, 250], r: 0.76, y:  0.14, apexY: -0.02, vel: 0.56 },
+    { key: "clap",    label: "Clap",     hex: "#fb7185", rgb: [251, 113, 133], r: 0.69, y:  0.00, apexY: -0.15, vel: 0.76 },
+    { key: "rim",     label: "Rimshot",  hex: "#fb923c", rgb: [251, 146, 60],  r: 0.62, y: -0.14, apexY: -0.29, vel: 0.74 },
+    { key: "tom",     label: "Tom",      hex: "#60a5fa", rgb: [96, 165, 250],  r: 0.55, y: -0.29, apexY: -0.44, vel: 0.78 },
+    { key: "snare",   label: "Caja",     hex: "#fbbf24", rgb: [251, 191, 36],  r: 0.48, y: -0.44, apexY: -0.58, vel: 0.84 },
+    { key: "kick",    label: "Bombo",    hex: "#38e8ff", rgb: [56, 232, 255],  r: 0.40, y: -0.59, apexY: -0.75, vel: 0.92 }
+  ];
+
+  const eucConfig = {
+    crash:   { k: 0, r: 0 },
+    ride:    { k: 0, r: 0 },
+    openHat: { k: 0, r: 0 },
+    hat:     { k: 7, r: 0 },
+    clap:    { k: 0, r: 0 },
+    rim:     { k: 0, r: 0 },
+    tom:     { k: 0, r: 0 },
+    snare:   { k: 2, r: 4 },
+    kick:    { k: 5, r: 0 }
+  };
 
   function getEuclideanPatterns() {
     const n = window.StudioAudio ? StudioAudio.getBarSteps(state.timeSignature || "4/4") : 16;
-    return {
-      n,
-      kick: euclideanRhythm(eucConfig.kickK, n, eucConfig.kickR),
-      snare: euclideanRhythm(eucConfig.snareK, n, eucConfig.snareR),
-      hat: euclideanRhythm(eucConfig.hatK, n, eucConfig.hatR),
-      openHat: []
-    };
+    const pat = { n };
+    EUC_VOICES.forEach(v => {
+      const cfg = eucConfig[v.key] || { k: 0, r: 0 };
+      pat[v.key] = euclideanRhythm(cfg.k, n, cfg.r);
+    });
+    return pat;
+  }
+
+  function syncEucRangeFaderPct(el) {
+    if (!el) return;
+    const min = parseFloat(el.min || "0");
+    const max = parseFloat(el.max || "16");
+    const val = parseFloat(el.value || "0");
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    el.style.setProperty("--fader-pct", `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
   }
 
   let eucPreviewTimer = null;
@@ -530,8 +560,9 @@
   let eucCtx = null;
   let eucRafId = null;
   let eucInViewport = true;
+  let eucLastIdleTs = 0;
   let eucRotX = 0.56;
-  let eucRotY = -0.45;
+  let eucRotY = -0.34;
   let eucVelX = 0;
   let eucVelY = 0;
   let eucDragging = false;
@@ -539,11 +570,11 @@
   let eucLastY = 0;
   let eucAutoSpin = true;
 
-  const EUC_RINGS_STYLE = [
-    { key: "hat",   r: 0.90, y:  0.28, apexY:  0.04, rgb: [109, 40, 217], stroke: "#c4b5fd", glow: "rgba(167, 139, 250, 0.70)", hex: "#a78bfa" },
-    { key: "snare", r: 0.68, y:  0.00, apexY: -0.22, rgb: [180, 83, 9],   stroke: "#fbbf24", glow: "rgba(251, 191, 36, 0.68)",  hex: "#f59e0b" },
-    { key: "kick",  r: 0.46, y: -0.28, apexY: -0.58, rgb: [2, 132, 199],  stroke: "#38e8ff", glow: "rgba(56, 232, 255, 0.72)",  hex: "#38bdf8" }
-  ];
+  const EUC_RINGS_STYLE = EUC_VOICES.map(v => ({
+    ...v,
+    stroke: v.hex,
+    glow: `rgba(${v.rgb[0]}, ${v.rgb[1]}, ${v.rgb[2]}, 0.72)`
+  }));
 
   function isEuc3dVisible() {
     if (eucMode !== "3d" || !eucCanvas || !eucInViewport || document.hidden) return false;
@@ -582,15 +613,15 @@
     };
   }
 
-  function renderEuc3dFrame() {
+  function renderEuc3dFrame(ts) {
     eucRafId = null;
     if (!isEuc3dVisible()) return;
     const pat = eucPatCache || getEuclideanPatterns();
     const n = Math.max(1, pat.n);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = Math.max(260, eucCanvas.clientWidth || 390);
-    const cssH = Math.max(260, eucCanvas.clientHeight || 390);
+    const cssW = Math.max(280, eucCanvas.clientWidth || 450);
+    const cssH = Math.max(280, eucCanvas.clientHeight || 450);
     const targetW = Math.round(cssW * dpr);
     const targetH = Math.round(cssH * dpr);
     if (eucCanvas.width !== targetW || eucCanvas.height !== targetH) {
@@ -603,20 +634,21 @@
 
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!eucDragging) {
-      const idleSpin = (eucAutoSpin && !reduceMotion) ? 0.0028 : 0;
+      const idleSpin = (eucAutoSpin && !reduceMotion) ? (eucPreviewActive ? 0.0032 : 0.0018) : 0;
       eucRotY += eucVelY + idleSpin;
-      eucRotX = Math.max(-1.25, Math.min(1.25, eucRotX + eucVelX));
-      eucVelX *= 0.92;
-      eucVelY *= 0.92;
+      eucRotX = Math.max(-1.18, Math.min(1.18, eucRotX + eucVelX));
+      eucVelX *= 0.91;
+      eucVelY *= 0.91;
     }
 
     const cx = cssW * 0.5;
-    const cy = cssH * 0.53;
-    const scale = Math.min(cssW, cssH) * 0.40;
+    const cy = cssH * 0.51;
+    const scale = Math.min(cssW, cssH) * 0.48;
     const lx = -0.35, ly = -0.65, lz = 0.67;
 
-    // 1) Anillos orbitales base (guías sutiles)
+    // 1) Anillos orbitales base (guías sutiles de las 9 piezas)
     EUC_RINGS_STYLE.forEach(ring => {
+      const hasHits = (pat[ring.key] || []).length > 0;
       ctx.save();
       ctx.beginPath();
       const segs = Math.max(24, n * 2);
@@ -626,29 +658,33 @@
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = hasHits ? `rgba(${ring.rgb[0]}, ${ring.rgb[1]}, ${ring.rgb[2]}, 0.34)` : "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = hasHits ? 1.05 : 0.75;
       ctx.stroke();
       ctx.restore();
     });
 
-    // 2) Rayo de cursor vivo en 3D
+    // 2) Rayo de cursor vivo en 3D pegado a la superficie cónica de los 9 anillos
     if (eucActiveStep >= 0) {
       const pAng = ((eucActiveStep % n) / n) * Math.PI * 2 - Math.PI / 2;
-      const topP = projectEucPt([0, -0.58, 0], eucRotX, eucRotY, cx, cy, scale);
-      const outP = projectEucPt([0.96 * Math.cos(pAng), 0.28, 0.96 * Math.sin(pAng)], eucRotX, eucRotY, cx, cy, scale);
-      const inP = projectEucPt([0.46 * Math.cos(pAng), -0.28, 0.46 * Math.sin(pAng)], eucRotX, eucRotY, cx, cy, scale);
+      const cosA = Math.cos(pAng);
+      const sinA = Math.sin(pAng);
+      const apexPt = projectEucPt([0, -0.75, 0], eucRotX, eucRotY, cx, cy, scale);
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(topP.x, topP.y);
-      ctx.lineTo(inP.x, inP.y);
-      ctx.lineTo(outP.x, outP.y);
-      ctx.strokeStyle = "rgba(56, 232, 255, 0.62)";
-      ctx.lineWidth = 2.4;
+      ctx.moveTo(apexPt.x, apexPt.y);
+      for (let vi = EUC_RINGS_STYLE.length - 1; vi >= 0; vi--) {
+        const rv = EUC_RINGS_STYLE[vi];
+        const pt = projectEucPt([rv.r * cosA, rv.y, rv.r * sinA], eucRotX, eucRotY, cx, cy, scale);
+        ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = "rgba(56, 232, 255, 0.65)";
+      ctx.lineWidth = 2.6;
       ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       ctx.stroke();
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.05;
       ctx.stroke();
       ctx.restore();
     }
@@ -778,54 +814,41 @@
       ctx.restore();
     }
 
-    const keepSpin = (eucAutoSpin && !reduceMotion) || eucDragging || eucPreviewActive || Math.abs(eucVelX) > 0.0005 || Math.abs(eucVelY) > 0.0005;
-    if (keepSpin) {
+    if (eucDragging || eucPreviewActive || Math.abs(eucVelX) > 0.0005 || Math.abs(eucVelY) > 0.0005) {
       eucRafId = requestAnimationFrame(renderEuc3dFrame);
-    } else {
-      eucRafId = null;
+    } else if (eucAutoSpin && !reduceMotion) {
+      const now = ts || performance.now();
+      if (now - eucLastIdleTs >= 32) eucLastIdleTs = now;
+      setTimeout(() => {
+        if (isEuc3dVisible() && !eucRafId) eucRafId = requestAnimationFrame(renderEuc3dFrame);
+      }, 33);
     }
   }
 
   function renderEuclideanWheel2D(host, pat, activeStep) {
     const n = pat.n;
-    const cx = 102, cy = 102;
-    const rings = [
-      { key: "hat",   r: 82, color: "#c4b5fd", glow: "rgba(167, 139, 250, 0.62)", grad: "eucGlassHat",   hits: pat.hat },
-      { key: "snare", r: 60, color: "#fbbf24", glow: "rgba(251, 191, 36, 0.62)",  grad: "eucGlassSnare", hits: pat.snare },
-      { key: "kick",  r: 38, color: "#38e8ff", glow: "rgba(56, 232, 255, 0.68)",  grad: "eucGlassKick",  hits: pat.kick }
-    ];
+    const cx = 180, cy = 180;
+    const rings = EUC_VOICES.map((v, idx) => ({
+      ...v,
+      r: 38 + (EUC_VOICES.length - 1 - idx) * 15,
+      glow: `rgba(${v.rgb[0]}, ${v.rgb[1]}, ${v.rgb[2]}, 0.62)`,
+      hits: pat[v.key] || []
+    }));
 
-    let svg = `<svg viewBox="0 0 204 204" xmlns="http://www.w3.org/2000/svg">`;
-    svg += `<defs>
-      <linearGradient id="eucGlassHub" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#1b2336" stop-opacity="0.62"/>
-        <stop offset="100%" stop-color="#0b0f1a" stop-opacity="0.74"/>
-      </linearGradient>
-      <linearGradient id="eucGlassHat" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.34"/>
-        <stop offset="100%" stop-color="#6d28d9" stop-opacity="0.22"/>
-      </linearGradient>
-      <linearGradient id="eucGlassSnare" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32"/>
-        <stop offset="100%" stop-color="#b45309" stop-opacity="0.20"/>
-      </linearGradient>
-      <linearGradient id="eucGlassKick" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.36"/>
-        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.24"/>
-      </linearGradient>
-    </defs>`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="94" fill="url(#eucGlassHub)" stroke="rgba(255,255,255,0.12)" stroke-width="1.1"/>`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="89" fill="none" stroke="rgba(56,232,255,0.22)" stroke-width="1"/>`;
+    let svg = `<svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="168" fill="rgba(11, 15, 26, 0.56)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>`;
 
     if (activeStep >= 0 && n > 0) {
       const pAng = ((activeStep % n) / n) * Math.PI * 2 - Math.PI / 2;
-      const lx = cx + 88 * Math.cos(pAng);
-      const ly = cy + 88 * Math.sin(pAng);
-      svg += `<line x1="${cx}" y1="${cy}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(56, 232, 255, 0.55)" stroke-width="2.2" stroke-linecap="round"/>`;
+      const lx = cx + 162 * Math.cos(pAng);
+      const ly = cy + 162 * Math.sin(pAng);
+      svg += `<line x1="${cx}" y1="${cy}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="rgba(56, 232, 255, 0.62)" stroke-width="2.4" stroke-linecap="round"/>`;
     }
 
     rings.forEach(ring => {
-      svg += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="0.95"/>`;
+      const [rr, gg, bb] = ring.rgb;
+      const hasHits = ring.hits.length > 0;
+      svg += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="rgba(${rr},${gg},${bb},${hasHits ? 0.36 : 0.14})" stroke-width="${hasHits ? 1.15 : 0.85}"/>`;
       const rawPts = [];
       for (let i = 0; i < n; i++) {
         const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -835,18 +858,7 @@
       }
       if (rawPts.length >= 2) {
         const ptsStr = rawPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-        svg += `<polygon points="${ptsStr}" fill="url(#${ring.grad})" stroke="rgba(255,255,255,0.12)" stroke-width="0.9"/>`;
-        if (rawPts.length >= 3) {
-          const insetStr = rawPts.map(p => {
-            const ix = p.x + (cx - p.x) * 0.08;
-            const iy = p.y + (cy - p.y) * 0.08;
-            return `${ix.toFixed(1)},${iy.toFixed(1)}`;
-          }).join(" ");
-          svg += `<polygon points="${insetStr}" fill="none" stroke="${ring.glow}" stroke-width="3.6" opacity="0.24"/>`;
-          svg += `<polygon points="${insetStr}" fill="none" stroke="${ring.color}" stroke-width="1.35" opacity="0.88"/>`;
-        } else {
-          svg += `<polygon points="${ptsStr}" fill="none" stroke="${ring.color}" stroke-width="1.4" opacity="0.88"/>`;
-        }
+        svg += `<polygon points="${ptsStr}" fill="rgba(${rr},${gg},${bb},0.16)" stroke="${ring.hex}" stroke-opacity="0.82" stroke-width="1.35" stroke-linejoin="round"/>`;
       }
       for (let i = 0; i < n; i++) {
         const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -854,7 +866,7 @@
         const py = cy + ring.r * Math.sin(ang);
         const isHit = ring.hits.includes(i);
         const isNow = activeStep >= 0 && i === (activeStep % n);
-        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isNow ? (isHit ? 6.0 : 3.6) : (isHit ? 4.2 : 1.9)}" fill="${isHit ? ring.color : (isNow ? "#f8fafc" : "#475569")}"${isNow ? ' stroke="#ffffff" stroke-width="1.3"' : ""}/>`;
+        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${isNow ? (isHit ? 6.0 : 3.2) : (isHit ? 4.3 : 1.9)}" fill="${isHit ? ring.hex : (isNow ? "#f8fafc" : "#475569")}"${isNow ? ' stroke="#ffffff" stroke-width="1.3"' : ""}/>`;
       }
     });
     svg += `</svg>`;
@@ -919,6 +931,108 @@
     if (viewBtn) viewBtn.textContent = eucMode === "3d" ? "3D" : "2D";
   }
 
+  function renderEucVoiceControls() {
+    const list = document.getElementById("eucVoiceList");
+    if (!list) return;
+    const n = window.StudioAudio ? StudioAudio.getBarSteps(state.timeSignature || "4/4") : 16;
+
+    if (list.dataset.steps !== String(n) || list.children.length !== EUC_VOICES.length) {
+      list.innerHTML = "";
+      list.dataset.steps = String(n);
+      EUC_VOICES.forEach(v => {
+        const row = document.createElement("div");
+        row.className = "euc-row";
+        row.dataset.voice = v.key;
+
+        const tag = document.createElement("span");
+        tag.className = "euc-tag";
+        tag.tabIndex = 0;
+        tag.setAttribute("role", "button");
+        tag.style.setProperty("--drum-color", v.hex);
+        tag.style.color = v.hex;
+        tag.style.borderColor = `rgba(${v.rgb[0]},${v.rgb[1]},${v.rgb[2]},0.35)`;
+        tag.style.background = `rgba(${v.rgb[0]},${v.rgb[1]},${v.rgb[2]},0.13)`;
+        tag.textContent = v.label;
+        const previewVoice = () => {
+          try {
+            const ctx = getAudioCtx();
+            const mixer = StudioAudio.getMixer(ctx, state.fx);
+            StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, v.key, ctx.currentTime + 0.005, v.vel || 0.8);
+          } catch {}
+        };
+        tag.addEventListener("click", previewVoice);
+        tag.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); previewVoice(); }
+        });
+
+        const lblK = document.createElement("label");
+        lblK.append("k: ");
+        const rngK = document.createElement("input");
+        rngK.type = "range";
+        rngK.className = "euc-fader-k";
+        rngK.min = "0";
+        rngK.max = String(n);
+        rngK.value = String((eucConfig[v.key] && eucConfig[v.key].k) || 0);
+        const valK = document.createElement("b");
+        valK.className = "euc-val-k";
+        valK.textContent = rngK.value;
+        lblK.append(rngK, valK);
+
+        const lblR = document.createElement("label");
+        lblR.append("Rotar: ");
+        const rngR = document.createElement("input");
+        rngR.type = "range";
+        rngR.className = "euc-fader-r";
+        rngR.min = "0";
+        rngR.max = String(Math.max(0, n - 1));
+        rngR.value = String((eucConfig[v.key] && eucConfig[v.key].r) || 0);
+        const valR = document.createElement("b");
+        valR.className = "euc-val-r";
+        valR.textContent = rngR.value;
+        lblR.append(rngR, valR);
+
+        rngK.addEventListener("input", () => {
+          eucConfig[v.key].k = parseInt(rngK.value, 10) || 0;
+          valK.textContent = String(eucConfig[v.key].k);
+          syncEucRangeFaderPct(rngK);
+          renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
+        });
+        rngR.addEventListener("input", () => {
+          eucConfig[v.key].r = parseInt(rngR.value, 10) || 0;
+          valR.textContent = String(eucConfig[v.key].r);
+          syncEucRangeFaderPct(rngR);
+          renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
+        });
+
+        syncEucRangeFaderPct(rngK);
+        syncEucRangeFaderPct(rngR);
+        row.append(tag, lblK, lblR);
+        list.appendChild(row);
+      });
+    } else {
+      Array.from(list.children).forEach(row => {
+        const key = row.dataset.voice;
+        const cfg = eucConfig[key] || { k: 0, r: 0 };
+        const rngK = row.querySelector(".euc-fader-k");
+        const valK = row.querySelector(".euc-val-k");
+        const rngR = row.querySelector(".euc-fader-r");
+        const valR = row.querySelector(".euc-val-r");
+        if (rngK) {
+          rngK.max = String(n);
+          rngK.value = String(Math.min(n, cfg.k));
+          syncEucRangeFaderPct(rngK);
+        }
+        if (valK) valK.textContent = String(Math.min(n, cfg.k));
+        if (rngR) {
+          rngR.max = String(Math.max(0, n - 1));
+          rngR.value = String(Math.min(Math.max(0, n - 1), cfg.r));
+          syncEucRangeFaderPct(rngR);
+        }
+        if (valR) valR.textContent = String(Math.min(Math.max(0, n - 1), cfg.r));
+      });
+    }
+  }
+
   function renderEuclideanWheel(activeStep = -1) {
     const host = document.getElementById("eucWheelHost");
     if (!host) return;
@@ -926,16 +1040,7 @@
     const n = pat.n;
     eucPatCache = pat;
     eucActiveStep = activeStep;
-
-    // Actualizar límites de sliders según compás activo
-    ["eucKickK", "eucSnareK", "eucHatK"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.max = String(n);
-    });
-    ["eucKickR", "eucSnareR", "eucHatR"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.max = String(Math.max(0, n - 1));
-    });
+    renderEucVoiceControls();
 
     if (eucMode === "3d") {
       const oldSvg = host.querySelector("svg");
@@ -943,6 +1048,7 @@
       if (!eucCanvas || !host.contains(eucCanvas)) {
         eucCanvas = document.createElement("canvas");
         eucCanvas.className = "euc-3d-canvas";
+        eucCanvas.style.cursor = "grab";
         eucCanvas.setAttribute("aria-label", "Ritmo Euclidiano 3D interactivo (arrastra para rotar)");
         eucCtx = eucCanvas.getContext("2d");
 
@@ -952,6 +1058,7 @@
           eucLastY = ev.clientY;
           eucVelX = 0;
           eucVelY = 0;
+          eucCanvas.style.cursor = "grabbing";
           eucCanvas.setPointerCapture?.(ev.pointerId);
           startEuc3dLoop();
         });
@@ -964,9 +1071,13 @@
           eucVelY = dx * 0.011;
           eucVelX = dy * 0.011;
           eucRotY += eucVelY;
-          eucRotX = Math.max(-1.25, Math.min(1.25, eucRotX + eucVelX));
+          eucRotX = Math.max(-1.18, Math.min(1.18, eucRotX + eucVelX));
+          startEuc3dLoop();
         });
-        const stopDrag = () => { eucDragging = false; };
+        const stopDrag = () => {
+          eucDragging = false;
+          if (eucCanvas) eucCanvas.style.cursor = "grab";
+        };
         eucCanvas.addEventListener("pointerup", stopDrag);
         eucCanvas.addEventListener("pointercancel", stopDrag);
 
@@ -1024,9 +1135,11 @@
       const pat = getEuclideanPatterns();
       const s = eucPreviewStep % Math.max(1, pat.n);
       const t = ctx.currentTime + 0.015;
-      if (pat.kick.includes(s)) StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "kick", t, 0.92);
-      if (pat.snare.includes(s)) StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "snare", t, 0.84);
-      if (pat.hat.includes(s)) StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, "hat", t, 0.56);
+      EUC_VOICES.forEach(v => {
+        if ((pat[v.key] || []).includes(s)) {
+          StudioAudio.playDrumHybrid(ctx, mixer.drumsIn, v.key, t, v.vel || 0.78);
+        }
+      });
       renderEuclideanWheel(s);
       eucPreviewStep = (s + 1) % Math.max(1, pat.n);
       const stepMs = Math.max(45, ((60 / state.bpm) / 4) * 1000);
@@ -1805,73 +1918,51 @@
     document.getElementById("btnApplyModulation")?.addEventListener("click", applyModulationBridge);
     document.getElementById("modTargetKey")?.addEventListener("change", renderModulationPathways);
 
-    // Secuenciador Euclidiano
-    const bindEuc = (id, key, valId) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.addEventListener("input", () => {
-        eucConfig[key] = parseInt(el.value, 10) || 0;
-        const vEl = document.getElementById(valId);
-        if (vEl) vEl.textContent = String(eucConfig[key]);
-        renderEuclideanWheel();
-      });
-    };
-    bindEuc("eucKickK", "kickK", "eucKickKVal");
-    bindEuc("eucKickR", "kickR", "eucKickRVal");
-    bindEuc("eucSnareK", "snareK", "eucSnareKVal");
-    bindEuc("eucSnareR", "snareR", "eucSnareRVal");
-    bindEuc("eucHatK", "hatK", "eucHatKVal");
-    bindEuc("eucHatR", "hatR", "eucHatRVal");
+    // Secuenciador Euclidiano (9 piezas + selector de sección destino)
+    renderEucVoiceControls();
 
     const EUC_PRESETS = {
-      tresillo:  { kickK: 3, kickR: 0, snareK: 2, snareR: 4, hatK: 8,  hatR: 0 },
-      bossa:     { kickK: 5, kickR: 0, snareK: 3, snareR: 2, hatK: 8,  hatR: 0 },
-      afro:      { kickK: 5, kickR: 0, snareK: 4, snareR: 2, hatK: 11, hatR: 0 },
-      cinquillo: { kickK: 5, kickR: 0, snareK: 2, snareR: 4, hatK: 5,  hatR: 1 },
-      math:      { kickK: 5, kickR: 0, snareK: 3, snareR: 3, hatK: 9,  hatR: 1 }
+      tresillo:  { kick: [3, 0], snare: [2, 4], hat: [8, 0],  rim: [3, 2], clap: [0, 0], openHat: [0, 0], tom: [0, 0], ride: [0, 0], crash: [0, 0] },
+      bossa:     { kick: [5, 0], snare: [3, 2], hat: [8, 0],  rim: [5, 0], ride: [4, 0], clap: [0, 0], openHat: [0, 0], tom: [0, 0], crash: [0, 0] },
+      afro:      { kick: [5, 0], snare: [4, 2], hat: [11, 0], rim: [5, 2], tom: [3, 1],  clap: [0, 0], openHat: [0, 0], ride: [0, 0], crash: [0, 0] },
+      cinquillo: { kick: [5, 0], snare: [2, 4], hat: [5, 1],  clap: [2, 4], openHat: [2, 2], rim: [0, 0], tom: [0, 0], ride: [0, 0], crash: [0, 0] },
+      math:      { kick: [5, 0], snare: [3, 3], hat: [9, 1],  tom: [3, 2], crash: [1, 0], rim: [0, 0], clap: [0, 0], openHat: [0, 0], ride: [0, 0] }
     };
     document.querySelectorAll("[data-euc-preset]").forEach(btn => {
       btn.addEventListener("click", () => {
         const p = EUC_PRESETS[btn.dataset.eucPreset];
         if (!p) return;
-        Object.assign(eucConfig, p);
-        [["eucKickK", "kickK", "eucKickKVal"], ["eucKickR", "kickR", "eucKickRVal"],
-         ["eucSnareK", "snareK", "eucSnareKVal"], ["eucSnareR", "snareR", "eucSnareRVal"],
-         ["eucHatK", "hatK", "eucHatKVal"], ["eucHatR", "hatR", "eucHatRVal"]].forEach(([id, k, vid]) => {
-          const el = document.getElementById(id);
-          if (el) el.value = String(eucConfig[k]);
-          const vel = document.getElementById(vid);
-          if (vel) vel.textContent = String(eucConfig[k]);
+        EUC_VOICES.forEach(v => {
+          const pair = p[v.key] || [0, 0];
+          eucConfig[v.key] = { k: pair[0], r: pair[1] };
         });
+        renderEucVoiceControls();
         renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
         if (!eucPreviewActive) startEuclideanPreview();
       });
     });
 
     document.getElementById("btnEucPreview")?.addEventListener("click", toggleEuclideanPreview);
-    document.getElementById("btnEucApply")?.addEventListener("click", () => {
-      ensureSelectionValid();
-      const sec = state.sections[state.selectedSectionIdx];
-      if (!sec) return;
+    document.getElementById("btnEucApply")?.addEventListener("change", (ev) => {
+      const sel = ev.currentTarget;
+      const idx = parseInt(sel.value, 10);
+      if (Number.isNaN(idx) || !state.sections[idx]) { sel.value = ""; return; }
+      const sec = state.sections[idx];
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
       const pat = getEuclideanPatterns();
-      sec.customDrums = {
-        crash: [],
-        ride: [],
-        openHat: [],
-        hat: pat.hat,
-        clap: [],
-        rim: [],
-        tom: [],
-        snare: pat.snare,
-        kick: pat.kick
-      };
+      const nextDrums = {};
+      EUC_VOICES.forEach(v => { nextDrums[v.key] = [...(pat[v.key] || [])]; });
+      sec.customDrums = nextDrums;
       sec.drumStyleKey = "euclidean";
+      state.selectedSectionIdx = idx;
+      if (typeof renderSequencer === "function") renderSequencer();
       if (window.StudioCompose) {
         window.StudioCompose.renderDrumEditor();
         window.StudioCompose.renderSheetMusic();
       }
-      showToast(`⭕ Ritmo Euclidiano aplicado a ${sec.title || ("Sección " + (state.selectedSectionIdx + 1))}`);
+      if (typeof syncLivePlaybackPlan === "function") syncLivePlaybackPlan();
+      sel.value = "";
+      showToast(`⭕ Ritmo Euclidiano aplicado a ${sec.title || ("Sección " + (idx + 1))}`);
     });
 
     // Líneas de Bajo Inteligentes delegadas a StudioBass (#paneBass)

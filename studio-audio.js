@@ -2209,10 +2209,10 @@
       let sum = 0;
       for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
       const avgMs = sum / (tapTimes.length - 1);
-      const bpm = Math.max(40, Math.min(220, Math.round(60000 / avgMs)));
+      const bpm = Math.max(40, Math.min(220, Math.round((60000 / avgMs) * 100) / 100));
       state.bpm = bpm;
       const inp = document.getElementById("seqTempoInput");
-      if (inp) inp.value = String(bpm);
+      if (inp) inp.value = bpm.toFixed(2);
       if (state.isPlaying) restartPlaybackSmooth();
       return bpm;
     }

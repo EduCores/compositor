@@ -532,14 +532,15 @@
     }
 
     input.tempo {
-      width: 52px;
+      width: 68px;
       height: 36px;
       background: transparent;
       border: none;
       color: var(--text);
       text-align: center;
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
       font-family: inherit;
       outline: none;
     }
@@ -1704,7 +1705,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./liquid-glass.css?v=152" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=153" />
 </head>
 
 <body>
@@ -1908,7 +1909,7 @@
       <h1>
         <svg id="appLogoSvg" class="app-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="36"
           height="36" role="img" aria-label="Logo Compositor"
-          title="Compositor — clic para cambiar animación del ecualizador (Groove / Onda / Drop)">
+          title="Compositor — clic para cambiar animación del ecualizador (Groove / Onda / Drop / Cascada / Latido)">
           <defs>
             <linearGradient id="logoBarGrad" gradientUnits="userSpaceOnUse" x1="34" y1="60" x2="478" y2="452">
               <stop offset="0%" stop-color="#38e8ff" />
@@ -2110,7 +2111,11 @@
           <span>🥁 Editor de Batería</span>
           <div class="euc-head-actions">
             <button type="button" class="chip-btn" id="btnDrum3dPreview">▶ Probar</button>
-            <button type="button" class="chip-btn primary" id="btnDrum3dApply">✓ Aplicar a Batería</button>
+            <select id="btnDrum3dApply" class="slash-select rhythm-apply-select"
+              aria-label="Aplicar ritmo de batería a una sección"
+              title="Selecciona la sección a la que aplicar este ritmo de batería">
+              <option value="">✓ Aplicar a sección…</option>
+            </select>
             <button type="button" class="chip-btn" id="btnDrum3dReset">Restaurar</button>
           </div>
         </div>
@@ -2278,31 +2283,17 @@
           <span>⭕ Ritmos Euclidianos E(k, n)</span>
           <div class="euc-head-actions">
             <button type="button" class="chip-btn" id="btnEucPreview">▶ Probar</button>
-            <button type="button" class="chip-btn primary" id="btnEucApply">✓ Aplicar a Batería</button>
+            <select id="btnEucApply" class="slash-select rhythm-apply-select"
+              aria-label="Aplicar ritmo euclidiano a una sección"
+              title="Selecciona la sección a la que aplicar este ritmo euclidiano">
+              <option value="">✓ Aplicar a sección…</option>
+            </select>
           </div>
         </div>
         <div class="euc-layout euc-layout--stacked">
           <div id="eucWheelHost" class="euc-wheel-host"></div>
-          <div class="euc-controls">
-            <div class="euc-row">
-              <span class="euc-tag kick">Bombo</span>
-              <label>k: <input type="range" id="eucKickK" min="0" max="16" value="5" /><b id="eucKickKVal">5</b></label>
-              <label>Rotar: <input type="range" id="eucKickR" min="0" max="15" value="0" /><b
-                  id="eucKickRVal">0</b></label>
-            </div>
-            <div class="euc-row">
-              <span class="euc-tag snare">Caja</span>
-              <label>k: <input type="range" id="eucSnareK" min="0" max="16" value="2" /><b
-                  id="eucSnareKVal">2</b></label>
-              <label>Rotar: <input type="range" id="eucSnareR" min="0" max="15" value="4" /><b
-                  id="eucSnareRVal">4</b></label>
-            </div>
-            <div class="euc-row">
-              <span class="euc-tag hat">Hi-Hat</span>
-              <label>k: <input type="range" id="eucHatK" min="0" max="16" value="7" /><b id="eucHatKVal">7</b></label>
-              <label>Rotar: <input type="range" id="eucHatR" min="0" max="15" value="0" /><b
-                  id="eucHatRVal">0</b></label>
-            </div>
+          <div class="drum-3d-sidebar">
+            <div class="drum-3d-voice-list euc-controls" id="eucVoiceList"></div>
             <div class="lab-btn-row" style="margin-top:6px;">
               <button type="button" class="chip-btn" data-euc-preset="tresillo">Tresillo</button>
               <button type="button" class="chip-btn" data-euc-preset="bossa">Bossa</button>
@@ -2580,6 +2571,7 @@
         <button type="button" class="studio-tab" data-tab="paneArrange" role="tab">🥁 Batería</button>
         <button type="button" class="chip-btn studio-tab-right-btn" id="btnOpenTunerModal"
           title="Abrir Afinador Cromático">🎯 Afinador</button>
+        <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
       </div>
 
       <!-- TAB 1: Piano y Guitarra / Ukelele -->
@@ -2773,7 +2765,6 @@
                 <input type="checkbox" id="chkSectionDrumFill" checked /> Fill automático
               </label>
               <button type="button" class="chip-btn" id="btnResetDrums">Restaurar estilo</button>
-              <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
             </div>
           </div>
           <div class="roll-scroll drum-scroll" id="drum2dWrap">
@@ -3216,8 +3207,8 @@
         </svg>
       </button>
 
-      <div class="tempo-group" title="Tempo en BPM (40 - 220)">
-        <input type="text" name="tempo" id="seqTempoInput" maxlength="3" class="tempo" value="100" inputmode="numeric"
+      <div class="tempo-group" title="Tempo en BPM (40.00 - 220.00)">
+        <input type="text" name="tempo" id="seqTempoInput" maxlength="6" class="tempo" value="100.00" inputmode="decimal"
           aria-label="Tempo en BPM" />
         <span>BPM</span>
       </div>
@@ -4788,7 +4779,8 @@
         : (activeDiatonic[0] ? activeDiatonic[0].root : 0);
 
       const tempoEl = document.getElementById("seqTempoInput");
-      if (tempoEl && document.activeElement !== tempoEl) tempoEl.value = String(state.bpm);
+      if (tempoEl && document.activeElement !== tempoEl) tempoEl.value = (Number(state.bpm) || 100).toFixed(2);
+      if (typeof syncRhythmApplySelects === "function") syncRhythmApplySelects();
 
       const styleBtn = document.getElementById("styleDropdownBtn");
       if (styleBtn) styleBtn.textContent = state.style;
@@ -5440,6 +5432,26 @@
 
       host.appendChild(sel);
       fitSelectToWidestOption(sel);
+    }
+
+    function syncRhythmApplySelects() {
+      const secs = Array.isArray(state.sections) ? state.sections : [];
+      ["btnDrum3dApply", "btnEucApply"].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel || sel.tagName !== "SELECT") return;
+        sel.innerHTML = "";
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "✓ Aplicar a sección…";
+        sel.appendChild(ph);
+        secs.forEach((s, i) => {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `${i + 1}. ${s.title || ("Sección " + (i + 1))}`;
+          sel.appendChild(opt);
+        });
+        sel.value = "";
+      });
     }
 
     function syncSketchPadUI(sec) {
@@ -6366,9 +6378,11 @@
 
     const tempoInput = document.getElementById("seqTempoInput");
     const commitTempo = () => {
-      const parsed = parseInt(tempoInput.value.replace(/\D/g, ""), 10);
-      state.bpm = isNaN(parsed) ? 100 : Math.max(40, Math.min(220, parsed));
-      tempoInput.value = String(state.bpm);
+      const cleaned = tempoInput.value.replace(",", ".").replace(/[^0-9.]/g, "");
+      const parsed = parseFloat(cleaned);
+      const clamped = isNaN(parsed) ? 100 : Math.max(40, Math.min(220, Math.round(parsed * 100) / 100));
+      state.bpm = clamped;
+      tempoInput.value = clamped.toFixed(2);
       if (state.isPlaying) restartPlaybackSmooth();
     };
     tempoInput.addEventListener("blur", commitTempo);
@@ -6658,18 +6672,18 @@
     });
   </script>
   <script defer src="./studio-theory.js?v=37"></script>
-  <script defer src="./studio-audio.js?v=39"></script>
-  <script defer src="./studio-ui.js?v=44"></script>
-  <script defer src="./studio-compose.js?v=52"></script>
+  <script defer src="./studio-audio.js?v=40"></script>
+  <script defer src="./studio-ui.js?v=45"></script>
+  <script defer src="./studio-compose.js?v=53"></script>
   <script defer src="./studio-pro.js?v=46"></script>
-  <script defer src="./studio-lab.js?v=55"></script>
+  <script defer src="./studio-lab.js?v=56"></script>
   <script defer src="./studio-bass.js?v=6"></script>
   <script defer src="./studio-daw-bridge.js?v=32"></script>
   <script defer src="./studio-magenta.js?v=2"></script>
   <script defer src="./studio-lyria.js?v=1"></script>
   <script defer src="./studio-ai.js?v=40"></script>
   <script defer src="./studio-poly3d.js?v=45"></script>
-  <script defer src="./studio-icons.js?v=37"></script>
+  <script defer src="./studio-icons.js?v=38"></script>
   <script defer src="./studio-i18n.js?v=49"></script>
 </body>
 

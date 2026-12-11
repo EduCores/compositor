@@ -262,16 +262,18 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  // Animador de 3 modos con reposo marcado entre transiciones (#appLogoSvg)
+  // Animador de 5 modos con reposo marcado entre transiciones (#appLogoSvg)
   function initLogoEqualizer() {
     const svg = document.getElementById("appLogoSvg");
     if (!svg || svg.dataset.eqBound === "1") return;
     svg.dataset.eqBound = "1";
 
     const MODES = [
-      { cls: "eq-groove", label: "Groove", playMs: 2450 },
-      { cls: "eq-wave",   label: "Onda",   playMs: 2500 },
-      { cls: "eq-pulse",  label: "Drop",   playMs: 2400 }
+      { cls: "eq-groove",    label: "Groove",  playMs: 2450 },
+      { cls: "eq-wave",      label: "Onda",    playMs: 2500 },
+      { cls: "eq-pulse",     label: "Drop",    playMs: 2400 },
+      { cls: "eq-cascade",   label: "Cascada", playMs: 2550 },
+      { cls: "eq-heartbeat", label: "Latido",  playMs: 2350 }
     ];
     const REST_MS = 3600; // Reposo limpio entre cada animación
     let idx = 0;

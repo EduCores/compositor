@@ -2403,15 +2403,27 @@
     document.getElementById("btnDrum3dViewMode")?.addEventListener("click", () => {
       setDrumViewMode(drumViewMode === "3d" ? "2d" : "3d");
     });
-    document.getElementById("btnDrum3dApply")?.addEventListener("click", () => {
+    document.getElementById("btnDrum3dApply")?.addEventListener("change", (ev) => {
+      const sel = ev.currentTarget;
+      const idx = parseInt(sel.value, 10);
+      if (Number.isNaN(idx) || !state.sections[idx]) { sel.value = ""; return; }
       ensureSelectionValid();
-      const sec = state.sections[state.selectedSectionIdx];
-      if (!sec) return;
+      const srcSec = state.sections[state.selectedSectionIdx];
+      const targetSec = state.sections[idx];
+      if (!srcSec || !targetSec) { sel.value = ""; return; }
       if (window.StudioUI) window.StudioUI.pushUndoSnapshot();
-      sec.customDrums = getEffectiveDrumsForSection(sec);
+      const eff = getEffectiveDrumsForSection(srcSec);
+      const cloned = {};
+      DRUM_KIT_VOICES.forEach(v => { cloned[v.key] = [...(eff[v.key] || [])]; });
+      targetSec.customDrums = cloned;
+      if (srcSec.drumStyleKey) targetSec.drumStyleKey = srcSec.drumStyleKey;
+      state.selectedSectionIdx = idx;
+      if (typeof renderSequencer === "function") renderSequencer();
       renderDrumEditor();
       renderSheetMusic();
-      showToast(`🥁 Patrón aplicado a Batería (${sec.title || ("Sección " + (state.selectedSectionIdx + 1))})`);
+      if (typeof syncLivePlaybackPlan === "function") syncLivePlaybackPlan();
+      sel.value = "";
+      showToast(`🥁 Patrón aplicado a ${targetSec.title || ("Sección " + (idx + 1))}`);
     });
 
     // Piano Roll: 2ª Voz, Grabación en vivo, Micrófono y Reharmonizer

@@ -1165,7 +1165,7 @@
         const bpm = StudioAudio.handleTapTempo();
         tapBtn.classList.add("tapped");
         setTimeout(() => tapBtn.classList.remove("tapped"), 140);
-        showToast(`Tap Tempo: ${bpm} BPM`);
+        showToast(`Tap Tempo: ${Number(bpm).toFixed(2)} BPM`);
       });
     }
 
