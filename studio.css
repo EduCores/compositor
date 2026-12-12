@@ -1616,7 +1616,7 @@ body.theme-light .seq-toast {
   border: 1px solid var(--border);
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--primary);
+  color: #e5e5e5;
 }
 
 .piano-key.jam-root {

@@ -4240,7 +4240,7 @@ body.theme-light .sketch-pad-bar .audio-engine-badge {
 
 .mod-pathway-info small {
   font-size: 0.74rem;
-  color: var(--primary);
+  color: #acacac;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
