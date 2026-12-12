@@ -2279,19 +2279,14 @@
     <div class="card sequencer-card">
       <div class="card-title">
         <span>Generador de Acordes</span>
-        <div class="sketch-pad-bar" id="sketchPadBar" role="group"
-          aria-label="Variantes A/B/C de la sección (Sketch Pad)">
-          <span class="sketch-pad-lbl">Sketch Pad:</span>
-          <button type="button" class="chip-btn active" data-sketch-slot="A" title="Variante A de la sección">A</button>
-          <button type="button" class="chip-btn" data-sketch-slot="B" title="Variante B de la sección">B</button>
-          <button type="button" class="chip-btn" data-sketch-slot="C" title="Variante C de la sección">C</button>
+        <div class="sketch-pad-bar" id="sketchPadBar">
           <span class="audio-engine-badge is-hd" id="audioEngineBadge" title="Estado del motor de audio HD">Samples
             <span class="material-symbols-rounded ms-icon audio-engine-mark is-ok"
               aria-hidden="true">check</span></span>
         </div>
         <button type="button" class="info-icon-btn"
-          title="Sketch Pad: guarda hasta 3 variantes (A/B/C) de la sección activa · Clic en A, B o C para alternar entre ellas sin perder la edición"
-          aria-label="Sketch Pad: guarda hasta 3 variantes (A/B/C) de la sección activa · Clic en A, B o C para alternar entre ellas sin perder la edición"><span
+          title="Generador de Acordes: organiza las secciones de tu canción, selecciona cualquier acorde para editarlo o pulsa + para añadir nuevos."
+          aria-label="Generador de Acordes: organiza las secciones de tu canción, selecciona cualquier acorde para editarlo o pulsa + para añadir nuevos."><span
             class="material-symbols-rounded ms-icon" aria-hidden="true">info</span></button>
       </div>
 
@@ -2541,7 +2536,23 @@
         <div class="studio-tabs-right">
           <button type="button" class="chip-btn studio-tab-right-btn" id="btnOpenTunerModal"
             title="Abrir Afinador Cromático">🎯 Afinador</button>
-          <button type="button" class="chip-btn success" id="btnExportStems">⬇ Exportar Stems (4 WAV)</button>
+          <select id="dawExportSelect" class="slash-select daw-export-select" aria-label="Exportar MIDI">
+            <option value="" selected>Exportar MIDI</option>
+            <option value="all">MIDI Completo (4 pistas)</option>
+            <option value="chords">Solo Acordes (.mid)</option>
+            <option value="melody">Solo Melodía (.mid)</option>
+            <option value="bass">Solo Bajo (.mid)</option>
+            <option value="drums">Solo Batería GM (.mid)</option>
+          </select>
+          <select id="wavExportSelect" class="slash-select daw-export-select" aria-label="Exportar WAV">
+            <option value="" selected>Exportar WAV</option>
+            <option value="all">Todo (4 Stems WAV)</option>
+            <option value="mix">Mix Completo (.wav)</option>
+            <option value="chords">Solo Acordes (.wav)</option>
+            <option value="melody">Solo Melodía (.wav)</option>
+            <option value="bass">Solo Bajo (.wav)</option>
+            <option value="drums">Solo Batería (.wav)</option>
+          </select>
         </div>
       </div>
 
@@ -2565,19 +2576,20 @@
 
           <div class="inst-box">
             <div class="inst-box-head">
-              <h3>Diagrama · <span id="fretboardChordLabel" style="color:#7563ae;">Do</span></h3>
+              <h3><span id="fretboardChordLabel" style="color:#ffffff;">Do</span></h3>
               <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
                 <button type="button" class="chip-btn active" id="btnInstGuitar">Guitarra</button>
                 <button type="button" class="chip-btn" id="btnInstUkulele">Ukelele</button>
-                <button type="button" class="chip-btn" id="btnNextVoicing" title="Siguiente digitación">Otra
-                  pos.</button>
                 <button type="button" class="chip-btn" id="btnFretboardPlay" title="Escuchar el acorde del diagrama">▶
                   Escuchar</button>
               </div>
             </div>
             <div class="fretboard-wrap">
               <div id="fretboardHost"></div>
-              <div class="fretboard-meta" id="fretboardMeta"></div>
+              <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="chip-btn" id="btnNextVoicing" title="Siguiente digitación">Inversión</button>
+                <div class="fretboard-meta" id="fretboardMeta"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -2745,8 +2757,8 @@
   <section class="studio-shell" id="studioDockTools">
     <div class="card">
       <div class="studio-tabs" role="tablist">
-        <button type="button" class="studio-tab active" data-tab="paneSheet" role="tab">📄 Partitura y MusicXML</button>
-        <button type="button" class="studio-tab" data-tab="paneLyrics" role="tab">📝 Letra y Cifrado (ChordPro)</button>
+        <button type="button" class="studio-tab active" data-tab="paneSheet" role="tab">📄 Partitura</button>
+        <button type="button" class="studio-tab" data-tab="paneLyrics" role="tab">📝 Letra y Cifrado</button>
         <button type="button" class="studio-tab" data-tab="paneMidiProjects" role="tab">🎛️ MIDI USB y
           Proyectos</button>
       </div>
@@ -2757,9 +2769,14 @@
           <div class="inst-box-head">
             <h3>Partitura Multi-Instrumento</h3>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <label class="sheet-theme-switch" title="Cambiar entre partitura clara (blanco) y oscura (negro)">
+                <input type="checkbox" id="chkSheetDark" aria-label="Partitura oscura" />
+                <span class="sheet-theme-track" aria-hidden="true"></span>
+                <span class="sheet-theme-lbl" id="sheetThemeLbl">Claro</span>
+              </label>
               <select id="sheetPartSelect" class="slash-select" title="Seleccionar instrumento o partitura general"
                 aria-label="Parte de partitura">
-                <option value="all" selected>Partitura General (Todos)</option>
+                <option value="all" selected>Partitura General</option>
                 <option value="melody">Solo Melodía (+ 2ª voz)</option>
                 <option value="chords">Solo Acordes / Piano (Sol)</option>
                 <option value="guitar">Guitarra (Tablatura TAB)</option>
@@ -2871,13 +2888,6 @@
               style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="checkbox" id="chkMidiOutMuteInternal" /> Silenciar audio interno (solo sonar en DAW)
             </label>
-          </div>
-          <div class="lab-btn-row" id="dawExportBar">
-            <button type="button" class="chip-btn success" data-daw-track="all">⬇ MIDI Completo (4 pistas)</button>
-            <button type="button" class="chip-btn success" data-daw-track="chords">🎹 Solo Acordes (.mid)</button>
-            <button type="button" class="chip-btn success" data-daw-track="melody">🎼 Solo Melodía (.mid)</button>
-            <button type="button" class="chip-btn success" data-daw-track="bass">🎸 Solo Bajo (.mid)</button>
-            <button type="button" class="chip-btn success" data-daw-track="drums">🥁 Solo Batería GM (.mid)</button>
           </div>
         </div>
       </div>

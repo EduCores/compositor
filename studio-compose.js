@@ -1694,18 +1694,18 @@
     return measures;
   }
 
-  function drawLedgerLines(nx, step, yBottom, lineGap) {
+  function drawLedgerLines(nx, step, yBottom, lineGap, strokeColor = "#0f172a") {
     let out = "";
     if (step <= -2) {
       for (let st = -2; st >= step; st -= 2) {
         const ly = yBottom - st * (lineGap / 2);
-        out += `<line x1="${(nx - 7.5).toFixed(1)}" y1="${ly}" x2="${(nx + 7.5).toFixed(1)}" y2="${ly}" stroke="#0f172a" stroke-width="1"/>`;
+        out += `<line x1="${(nx - 7.5).toFixed(1)}" y1="${ly}" x2="${(nx + 7.5).toFixed(1)}" y2="${ly}" stroke="${strokeColor}" stroke-width="1"/>`;
       }
     }
     if (step >= 10) {
       for (let st = 10; st <= step; st += 2) {
         const ly = yBottom - st * (lineGap / 2);
-        out += `<line x1="${(nx - 7.5).toFixed(1)}" y1="${ly}" x2="${(nx + 7.5).toFixed(1)}" y2="${ly}" stroke="#0f172a" stroke-width="1"/>`;
+        out += `<line x1="${(nx - 7.5).toFixed(1)}" y1="${ly}" x2="${(nx + 7.5).toFixed(1)}" y2="${ly}" stroke="${strokeColor}" stroke-width="1"/>`;
       }
     }
     return out;
@@ -1749,17 +1749,35 @@
     const barsPerSystem = 4;
     const systems = Math.max(1, Math.ceil(measures.length / barsPerSystem));
     const systemBodyH = staves.reduce((a, s) => a + s.height, 0);
-    const systemPadTop = 38;
-    const systemGap = 28;
+    const systemPadTop = 54;
+    const systemGap = 46;
     const totalSysH = systemBodyH + systemGap;
 
     const w = 920;
-    const h = Math.max(165, systemPadTop + systems * totalSysH + 14);
+    const h = Math.max(180, systemPadTop + systems * totalSysH + 14);
     const leftMargin = 72;
     const staffEnd = w - 18;
 
+    const isPrinting = typeof document !== "undefined" && document.body && (
+      document.body.classList.contains("print-sheet") ||
+      document.body.classList.contains("print-songbook")
+    );
+    const chkDark = typeof document !== "undefined" ? document.getElementById("chkSheetDark") : null;
+    const isDark = !isPrinting && !!(chkDark && chkDark.checked);
+    const isLight = !isDark;
+    const pal = {
+      bg: isLight ? "#ffffff" : "#0b101b",
+      ink: isLight ? "#0f172a" : "#f1f5f9",
+      staffLine: isLight ? "#475569" : "rgba(148, 163, 184, 0.42)",
+      label: isLight ? "#334155" : "#94a3b8",
+      rest: "#64748b",
+      secTitle: isLight ? "#0f172a" : "#ffffff",
+      chordLabel: isLight ? "#0f172a" : "#ffffff",
+      harmony: isLight ? "#6d28d9" : "#a78bfa"
+    };
+
     let svg = `<svg class="sheet-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
-    svg += `<rect width="${w}" height="${h}" rx="10" fill="#ffffff"/>`;
+    svg += `<rect width="${w}" height="${h}" rx="10" fill="${pal.bg}"/>`;
 
     for (let sys = 0; sys < systems; sys++) {
       const sysBaseY = systemPadTop + sys * totalSysH;
@@ -1771,9 +1789,9 @@
 
       // Corchete izquierdo conectando todos los pentagramas del sistema
       if (staves.length > 1) {
-        svg += `<line x1="${leftMargin}" y1="${firstStaffTop}" x2="${leftMargin}" y2="${lastStaffBottom}" stroke="#0f172a" stroke-width="2.4"/>`;
-        svg += `<path d="M ${leftMargin - 5} ${firstStaffTop - 3} Q ${leftMargin - 10} ${firstStaffTop} ${leftMargin - 6} ${firstStaffTop + 8}" fill="none" stroke="#0f172a" stroke-width="2"/>`;
-        svg += `<path d="M ${leftMargin - 5} ${lastStaffBottom + 3} Q ${leftMargin - 10} ${lastStaffBottom} ${leftMargin - 6} ${lastStaffBottom - 8}" fill="none" stroke="#0f172a" stroke-width="2"/>`;
+        svg += `<line x1="${leftMargin}" y1="${firstStaffTop}" x2="${leftMargin}" y2="${lastStaffBottom}" stroke="${pal.ink}" stroke-width="2.4"/>`;
+        svg += `<path d="M ${leftMargin - 5} ${firstStaffTop - 3} Q ${leftMargin - 10} ${firstStaffTop} ${leftMargin - 6} ${firstStaffTop + 8}" fill="none" stroke="${pal.ink}" stroke-width="2"/>`;
+        svg += `<path d="M ${leftMargin - 5} ${lastStaffBottom + 3} Q ${leftMargin - 10} ${lastStaffBottom} ${leftMargin - 6} ${lastStaffBottom - 8}" fill="none" stroke="${pal.ink}" stroke-width="2"/>`;
       }
 
       let curStaffY = sysBaseY;
@@ -1783,38 +1801,38 @@
         const yBottom = yTop + (st.lines - 1) * gap;
 
         // Etiqueta del instrumento a la izquierda
-        svg += `<text x="${leftMargin - 10}" y="${(yTop + yBottom) / 2 + 4}" text-anchor="end" font-size="10.5" font-weight="800" fill="#334155">${st.label}</text>`;
+        svg += `<text x="${leftMargin - 10}" y="${(yTop + yBottom) / 2 + 4}" text-anchor="end" font-size="10.5" font-weight="800" fill="${pal.label}">${st.label}</text>`;
 
         // Líneas del pentagrama / tablatura
         for (let l = 0; l < st.lines; l++) {
           const ly = yTop + l * gap;
-          svg += `<line x1="${leftMargin}" y1="${ly}" x2="${staffEnd}" y2="${ly}" stroke="#475569" stroke-width="0.95"/>`;
+          svg += `<line x1="${leftMargin}" y1="${ly}" x2="${staffEnd}" y2="${ly}" stroke="${pal.staffLine}" stroke-width="0.95"/>`;
         }
 
         // Clave, armadura y compás
         let contentX = leftMargin + 34;
         if (st.clef === "treble") {
-          svg += `<text x="${leftMargin + 4}" y="${yBottom - 2}" font-size="34" fill="#0f172a" font-family="serif">𝄞</text>`;
+          svg += `<text x="${leftMargin + 4}" y="${yBottom - 2}" font-size="34" fill="${pal.ink}" font-family="serif">𝄞</text>`;
         } else if (st.clef === "bass") {
-          svg += `<text x="${leftMargin + 4}" y="${yTop + 26}" font-size="29" fill="#0f172a" font-family="serif">𝄢</text>`;
+          svg += `<text x="${leftMargin + 4}" y="${yTop + 26}" font-size="29" fill="${pal.ink}" font-family="serif">𝄢</text>`;
         } else if (st.clef === "perc") {
-          svg += `<rect x="${leftMargin + 10}" y="${yTop + gap}" width="4" height="${gap * 2}" fill="#0f172a"/>`;
-          svg += `<rect x="${leftMargin + 17}" y="${yTop + gap}" width="4" height="${gap * 2}" fill="#0f172a"/>`;
+          svg += `<rect x="${leftMargin + 10}" y="${yTop + gap}" width="4" height="${gap * 2}" fill="${pal.ink}"/>`;
+          svg += `<rect x="${leftMargin + 17}" y="${yTop + gap}" width="4" height="${gap * 2}" fill="${pal.ink}"/>`;
         } else {
           const midY = (yTop + yBottom) / 2;
-          svg += `<text x="${leftMargin + 14}" y="${midY - 8}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">T</text>`;
-          svg += `<text x="${leftMargin + 14}" y="${midY + 3}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">A</text>`;
-          svg += `<text x="${leftMargin + 14}" y="${midY + 14}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#0f172a">B</text>`;
+          svg += `<text x="${leftMargin + 14}" y="${midY - 8}" text-anchor="middle" font-size="10.5" font-weight="900" fill="${pal.ink}">T</text>`;
+          svg += `<text x="${leftMargin + 14}" y="${midY + 3}" text-anchor="middle" font-size="10.5" font-weight="900" fill="${pal.ink}">A</text>`;
+          svg += `<text x="${leftMargin + 14}" y="${midY + 14}" text-anchor="middle" font-size="10.5" font-weight="900" fill="${pal.ink}">B</text>`;
         }
 
         if ((st.clef === "treble" || st.clef === "bass") && accCount > 0) {
-          svg += `<text x="${contentX}" y="${yTop + 13}" font-size="12" font-weight="700" fill="#0f172a">${accSym.repeat(Math.min(5, accCount))}</text>`;
+          svg += `<text x="${contentX}" y="${yTop + 13}" font-size="12" font-weight="700" fill="${pal.ink}">${accSym.repeat(Math.min(5, accCount))}</text>`;
           contentX += Math.min(5, accCount) * 7.5 + 6;
         }
         if (sys === 0 && st.clef !== "tab6" && st.clef !== "tab4") {
           const [num, den] = ts.split("/");
-          svg += `<text x="${contentX}" y="${yTop + 14}" font-size="13.5" font-weight="800" fill="#0f172a">${num}</text>`;
-          svg += `<text x="${contentX}" y="${yTop + 30}" font-size="13.5" font-weight="800" fill="#0f172a">${den}</text>`;
+          svg += `<text x="${contentX}" y="${yTop + 14}" font-size="13.5" font-weight="800" fill="${pal.ink}">${num}</text>`;
+          svg += `<text x="${contentX}" y="${yTop + 30}" font-size="13.5" font-weight="800" fill="${pal.ink}">${den}</text>`;
           contentX += 18;
         }
 
@@ -1823,38 +1841,38 @@
         sysBars.forEach((m, bIdx) => {
           const bx = contentX + bIdx * barW;
           const isFinalBar = (sys === systems - 1 && bIdx === sysBars.length - 1);
-          svg += `<line x1="${(bx + barW).toFixed(1)}" y1="${yTop}" x2="${(bx + barW).toFixed(1)}" y2="${yBottom}" stroke="#0f172a" stroke-width="${isFinalBar ? 2.4 : 0.95}"/>`;
+          svg += `<line x1="${(bx + barW).toFixed(1)}" y1="${yTop}" x2="${(bx + barW).toFixed(1)}" y2="${yBottom}" stroke="${pal.ink}" stroke-width="${isFinalBar ? 2.4 : 0.95}"/>`;
 
           // Encabezado de sección y cifrado americano sobre el primer pentagrama del sistema
           if (staffIdx === 0) {
             if (m.secTitle) {
-              svg += `<text x="${(bx + 4).toFixed(1)}" y="${yTop - 21}" font-size="9.5" font-weight="800" fill="#b45309">${m.secTitle.toUpperCase()}</text>`;
+              svg += `<text x="${(bx + 4).toFixed(1)}" y="${yTop - 37}" font-size="9.5" font-weight="800" fill="${pal.secTitle}">${m.secTitle.toUpperCase()}</text>`;
             }
             if (m.chordLabel) {
-              svg += `<text x="${(bx + 6).toFixed(1)}" y="${yTop - 8}" font-size="11.5" font-weight="800" fill="#0369a1">${m.chordLabel}</text>`;
+              svg += `<text x="${(bx + 6).toFixed(1)}" y="${yTop - 24}" font-size="11.5" font-weight="800" fill="${pal.chordLabel}">${m.chordLabel}</text>`;
             }
           }
 
           // --- PENTAGRAMA 1: MELODÍA (+ 2ª VOZ) ---
           if (st.id === "melody") {
             if (m.melodyMuted || !m.melodyNotes.length) {
-              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="${pal.rest}"/>`;
             } else {
               m.melodyNotes.forEach(n => {
                 const relS = n.step - m.startEighth;
                 const nx = bx + 15 + (relS / m.eighthsPerBar) * (barW - 24);
                 const pos = midiToTreblePos(n.midi);
                 const ny = yBottom - pos.step * (gap / 2);
-                svg += drawLedgerLines(nx, pos.step, yBottom, gap);
-                if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="#0f172a">${pos.accSym}</text>`;
+                svg += drawLedgerLines(nx, pos.step, yBottom, gap, pal.ink);
+                if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" fill="${pal.ink}">${pos.accSym}</text>`;
                 const isHollow = (n.len || 1) >= 4;
-                svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#fff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.4"/>`;
+                svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? pal.bg : pal.ink}" stroke="${pal.ink}" stroke-width="1.4"/>`;
                 const stemDown = pos.step >= 4;
                 const sx = stemDown ? nx - 4 : nx + 4;
                 const sy2 = stemDown ? ny + 22 : ny - 22;
-                svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>`;
+                svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="${pal.ink}" stroke-width="1.2"/>`;
                 if ((n.len || 1) === 1) {
-                  svg += `<path d="M ${sx.toFixed(1)} ${sy2.toFixed(1)} q 6 ${stemDown ? -5 : 5} 4 ${stemDown ? -10 : 10}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+                  svg += `<path d="M ${sx.toFixed(1)} ${sy2.toFixed(1)} q 6 ${stemDown ? -5 : 5} 4 ${stemDown ? -10 : 10}" fill="none" stroke="${pal.ink}" stroke-width="1.3"/>`;
                 }
                 // 2ª voz armónica si está activa
                 if (m.harmonyInterval) {
@@ -1862,8 +1880,8 @@
                   if (hm) {
                     const hp = midiToTreblePos(hm);
                     const hy = yBottom - hp.step * (gap / 2);
-                    svg += drawLedgerLines(nx, hp.step, yBottom, gap);
-                    svg += `<ellipse cx="${nx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="4.3" ry="3.1" transform="rotate(-18 ${nx.toFixed(1)} ${hy.toFixed(1)})" fill="${isHollow ? "#fff" : "#6d28d9"}" stroke="#6d28d9" stroke-width="1.3"/>`;
+                    svg += drawLedgerLines(nx, hp.step, yBottom, gap, pal.ink);
+                    svg += `<ellipse cx="${nx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="4.3" ry="3.1" transform="rotate(-18 ${nx.toFixed(1)} ${hy.toFixed(1)})" fill="${isHollow ? pal.bg : pal.harmony}" stroke="${pal.harmony}" stroke-width="1.3"/>`;
                   }
                 }
               });
@@ -1873,7 +1891,7 @@
           // --- PENTAGRAMA 2: ACORDES / PIANO (NOTAS APILADAS) ---
           if (st.id === "chords") {
             if (m.chordsMuted || !m.voiced.upperNotes.length) {
-              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="${pal.rest}"/>`;
             } else {
               const positions = m.voiced.upperNotes.map(midi => midiToTreblePos(midi));
               const hitXs = m.beatsPerBar >= 4 ? [bx + 20, bx + barW * 0.54] : [bx + 22];
@@ -1883,12 +1901,15 @@
                   const ny = yBottom - pos.step * (gap / 2);
                   minY = Math.min(minY, ny);
                   maxY = Math.max(maxY, ny);
-                  svg += drawLedgerLines(nx, pos.step, yBottom, gap);
-                  if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">${pos.accSym}</text>`;
-                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.6" ry="3.3" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>`;
+                  svg += drawLedgerLines(nx, pos.step, yBottom, gap, pal.ink);
+                  if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="${pal.ink}">${pos.accSym}</text>`;
+                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.6" ry="3.3" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${pal.bg}" stroke="${pal.ink}" stroke-width="1.5"/>`;
                 });
-                const sx = nx + 4.3;
-                svg += `<line x1="${sx.toFixed(1)}" y1="${maxY.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(minY - 20).toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>`;
+                const stemDown = staffIdx === 0 && minY <= yTop + 4;
+                const sx = stemDown ? nx - 4.3 : nx + 4.3;
+                const sy1 = stemDown ? minY : maxY;
+                const sy2 = stemDown ? maxY + 20 : minY - 20;
+                svg += `<line x1="${sx.toFixed(1)}" y1="${sy1.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="${pal.ink}" stroke-width="1.2"/>`;
               });
             }
           }
@@ -1906,8 +1927,8 @@
                   // En TAB, cuerda aguda arriba (índice nStr - 1) y grave abajo (índice 0)
                   const lineIdx = (nStr - 1) - s;
                   const ty = yTop + lineIdx * gap;
-                  svg += `<rect x="${(nx - 6).toFixed(1)}" y="${(ty - 5).toFixed(1)}" width="12" height="10" fill="#ffffff"/>`;
-                  svg += `<text x="${nx.toFixed(1)}" y="${(ty + 3.2).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">${f}</text>`;
+                  svg += `<rect x="${(nx - 6).toFixed(1)}" y="${(ty - 5).toFixed(1)}" width="12" height="10" fill="${pal.bg}"/>`;
+                  svg += `<text x="${nx.toFixed(1)}" y="${(ty + 3.2).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${pal.ink}">${f}</text>`;
                 }
               });
             }
@@ -1916,20 +1937,20 @@
           // --- PENTAGRAMA 4: BAJO ELÉCTRICO (CLAVE DE FA) ---
           if (st.id === "bass") {
             if (!m.bassNotes.length) {
-              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="${pal.rest}"/>`;
             } else {
               m.bassNotes.forEach(bn => {
                 const nx = bx + 15 + (bn.step16 / m.barSteps) * (barW - 24);
                 const pos = midiToBassPos(bn.midi);
                 const ny = yBottom - pos.step * (gap / 2);
-                svg += drawLedgerLines(nx, pos.step, yBottom, gap);
-                if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="#0f172a">${pos.accSym}</text>`;
+                svg += drawLedgerLines(nx, pos.step, yBottom, gap, pal.ink);
+                if (pos.accSym) svg += `<text x="${(nx - 11).toFixed(1)}" y="${(ny + 3.5).toFixed(1)}" font-size="10" font-weight="700" fill="${pal.ink}">${pos.accSym}</text>`;
                 const isHollow = bn.len16 >= 8;
-                svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? "#fff" : "#0f172a"}" stroke="#0f172a" stroke-width="1.4"/>`;
+                svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="4.7" ry="3.4" transform="rotate(-18 ${nx.toFixed(1)} ${ny.toFixed(1)})" fill="${isHollow ? pal.bg : pal.ink}" stroke="${pal.ink}" stroke-width="1.4"/>`;
                 const stemDown = pos.step >= 4;
                 const sx = stemDown ? nx - 4 : nx + 4;
                 const sy2 = stemDown ? ny + 21 : ny - 21;
-                svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#0f172a" stroke-width="1.2"/>`;
+                svg += `<line x1="${sx.toFixed(1)}" y1="${ny.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="${pal.ink}" stroke-width="1.2"/>`;
               });
             }
           }
@@ -1937,34 +1958,34 @@
           // --- PENTAGRAMA 5: BATERÍA (CLAVE DE PERCUSIÓN) ---
           if (st.id === "drums") {
             if (!m.drumHits.length) {
-              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="#64748b"/>`;
+              svg += `<rect x="${(bx + barW / 2 - 6).toFixed(1)}" y="${yTop + gap}" width="12" height="4" fill="${pal.rest}"/>`;
             } else {
               m.drumHits.forEach(dh => {
                 const nx = bx + 13 + (dh.step16 / m.barSteps) * (barW - 22);
                 // Bombo / Tom (espacio inferior, plica hacia abajo)
                 if (dh.kick || dh.tom) {
                   const ky = yBottom - (dh.kick ? 1 : 3) * (gap / 2);
-                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ky.toFixed(1)}" rx="4.2" ry="3.1" fill="#0f172a"/>`;
-                  svg += `<line x1="${(nx - 3.8).toFixed(1)}" y1="${ky.toFixed(1)}" x2="${(nx - 3.8).toFixed(1)}" y2="${(ky + 16).toFixed(1)}" stroke="#0f172a" stroke-width="1.15"/>`;
+                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${ky.toFixed(1)}" rx="4.2" ry="3.1" fill="${pal.ink}"/>`;
+                  svg += `<line x1="${(nx - 3.8).toFixed(1)}" y1="${ky.toFixed(1)}" x2="${(nx - 3.8).toFixed(1)}" y2="${(ky + 16).toFixed(1)}" stroke="${pal.ink}" stroke-width="1.15"/>`;
                 }
                 // Caja / Clap / Rim + Hi-Hat / Open Hat / Ride / Crash (× arriba, plica hacia arriba)
                 let topY = null;
                 if (dh.snare || dh.clap || dh.rim) {
                   const sy = yBottom - 5 * (gap / 2);
                   topY = sy;
-                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="4.2" ry="3.1" fill="#0f172a"/>`;
+                  svg += `<ellipse cx="${nx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="4.2" ry="3.1" fill="${pal.ink}"/>`;
                 }
                 if (dh.hat || dh.openHat || dh.ride || dh.crash) {
                   const hy = yBottom - (dh.crash ? 10 : (dh.ride ? 8 : 9)) * (gap / 2);
                   topY = topY !== null ? Math.min(topY, hy) : hy;
-                  svg += `<text x="${nx.toFixed(1)}" y="${(hy + 3.2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">×</text>`;
+                  svg += `<text x="${nx.toFixed(1)}" y="${(hy + 3.2).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="${pal.ink}">×</text>`;
                   if (dh.openHat || dh.crash) {
-                    svg += `<circle cx="${nx.toFixed(1)}" cy="${(hy - 7).toFixed(1)}" r="2.6" fill="none" stroke="#0f172a" stroke-width="1.1"/>`;
+                    svg += `<circle cx="${nx.toFixed(1)}" cy="${(hy - 7).toFixed(1)}" r="2.6" fill="none" stroke="${pal.ink}" stroke-width="1.1"/>`;
                   }
                 }
                 if (topY !== null) {
                   const bottomUp = (dh.snare || dh.clap || dh.rim) ? (yBottom - 5 * (gap / 2)) : topY;
-                  svg += `<line x1="${(nx + 3.8).toFixed(1)}" y1="${bottomUp.toFixed(1)}" x2="${(nx + 3.8).toFixed(1)}" y2="${(topY - 15).toFixed(1)}" stroke="#0f172a" stroke-width="1.1"/>`;
+                  svg += `<line x1="${(nx + 3.8).toFixed(1)}" y1="${bottomUp.toFixed(1)}" x2="${(nx + 3.8).toFixed(1)}" y2="${(topY - 15).toFixed(1)}" stroke="${pal.ink}" stroke-width="1.1"/>`;
                 }
               });
             }
@@ -2169,21 +2190,28 @@
   // ============================================================
   // 10. EXPORTAR 4 STEMS SEPARADOS (ACORDES / BAJO / BATERÍA / MELODÍA)
   // ============================================================
-  async function exportStemsWAV() {
+  async function exportStemsWAV(stemFilter = "all") {
     const plan = buildPlaybackPlan(null);
     if (!plan.items.length) {
-      showToast("Añade al menos un acorde antes de exportar Stems");
+      showToast("Añade al menos un acorde antes de exportar WAV");
       return;
     }
-    const stems = [
+    const allStems = [
       { id: "chords", label: "acordes" },
       { id: "bass",   label: "bajo" },
       { id: "drums",  label: "bateria" },
       { id: "melody", label: "melodia" }
     ];
+    const stems = stemFilter === "mix"
+      ? [{ id: null, label: "mix" }]
+      : (stemFilter && stemFilter !== "all" ? allStems.filter(s => s.id === stemFilter) : allStems);
+    if (!stems.length) return;
     const overdubInfo = window.StudioAudio && StudioAudio.getOverdubState ? StudioAudio.getOverdubState() : { hasBuffer: false };
-    const totalStemCount = stems.length + (overdubInfo.hasBuffer ? 1 : 0);
-    showToast(`Renderizando ${totalStemCount} stems separados en WAV...`);
+    const includeOverdub = stemFilter === "all" && overdubInfo.hasBuffer && overdubInfo.buffer;
+    const totalStemCount = stems.length + (includeOverdub ? 1 : 0);
+    showToast(totalStemCount === 1
+      ? `Renderizando ${stems[0].label}.wav...`
+      : `Renderizando ${totalStemCount} stems separados en WAV...`);
 
     try {
       const sampleRate = 44100;
@@ -2214,11 +2242,11 @@
         const wavBlob = encodeWavFromAudioBuffer(rendered);
         triggerDownload(wavBlob, `${baseName}-${st.label}.wav`);
       }
-      if (overdubInfo.hasBuffer && overdubInfo.buffer) {
+      if (includeOverdub) {
         const wavOverdub = encodeWavFromAudioBuffer(overdubInfo.buffer);
         triggerDownload(wavOverdub, `${baseName}-overdub.wav`);
       }
-      showToast(`${totalStemCount} Stems WAV descargados`);
+      showToast(totalStemCount === 1 ? `WAV (${stems[0].label}) descargado` : `${totalStemCount} Stems WAV descargados`);
     } catch (err) {
       console.error(err);
       showToast("Error al renderizar stems");
@@ -2439,13 +2467,19 @@
     document.getElementById("btnMicMelody")?.addEventListener("click", toggleMicPitchCapture);
     document.getElementById("btnReharmonize")?.addEventListener("click", renderReharmonizerOptions);
 
-    // Partitura SVG: Cambio de instrumento, Guardar PDF / Imprimir y Exportar MusicXML
-    document.getElementById("sheetPartSelect")?.addEventListener("change", renderSheetMusic);
+    // Partitura SVG: Cambio de instrumento, tema claro/oscuro, Guardar PDF / Imprimir y Exportar MusicXML
+    document.getElementById("sheetPartSelect")?.addEventListener("change", () => renderSheetMusic(true));
+    document.getElementById("chkSheetDark")?.addEventListener("change", (e) => {
+      const lbl = document.getElementById("sheetThemeLbl");
+      if (lbl) lbl.textContent = e.target.checked ? "Oscuro" : "Claro";
+      renderSheetMusic(true);
+    });
     const printSheet = () => {
-      renderSheetMusic();
       document.body.classList.add("print-sheet");
+      renderSheetMusic(true);
       const cleanup = () => {
         document.body.classList.remove("print-sheet");
+        renderSheetMusic(true);
         window.removeEventListener("afterprint", cleanup);
       };
       window.addEventListener("afterprint", cleanup);
@@ -2456,8 +2490,14 @@
     document.getElementById("btnPdf")?.addEventListener("click", printSheet);
     document.getElementById("btnExportMusicXml")?.addEventListener("click", exportMusicXML);
 
-    // Exportar Stems WAV
-    document.getElementById("btnExportStems")?.addEventListener("click", exportStemsWAV);
+    // Exportar Stems / WAV
+    document.getElementById("btnExportStems")?.addEventListener("click", () => exportStemsWAV("all"));
+    document.getElementById("wavExportSelect")?.addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      e.target.value = "";
+      exportStemsWAV(val);
+    });
 
     // Asegurar partitura actualizada antes de imprimir aunque la pestaña estuviera oculta
     window.addEventListener("beforeprint", () => { if (sheetDirty) renderSheetMusic(true); });

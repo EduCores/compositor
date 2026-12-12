@@ -262,6 +262,12 @@
     document.querySelectorAll("[data-daw-track]").forEach(btn => {
       btn.addEventListener("click", () => triggerDawTrackExport(btn.dataset.dawTrack));
     });
+    document.getElementById("dawExportSelect")?.addEventListener("change", (e) => {
+      const track = e.target.value;
+      if (!track) return;
+      e.target.value = "";
+      triggerDawTrackExport(track);
+    });
   }
 
   window.StudioDawBridge = {

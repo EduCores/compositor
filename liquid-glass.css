@@ -2671,6 +2671,70 @@ select,
   font-weight: 600 !important;
 }
 
+#sheetPartSelect {
+  padding: 9px 10px !important;
+}
+
+.sheet-theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 2px;
+  background: transparent;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  transition: color 0.16s ease;
+}
+
+.sheet-theme-switch:hover {
+  color: #ffffff;
+}
+
+.sheet-theme-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.sheet-theme-track {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background 0.18s ease, border-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.sheet-theme-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f8fafc;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s ease;
+}
+
+.sheet-theme-switch input:checked + .sheet-theme-track {
+  background: rgba(117, 99, 174, 0.75);
+  border-color: rgba(167, 139, 250, 0.75);
+}
+
+.sheet-theme-switch input:checked + .sheet-theme-track::after {
+  transform: translateX(14px);
+  background: #ffffff;
+}
+
 select:hover,
 .slash-select:hover,
 .seq-mini-select:hover {
@@ -2876,10 +2940,10 @@ select option {
     content: "✓";
     margin-left: auto;
     order: 2;
-    color: #38e8ff;
+    color: #ffffff;
     font-weight: 800;
     font-size: 0.82rem;
-    text-shadow: 0 0 8px rgba(56, 232, 255, 0.75);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
   }
 
   /* Modo Claro para despliegues de Combo Boxes */
@@ -3185,11 +3249,35 @@ input[type="range"]::-moz-range-thumb {
   margin-left: 0;
 }
 
-#studioDock #btnExportStems {
-  padding: 10px 14px !important;
-  font-size: 0.86rem !important;
+#studioDock .daw-export-select {
+  width: auto;
+  max-width: 128px;
+  white-space: nowrap;
+  padding: 10px 18px 10px 10px !important;
+  font-size: 0.84rem !important;
   font-weight: 600 !important;
   border-radius: 5px !important;
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(24, 62, 62, 0.78), rgba(16, 42, 46, 0.88)) padding-box,
+    linear-gradient(112deg, rgba(45, 212, 191, 0.88), rgba(56, 232, 255, 0.88)) border-box !important;
+  color: #d1fae5 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    -4px 0 14px rgba(45, 212, 191, 0.20),
+    4px 0 14px rgba(56, 232, 255, 0.20) !important;
+}
+
+#studioDock .daw-export-select:hover,
+#studioDock .daw-export-select:focus {
+  background:
+    linear-gradient(180deg, rgba(28, 76, 74, 0.86), rgba(18, 52, 56, 0.92)) padding-box,
+    linear-gradient(112deg, #2dd4bf, #38e8ff) border-box !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    -5px 0 18px rgba(45, 212, 191, 0.30),
+    5px 0 18px rgba(56, 232, 255, 0.30) !important;
 }
 
 .studio-tab,

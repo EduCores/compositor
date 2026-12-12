@@ -278,7 +278,7 @@
     if (title) title.textContent = realName;
     if (meta) {
       const posNum = (activeVoicingIdx % Math.max(1, res.count)) + 1;
-      meta.textContent = `${activeInstrument === "guitar" ? "Guitarra (E A D G B e)" : "Ukelele (G C E A)"} · Posición ${posNum}/${Math.max(1, res.count)}`;
+      meta.textContent = `Posición ${posNum}/${Math.max(1, res.count)}`;
     }
   }
 
@@ -1276,10 +1276,38 @@
       activeVoicingIdx++;
       renderFretboard();
     });
-    document.getElementById("btnFretboardPlay")?.addEventListener("click", () => {
+    document.getElementById("btnFretboardPlay")?.addEventListener("click", async () => {
       const chord = getCurrentReferenceChord();
-      if (!chord || typeof window.playChordSound !== "function") return;
-      window.playChordSound(chord.root, chord.quality, 1.05, chord.bass || null, chord.inversion || 0, 0);
+      if (!chord || !window.StudioAudio || !window.StudioTheory) return;
+      const ctx = getAudioCtx();
+      if (state.useRealSamples !== false && typeof StudioAudio.loadBank === "function") {
+        await StudioAudio.loadBank("guitar", ctx);
+      }
+      const tunings = {
+        guitar: [40, 45, 50, 55, 59, 64],
+        ukulele: [67, 60, 64, 69]
+      };
+      const tuning = tunings[activeInstrument] || tunings.guitar;
+      const res = StudioTheory.renderFretboardSVG(chord, activeInstrument, activeVoicingIdx);
+      let midiNotes = (res && Array.isArray(res.frets))
+        ? res.frets.map((f, s) => (f >= 0 && tuning[s] !== undefined ? tuning[s] + f : null)).filter(n => n !== null)
+        : [];
+      if (!midiNotes.length) {
+        midiNotes = StudioTheory.getVoicedChord(chord, null, false).upperNotes;
+      }
+      const mixer = StudioAudio.getMixer(ctx, state.fx);
+      const isUke = activeInstrument === "ukulele";
+      StudioAudio.playChordHybrid(
+        ctx,
+        mixer.chordsIn,
+        midiNotes,
+        ctx.currentTime,
+        isUke ? 1.1 : 1.35,
+        1.85,
+        "guitar",
+        isUke ? 0.022 : 0.028,
+        false
+      );
     });
 
     // Piano Roll melodía

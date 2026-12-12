@@ -571,7 +571,7 @@
 
 .chordpro-section h4 {
   font-size: 0.88rem;
-  color: var(--accent);
+  color: #ffffff;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   margin-bottom: 8px;
@@ -594,7 +594,7 @@
 }
 
 .cp-chord {
-  color: var(--primary);
+  color: #ffffff;
   font-weight: 800;
   font-size: 0.82rem;
   min-height: 1.15em;
