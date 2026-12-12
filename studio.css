@@ -277,33 +277,41 @@
 .piano-keys {
   position: relative;
   display: flex;
-  height: 158px;
+  height: 172px;
   min-width: 560px;
   width: 100%;
   user-select: none;
   touch-action: manipulation;
+  border-radius: 0 0 6px 6px;
 }
 
 .piano-white {
   position: relative;
   flex: 1 1 0;
-  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
-  border: 1px solid #94a3b8;
-  border-radius: 0 0 7px 7px;
+  background: linear-gradient(180deg, #eeeeee 0%, #ffffff 14%, #fafafa 88%, #ececec 100%);
+  border-top: 1px solid #d4d4d4;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #cccccc;
+  border-bottom: 1px solid #b4b4b4;
+  border-radius: 0 0 5px 5px;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.85),
+    inset 0 -4px 4px rgba(0, 0, 0, 0.06),
+    0 2px 3px rgba(0, 0, 0, 0.18);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding-bottom: 7px;
-  color: #334155;
+  padding-bottom: 8px;
+  color: #9ca3af;
   font-size: 0.66rem;
   font-weight: 700;
-  transition: background 0.08s ease;
+  transition: background 0.08s ease, box-shadow 0.08s ease;
 }
 
 .piano-white:hover {
-  background: #e0f2fe;
+  background: linear-gradient(180deg, #e5f3fc 0%, #f5fbff 20%, #eef8ff 100%);
 }
 
 .piano-white.in-scale::before {
@@ -328,30 +336,37 @@
 .piano-white.active-press {
   background: #0284c7 !important;
   color: #fff !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .piano-black {
   position: absolute;
   top: 0;
-  height: 98px;
+  height: 62%;
   z-index: 5;
-  background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
-  border: 1px solid #020617;
-  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, #323232 0%, #202020 55%, #121212 88%, #1e1e1e 100%);
+  border: 1px solid #090909;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  box-shadow:
+    inset 1px 0 1px rgba(255, 255, 255, 0.14),
+    inset -1px 0 1px rgba(255, 255, 255, 0.10),
+    inset 0 -6px 3px 2px rgba(0, 0, 0, 0.65),
+    0 3px 6px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding-bottom: 5px;
-  color: #94a3b8;
+  padding-bottom: 7px;
+  color: #9ca3af;
   font-size: 0.56rem;
   font-weight: 700;
-  transition: background 0.08s ease;
+  transition: background 0.08s ease, box-shadow 0.08s ease;
 }
 
 .piano-black:hover {
-  background: #334155;
+  background: linear-gradient(180deg, #3f3f46 0%, #27272a 65%, #18181b 100%);
 }
 
 .piano-black.in-scale::before {
