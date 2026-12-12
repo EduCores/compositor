@@ -1927,18 +1927,34 @@
       cinquillo: { kick: [5, 0], snare: [2, 4], hat: [5, 1],  clap: [2, 4], openHat: [2, 2], rim: [0, 0], tom: [0, 0], ride: [0, 0], crash: [0, 0] },
       math:      { kick: [5, 0], snare: [3, 3], hat: [9, 1],  tom: [3, 2], crash: [1, 0], rim: [0, 0], clap: [0, 0], openHat: [0, 0], ride: [0, 0] }
     };
-    document.querySelectorAll("[data-euc-preset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const p = EUC_PRESETS[btn.dataset.eucPreset];
-        if (!p) return;
-        EUC_VOICES.forEach(v => {
-          const pair = p[v.key] || [0, 0];
-          eucConfig[v.key] = { k: pair[0], r: pair[1] };
-        });
-        renderEucVoiceControls();
-        renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
-        if (!eucPreviewActive) startEuclideanPreview();
+    const applyEucPreset = (key) => {
+      const p = EUC_PRESETS[key];
+      if (!p) return;
+      EUC_VOICES.forEach(v => {
+        const pair = p[v.key] || [0, 0];
+        eucConfig[v.key] = { k: pair[0], r: pair[1] };
       });
+      renderEucVoiceControls();
+      renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
+      if (!eucPreviewActive) startEuclideanPreview();
+    };
+    document.querySelectorAll("[data-euc-preset]").forEach(btn => {
+      btn.addEventListener("click", () => applyEucPreset(btn.dataset.eucPreset));
+    });
+    document.getElementById("eucStyleSelect")?.addEventListener("change", (ev) => {
+      const val = ev.currentTarget.value;
+      if (!val) return;
+      applyEucPreset(val);
+    });
+    document.getElementById("btnEucClearVoice")?.addEventListener("click", () => {
+      EUC_VOICES.forEach(v => {
+        eucConfig[v.key] = { k: 0, r: 0 };
+      });
+      const sel = document.getElementById("eucStyleSelect");
+      if (sel) sel.value = "";
+      renderEucVoiceControls();
+      renderEuclideanWheel(eucPreviewActive ? eucPreviewStep : -1);
+      if (typeof showToast === "function") showToast("Ritmo euclidiano limpiado");
     });
 
     document.getElementById("btnEucPreview")?.addEventListener("click", toggleEuclideanPreview);

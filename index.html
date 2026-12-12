@@ -1971,11 +1971,12 @@
 
         <div class="ai-neural-bar" aria-label="Herramientas neuronales y Audio IA">
           <button type="button" class="chip-btn" id="btnMagentaMelody"
-            title="Improvisa una melodía humana sobre los acordes de la sección activa usando Google Magenta ImprovRNN en tu navegador (gratis, sin API Key)">🧠
-            Improvisar Melodía (Sin API)</button>
+            title="Improvisa una melodía humana sobre los acordes de la sección activa usando Google Magenta ImprovRNN en tu navegador (gratis, sin API Key)"><span
+              class="material-symbols-rounded ms-icon" aria-hidden="true">psychology</span>
+            Improvisar Melodía</button>
           <button type="button" class="chip-btn" id="btnMagentaDrums"
             title="Genera un groove de batería humano para la sección activa usando Google Magenta DrumsRNN en tu navegador (gratis, sin API Key)">🥁
-            Groove Neuronal (Sin API)</button>
+            Groove Neuronal</button>
           <button type="button" class="chip-btn" id="btnAiRenderAudio"
             title="Streaming de audio estéreo 48 kHz en vivo con Google Lyria RealTime (usa tu API Key de Gemini, sincronizado con tonalidad y BPM) + descarga .WAV">🎧
             Audio IA (Lyria)</button>
@@ -1984,8 +1985,7 @@
             vivo</button>
           <button type="button" class="chip-btn" id="btnAiCopyPrompt"
             title="Copia el prompt maestro completo para usarlo en ChatGPT, Gemini o Claude web sin API Key"><span
-              class="material-symbols-rounded ms-icon" aria-hidden="true">content_paste</span> Copiar Prompt (sin
-            API)</button>
+              class="material-symbols-rounded ms-icon" aria-hidden="true">content_paste</span> Copiar Prompt</button>
         </div>
 
         <div class="ai-audio-result-wrap" id="aiAudioResultWrap" style="display:none;">
@@ -2130,7 +2130,7 @@
             <option value="metal">Metal / Doble Bombo</option>
           </select>
           <button type="button" class="chip-btn" id="btnDrum3dClearVoice"
-            title="Limpiar pasos de la pieza seleccionada">Limpiar pieza</button>
+            title="Limpiar pasos de la pieza seleccionada">Limpiar</button>
         </div>
         <div class="drum-3d-sidebar">
           <div class="drum-3d-voice-list euc-controls" id="drum3dVoiceList"></div>
@@ -2259,15 +2259,21 @@
         </div>
         <div class="euc-layout euc-layout--stacked">
           <div id="eucWheelHost" class="euc-wheel-host"></div>
+          <div class="drum-3d-style-row">
+            <select id="eucStyleSelect" class="slash-select" title="Elegir estilo rítmico euclidiano"
+              aria-label="Estilo euclidiano">
+              <option value="">Estilo euclidiano…</option>
+              <option value="tresillo">Tresillo</option>
+              <option value="bossa">Bossa</option>
+              <option value="afro">Afrobeat</option>
+              <option value="cinquillo">Cinquillo</option>
+              <option value="math">Math-Rock</option>
+            </select>
+            <button type="button" class="chip-btn" id="btnEucClearVoice"
+              title="Limpiar pasos del ritmo euclidiano">Limpiar</button>
+          </div>
           <div class="drum-3d-sidebar">
             <div class="drum-3d-voice-list euc-controls" id="eucVoiceList"></div>
-            <div class="lab-btn-row" style="margin-top:6px;">
-              <button type="button" class="chip-btn" data-euc-preset="tresillo">Tresillo</button>
-              <button type="button" class="chip-btn" data-euc-preset="bossa">Bossa</button>
-              <button type="button" class="chip-btn" data-euc-preset="afro">Afrobeat</button>
-              <button type="button" class="chip-btn" data-euc-preset="cinquillo">Cinquillo</button>
-              <button type="button" class="chip-btn" data-euc-preset="math">Math-Rock</button>
-            </div>
           </div>
         </div>
       </section>
@@ -2804,7 +2810,7 @@
               <button type="button" class="chip-btn" id="btnInsertChordsLyrics">+ Insertar acordes de sección</button>
             </div>
             <textarea id="lyricsTextarea" class="lyrics-textarea"
-              placeholder="Escribe letra con acordes entre corchetes, ej:&#10;[Do]Cuando sale el [Sol]sol sobre la [La m]ciudad&#10;[Fa]suena esta [Re m]melodía..."></textarea>
+              placeholder="Escribe letra con acordes entre corchetes, ej:&#10;[Do]Cuando sale el [Sol]sol sobre la [Lam]ciudad&#10;[Fa]suena esta [Rem]melodía..."></textarea>
             <div class="lyrics-metrics" id="lyricsMetricsBox"></div>
           </div>
           <div class="lyrics-preview-box">
@@ -2900,7 +2906,7 @@
       <details class="lab-collapsible" id="labCollapsible">
         <summary class="lab-collapsible-summary">
           <span class="lab-summary-left">
-            <span class="lab-summary-title">🧪 Laboratorio Experimental y Performance</span>
+            <span class="lab-summary-title">Laboratorio Experimental y Performance</span>
             <span class="info-icon-btn info-tip-up-left" role="img" tabindex="0"
               title="Armonía Experimental · Kaoss XY & Overdub · Jam, Escenario & Oído"
               aria-label="Armonía Experimental · Kaoss XY & Overdub · Jam, Escenario & Oído"><span
@@ -3007,7 +3013,7 @@
             <!-- Bloque 4: Tensión detallada de la sección activa (bloque ancho completo) -->
             <div class="inst-box lab-full-box">
               <div class="inst-box-head">
-                <h3>📊 Tensión de la Sección Activa</h3>
+                <h3><span class="material-symbols-rounded ms-icon" aria-hidden="true">bar_chart</span> Tensión de la Sección Activa</h3>
                 <span style="font-size:0.75rem; color:var(--muted);" id="tensionSummary">Reposo ↔ Tensión por
                   compás</span>
               </div>
@@ -3298,7 +3304,7 @@
         <button type="button" class="chip-btn" data-insert-tag="[Outro]">+[Outro]</button>
       </div>
       <textarea id="textImportArea" class="lyrics-textarea" style="min-height:145px;"
-        placeholder="[Intro]&#10;| C | G | Am | F |&#10;&#10;[Verso]&#10;Do  Sol  La m  Fa&#10;Cuando sale el sol sobre la ciudad&#10;&#10;[Pre-coro]&#10;Re m  Fa  Sol&#10;&#10;[Coro x2]&#10;F  G  Em  Am  Dm7  G7  C&#10;&#10;[Puente]&#10;Am  F  C  G&#10;&#10;[Cierre]&#10;F  G  C"></textarea>
+        placeholder="[Intro]&#10;| C | G | Am | F |&#10;&#10;[Verso]&#10;Do  Sol  Lam  Fa&#10;Cuando sale el sol sobre la ciudad&#10;&#10;[Pre-coro]&#10;Rem  Fa  Sol&#10;&#10;[Coro x2]&#10;F  G  Em  Am  Dm7  G7  C&#10;&#10;[Puente]&#10;Am  F  C  G&#10;&#10;[Cierre]&#10;F  G  C"></textarea>
       <div
         style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">
         <label
@@ -3343,37 +3349,37 @@
     // ========================================================
     const CIRCLE_DATA = [
       {
-        majAng: "C", majLat: "Do", minAng: "Am", minLat: "La m",
+        majAng: "C", majLat: "Do", minAng: "Am", minLat: "Lam",
         root: 0, minRoot: 9, accType: "none", accCount: 0, sigText: "0 alteraciones",
         scaleLat: ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"],
         scaleAng: ["C", "D", "E", "F", "G", "A", "B"]
       },
       {
-        majAng: "G", majLat: "Sol", minAng: "Em", minLat: "Mi m",
+        majAng: "G", majLat: "Sol", minAng: "Em", minLat: "Mim",
         root: 7, minRoot: 4, accType: "#", accCount: 1, sigText: "1♯ (Fa♯)",
         scaleLat: ["Sol", "La", "Si", "Do", "Re", "Mi", "Fa♯"],
         scaleAng: ["G", "A", "B", "C", "D", "E", "F#"]
       },
       {
-        majAng: "D", majLat: "Re", minAng: "Bm", minLat: "Si m",
+        majAng: "D", majLat: "Re", minAng: "Bm", minLat: "Sim",
         root: 2, minRoot: 11, accType: "#", accCount: 2, sigText: "2♯ (Fa♯, Do♯)",
         scaleLat: ["Re", "Mi", "Fa♯", "Sol", "La", "Si", "Do♯"],
         scaleAng: ["D", "E", "F#", "G", "A", "B", "C#"]
       },
       {
-        majAng: "A", majLat: "La", minAng: "F#m", minLat: "Fa♯ m",
+        majAng: "A", majLat: "La", minAng: "F#m", minLat: "Fa♯m",
         root: 9, minRoot: 6, accType: "#", accCount: 3, sigText: "3♯ (Fa♯, Do♯, Sol♯)",
         scaleLat: ["La", "Si", "Do♯", "Re", "Mi", "Fa♯", "Sol♯"],
         scaleAng: ["A", "B", "C#", "D", "E", "F#", "G#"]
       },
       {
-        majAng: "E", majLat: "Mi", minAng: "C#m", minLat: "Do♯ m",
+        majAng: "E", majLat: "Mi", minAng: "C#m", minLat: "Do♯m",
         root: 4, minRoot: 1, accType: "#", accCount: 4, sigText: "4♯ (Fa♯, Do♯, Sol♯, Re♯)",
         scaleLat: ["Mi", "Fa♯", "Sol♯", "La", "Si", "Do♯", "Re♯"],
         scaleAng: ["E", "F#", "G#", "A", "B", "C#", "D#"]
       },
       {
-        majAng: "B", majLat: "Si", minAng: "G#m", minLat: "Sol♯ m",
+        majAng: "B", majLat: "Si", minAng: "G#m", minLat: "Sol♯m",
         root: 11, minRoot: 8, accType: "#", accCount: 5, sigText: "5♯ (Fa♯, Do♯, Sol♯, Re♯, La♯)",
         scaleLat: ["Si", "Do♯", "Re♯", "Mi", "Fa♯", "Sol♯", "La♯"],
         scaleAng: ["B", "C#", "D#", "E", "F#", "G#", "A#"]
@@ -3389,31 +3395,31 @@
         altScaleAng: ["Gb", "Ab", "Bb", "Cb", "Db", "Eb", "F"]
       },
       {
-        majAng: "Db", majLat: "Re♭", minAng: "Bbm", minLat: "Si♭ m",
+        majAng: "Db", majLat: "Re♭", minAng: "Bbm", minLat: "Si♭m",
         root: 1, minRoot: 10, accType: "b", accCount: 5, sigText: "5♭ (Si♭, Mi♭, La♭, Re♭, Sol♭)",
         scaleLat: ["Re♭", "Mi♭", "Fa", "Sol♭", "La♭", "Si♭", "Do"],
         scaleAng: ["Db", "Eb", "F", "Gb", "Ab", "Bb", "C"]
       },
       {
-        majAng: "Ab", majLat: "La♭", minAng: "Fm", minLat: "Fa m",
+        majAng: "Ab", majLat: "La♭", minAng: "Fm", minLat: "Fam",
         root: 8, minRoot: 5, accType: "b", accCount: 4, sigText: "4♭ (Si♭, Mi♭, La♭, Re♭)",
         scaleLat: ["La♭", "Si♭", "Do", "Re♭", "Mi♭", "Fa", "Sol"],
         scaleAng: ["Ab", "Bb", "C", "Db", "Eb", "F", "G"]
       },
       {
-        majAng: "Eb", majLat: "Mi♭", minAng: "Cm", minLat: "Do m",
+        majAng: "Eb", majLat: "Mi♭", minAng: "Cm", minLat: "Dom",
         root: 3, minRoot: 0, accType: "b", accCount: 3, sigText: "3♭ (Si♭, Mi♭, La♭)",
         scaleLat: ["Mi♭", "Fa", "Sol", "La♭", "Si♭", "Do", "Re"],
         scaleAng: ["Eb", "F", "G", "Ab", "Bb", "C", "D"]
       },
       {
-        majAng: "Bb", majLat: "Si♭", minAng: "Gm", minLat: "Sol m",
+        majAng: "Bb", majLat: "Si♭", minAng: "Gm", minLat: "Solm",
         root: 10, minRoot: 7, accType: "b", accCount: 2, sigText: "2♭ (Si♭, Mi♭)",
         scaleLat: ["Si♭", "Do", "Re", "Mi♭", "Fa", "Sol", "La"],
         scaleAng: ["Bb", "C", "D", "Eb", "F", "G", "A"]
       },
       {
-        majAng: "F", majLat: "Fa", minAng: "Dm", minLat: "Re m",
+        majAng: "F", majLat: "Fa", minAng: "Dm", minLat: "Rem",
         root: 5, minRoot: 2, accType: "b", accCount: 1, sigText: "1♭ (Si♭)",
         scaleLat: ["Fa", "Sol", "La", "Si♭", "Do", "Re", "Mi"],
         scaleAng: ["F", "G", "A", "Bb", "C", "D", "E"]
@@ -3429,7 +3435,7 @@
 
     const CHORD_QUALITIES = [
       { id: "maj", label: "Mayor", suffixLat: "", suffixAng: "", intervals: [0, 4, 7] },
-      { id: "min", label: "m", suffixLat: " m", suffixAng: "m", intervals: [0, 3, 7] },
+      { id: "min", label: "m", suffixLat: "m", suffixAng: "m", intervals: [0, 3, 7] },
       { id: "7", label: "7", suffixLat: "7", suffixAng: "7", intervals: [0, 4, 7, 10] },
       { id: "maj7", label: "maj7", suffixLat: "maj7", suffixAng: "maj7", intervals: [0, 4, 7, 11] },
       { id: "m7", label: "m7", suffixLat: "m7", suffixAng: "m7", intervals: [0, 3, 7, 10] },
@@ -4389,7 +4395,21 @@
         txtIn.setAttribute("font-size", labelIn.length > 6 ? "11.5" : "15.5");
         txtIn.setAttribute("fill", isInTonic || innerMatch ? "#f8fafc" : "#cbd5e1");
         txtIn.classList.add("sector-label");
-        txtIn.textContent = labelIn;
+        if (labelIn.includes("/")) {
+          const [topPart, botPart] = labelIn.split("/");
+          const ts1 = document.createElementNS(NS, "tspan");
+          ts1.setAttribute("x", posIn.x);
+          ts1.setAttribute("dy", "-0.38em");
+          ts1.textContent = `${topPart}/`;
+          const ts2 = document.createElementNS(NS, "tspan");
+          ts2.setAttribute("x", posIn.x);
+          ts2.setAttribute("dy", "1.15em");
+          ts2.textContent = botPart;
+          txtIn.appendChild(ts1);
+          txtIn.appendChild(ts2);
+        } else {
+          txtIn.textContent = labelIn;
+        }
         svg.appendChild(txtIn);
 
         if (innerMatch) {

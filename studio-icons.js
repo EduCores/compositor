@@ -11,6 +11,8 @@
   const ICON_MAP = {
     "🤖": "smart_toy",
     "✨": "auto_awesome",
+    "📊": "bar_chart",
+    "🧠": "psychology",
     "📋": "content_paste",
     "⚙":  "settings",
     "⚙️": "settings",
